@@ -54,16 +54,17 @@ _Static_assert(offsetof(t_storedconfig, hibernate) == 16, "UIUCTag stored_config
 #define UIUCTAG_ADXL_INACTIVE_SAMPLES_MAX 12
 
 /*
- * The inactivity threshold is not a configuration input: accel_adxl362.c and
- * accel_adxl367.c hardcode it to 1100 mg (UIUCTAG_ADXL_INACT_THRESH_MG
- * there), matching BitTagNG's own field-validated configuration verbatim --
- * see the "referenced activity, absolute inactivity" note in those files. t_storedconfig.adxl_inact_thresh_cnt
- * exists in the shared struct but is deliberately left unset by
- * writeConfig() below, the same way BitTagNG's own writeConfig() leaves it
- * unset. readConfig() reports the true, hardcoded value here rather than
- * deriving a number from that unused field, so a host reading back the
- * configuration sees what is actually applied to the chip instead of a
- * value nothing enforces.
+ * The inactivity threshold is not a configuration input.
+ * t_storedconfig.adxl_inact_thresh_cnt exists in the shared struct but is
+ * deliberately left unset by writeConfig() below, as BitTagNG's own
+ * writeConfig() leaves it. What the chip applies depends on the part:
+ * - ADXL367 (accel_adxl367.c): a fixed 1100 mg absolute threshold,
+ *   BitTagNG's field-validated configuration verbatim;
+ * - ADXL362 (accel_adxl362.c): referenced inactivity at the activity
+ *   threshold, BitTag's configuration, because the ADXL362's offset error
+ *   makes 1100 mg absolute unreachable at rest on some parts.
+ * readConfig() reports what is actually applied, not a number derived from
+ * the unused field.
  */
 #define UIUCTAG_ADXL_INACT_THRESH_MG 1100U
 
@@ -74,7 +75,7 @@ _Static_assert(offsetof(t_storedconfig, hibernate) == 16, "UIUCTag stored_config
 /** Accelerometer readConfig() reports: UIUCTag carries an ADXL362. */
 #define UIUCTAG_ACCEL_TYPE Adxl362_AdxlType_362
 #endif
-/* The host capture decoder reports this value too (capturesource.cc). */
+/* The host capture decoder reports these values too (capturesource.cc). */
 _Static_assert(UIUCTAG_ADXL_INACT_THRESH_MG == 1100U, "UIUCTag reported inactivity threshold: see capturesource.cc");
 
 // ram based config (used by monitor to communicate to tag)
@@ -184,10 +185,14 @@ void readConfig(Config *config)
   config->adxl362.act_thresh_g = sconfig.adxl_act_thresh_cnt / 1000.0f;
   /*
    * Not a configuration input -- see the file-level note above. Reports
-   * the value accel_*.c actually hardcode, not one derived from the
-   * unused adxl_inact_thresh_cnt field.
+   * what accel_*.c actually apply, not a value derived from the unused
+   * adxl_inact_thresh_cnt field.
    */
+#if defined(TAG_SENSOR_ACCEL_ADXL367)
   config->adxl362.inact_thresh_g = UIUCTAG_ADXL_INACT_THRESH_MG / 1000.0f;
+#else
+  config->adxl362.inact_thresh_g = sconfig.adxl_act_thresh_cnt / 1000.0f;
+#endif
   /*
    * Historical protobuf field name; accel_*.c use this as a sample count
    * at the ~6 Hz wake-up rate, not seconds.

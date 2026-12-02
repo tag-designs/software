@@ -10,25 +10,34 @@
  *          the other. The two parts are pin compatible, so the board, its
  *          USART2 binding and the INT1 wake line are the same for both.
  *
- *          Both files implement the same contract against the same stored
- *          configuration, so the host sees one UIUCTag configuration whichever
- *          part is fitted:
+ *          Both files read the same stored configuration, so the host sees
+ *          one UIUCTag configuration whichever part is fitted:
  *          - the activity threshold, @c sconfig.adxl_act_thresh_cnt, is in mg
  *            (config.c clamps it to 200..700 mg);
  *          - inactivity is @c sconfig.adxl_inactive_samples samples at the
- *            wake-up rate (config.c clamps it to 3..12);
- *          - the inactivity threshold is a fixed 1100 mg, absolute.
+ *            wake-up rate (config.c clamps it to 3..12).
  *
- *          The configuration mirrors the ADXL367 one register for register:
- *          referenced activity, absolute inactivity, loop mode, AWAKE on
- *          INT1, wake-up mode. Only the encodings differ. At the +/-2 g range
- *          the ADXL362's threshold registers count 1 mg per LSB in an 11-bit
- *          field, so mg are written as they are (the ADXL367 needs 4 LSB/mg,
- *          shifted). In wake-up mode the ADXL362 samples about 6 times a
- *          second whatever FILTER_CTL's rate says, close to the ADXL367's
- *          configured 6.25 Hz, so an inactivity count means about the same
- *          time on either part. Its activity timer is ignored in wake-up mode:
- *          one sample over threshold is activity.
+ *          The two parts differ in how inactivity is judged. The ADXL367
+ *          build uses a fixed 1100 mg absolute threshold. The ADXL362 cannot:
+ *          its datasheet allows a 0 g offset of up to +/-150 mg (X, Y) and
+ *          +/-250 mg (Z) plus a 10% sensitivity error, so the axis carrying
+ *          gravity can read well over 1100 mg at rest. So this file uses BitTag's
+ *          configuration: activity and inactivity both referenced to the
+ *          resting attitude, in loop mode (ACT_INACT_CTL 0x3F), with the
+ *          inactivity threshold equal to the activity threshold, as BitTag's
+ *          defaults have it. The stored configuration has no separate
+ *          inactivity threshold, so none is added; config.c reports the
+ *          activity threshold as the inactivity one for this build.
+ *
+ *          The register sequence is BitTag's adxl362_init() (standby,
+ *          FILTER_CTL at +/-4 g / quarter bandwidth / 50 Hz, the driver's
+ *          activity and inactivity setup helpers, ACT_INACT_CTL 0x3F, AWAKE
+ *          on INT2, wake-up measurement), so the part runs exactly as on a
+ *          BitTag. At
+ *          +/-4 g the threshold registers count 2 mg per LSB, so the stored mg
+ *          are halved. In wake-up mode the ADXL362 samples about 6 times a
+ *          second, so an inactivity count means about the same time as on the
+ *          ADXL367's 6.25 Hz.
  *
  * @note    The ADXL362 sits on USART2 in synchronous 4-wire SPI mode; the
  *          binding lives in devices.c, so this file is transport-agnostic.
@@ -46,94 +55,60 @@
 
 #include "ADXL362.h"
 
-/** Measurement range; makes the threshold registers count 1 mg per LSB. */
-#define UIUCTAG_ADXL_RANGE ADXL362_RANGE_2G
-/** Nominal rate; wake-up mode overrides it with its own ~6 Hz. */
-#define UIUCTAG_ADXL_ODR ADXL362_ODR_12_5_HZ
-/** FILTER_CTL: +/-2 g, quarter-rate anti-alias filter, 12.5 Hz. */
+/*
+ * BitTag's ADXL362 configuration (BitTag/src/bt_state_run.c adxl362_init(),
+ * BitTag/src/bt_config.c), reproduced step for step, including AWAKE on
+ * INT2: the UIUCTag schematic wires ADXL362 pin 9 (INT2) to PA0/WKUP1 and
+ * leaves INT1 (pin 11) unconnected.
+ */
+/** FILTER_CTL: BitTag's +/-4 g, quarter-bandwidth filter, 50 Hz. */
 #define UIUCTAG_ADXL_FILTER_CTL                                              \
-  (ADXL362_FILTER_CTL_RANGE(UIUCTAG_ADXL_RANGE) | ADXL362_FILTER_CTL_HALF_BW | \
-   ADXL362_FILTER_CTL_ODR(UIUCTAG_ADXL_ODR))
-/** Activity time in samples; ignored in wake-up mode, kept equal to the ADXL367's. */
+  (ADXL362_FILTER_CTL_RANGE(ADXL362_RANGE_4G) | ADXL362_FILTER_CTL_HALF_BW | \
+   ADXL362_FILTER_CTL_ODR(ADXL362_ODR_50_HZ))
+/** mg per threshold LSB at +/-4 g. */
+#define UIUCTAG_ADXL_MG_PER_LSB 2U
+/** Activity time in samples, as BitTag; ignored in wake-up mode. */
 #define UIUCTAG_ADXL_ACT_COUNT 2
-/** Absolute inactivity threshold, mg; config.c reports the same value. */
-#define UIUCTAG_ADXL_INACT_THRESH_MG 1100U
-/** Largest value the 11-bit THRESH_ACT/THRESH_INACT fields hold. */
-#define UIUCTAG_ADXL_THRESH_MAX 0x07FFU
-/** ACT_INACT_CTL: loop mode, referenced activity, absolute inactivity. */
-#define UIUCTAG_ADXL_ACT_INACT_CTL                                           \
-  (ADXL362_ACT_INACT_CTL_LINKLOOP(ADXL362_MODE_LOOP) |                       \
-   ADXL362_ACT_INACT_CTL_INACT_EN | ADXL362_ACT_INACT_CTL_ACT_REF |           \
-   ADXL362_ACT_INACT_CTL_ACT_EN)
-/** Settling time after a soft reset before the part is written, ms. */
-#define UIUCTAG_ADXL_RESET_SETTLE_MS 10
+/** ACT_INACT_CTL: loop mode, activity and inactivity both referenced. */
+#define UIUCTAG_ADXL_ACT_INACT_CTL 0x3F
 
-_Static_assert(UIUCTAG_ADXL_INACT_THRESH_MG <= UIUCTAG_ADXL_THRESH_MAX,
-               "UIUCTag inactivity threshold does not fit THRESH_INACT at +/-2 g");
+_Static_assert(UIUCTAG_ADXL_ACT_INACT_CTL ==
+                   (ADXL362_ACT_INACT_CTL_LINKLOOP(ADXL362_MODE_LOOP) |
+                    ADXL362_ACT_INACT_CTL_INACT_REF |
+                    ADXL362_ACT_INACT_CTL_INACT_EN |
+                    ADXL362_ACT_INACT_CTL_ACT_REF |
+                    ADXL362_ACT_INACT_CTL_ACT_EN),
+               "0x3F is loop mode with referenced activity and inactivity");
 
 /* Public API contract documented in sensors.h. */
 void initDataCollection(void)
 {
-  uint16_t act_thresh = sconfig.adxl_act_thresh_cnt;
-  uint8_t status;
+  const TagAdxl362Device *device = TAG_ACCEL_DEVICE;
+  /* The stored threshold is in mg; the registers count 2 mg per LSB. */
+  uint16_t thresh = (uint16_t)(sconfig.adxl_act_thresh_cnt /
+                               UIUCTAG_ADXL_MG_PER_LSB);
 
-  if (act_thresh > UIUCTAG_ADXL_THRESH_MAX)
-    act_thresh = UIUCTAG_ADXL_THRESH_MAX;
+  ADXL362_DeviceBegin(device);
+  ADXL362_SetRegisterValueDevice(device, 0, ADXL362_REG_POWER_CTL, 1);
 
-  ADXL362_DeinitDevice(TAG_ACCEL_DEVICE);
-
-  ADXL362_DeviceBegin(TAG_ACCEL_DEVICE);
-
-  /*
-   * The accelerometer is not on an MCU-switched rail, so its loop-mode
-   * activity state survives every MCU reset. On the ADXL367 a stale "awake"
-   * state was seen holding the wake line asserted from boot; a soft reset
-   * gives a known starting state independent of that history.
-   */
-  ADXL362_SoftwareResetDevice(TAG_ACCEL_DEVICE);
-  chThdSleepMilliseconds(UIUCTAG_ADXL_RESET_SETTLE_MS);
-
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE,
-                                 ADXL362_POWER_CTL_MEASURE(ADXL362_MEASURE_STANDBY),
-                                 ADXL362_REG_POWER_CTL, 1);
-
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, UIUCTAG_ADXL_FILTER_CTL,
+  ADXL362_SetRegisterValueDevice(device, UIUCTAG_ADXL_FILTER_CTL,
                                  ADXL362_REG_FILTER_CTL, 1);
 
-  // Activity: the configured threshold, referenced to the resting attitude.
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, act_thresh,
-                                 ADXL362_REG_THRESH_ACT_L, 2);
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, UIUCTAG_ADXL_ACT_COUNT,
-                                 ADXL362_REG_TIME_ACT, 1);
+  ADXL362_SetupActivityDetectionDevice(device, 1, thresh,
+                                       UIUCTAG_ADXL_ACT_COUNT);
+  ADXL362_SetupInactivityDetectionDevice(device, 1, thresh,
+                                         sconfig.adxl_inactive_samples);
 
-  // Inactivity: every axis under 1100 mg, absolute, for the configured count.
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, UIUCTAG_ADXL_INACT_THRESH_MG,
-                                 ADXL362_REG_THRESH_INACT_L, 2);
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE,
-                                 sconfig.adxl_inactive_samples,
-                                 ADXL362_REG_TIME_INACT_L, 2);
-
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, UIUCTAG_ADXL_ACT_INACT_CTL,
+  ADXL362_SetRegisterValueDevice(device, UIUCTAG_ADXL_ACT_INACT_CTL,
                                  ADXL362_REG_ACT_INACT_CTL, 1);
 
-  // AWAKE as an active-high level on INT1, the board's MCU wakeup line.
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE, ADXL362_INTMAP1_AWAKE,
-                                 ADXL362_REG_INTMAP1, 1);
+  // interrupt -- AWAKE on INT2, which the board wires to WKUP1 (PA0)
+  ADXL362_SetRegisterValueDevice(device, ADXL362_INTMAP2_AWAKE,
+                                 ADXL362_REG_INTMAP2, 1);
 
-  ADXL362_SetRegisterValueDevice(TAG_ACCEL_DEVICE,
-                                 ADXL362_POWER_CTL_WAKEUP |
-                                     ADXL362_POWER_CTL_MEASURE(ADXL362_MEASURE_ON),
+  ADXL362_SetRegisterValueDevice(device,
+                                 ADXL362_POWER_CTL_MEASURE(ADXL362_MEASURE_ON) |
+                                     ADXL362_POWER_CTL_WAKEUP,
                                  ADXL362_REG_POWER_CTL, 1);
-
-  /*
-   * Read STATUS after the standby-to-measure transition, as the ADXL367
-   * version does: without it that part's AWAKE pin was seen stuck asserted
-   * until a real shake. Reading STATUS also clears the activity and
-   * inactivity flags.
-   */
-  ADXL362_GetRegisterValueDevice(TAG_ACCEL_DEVICE, &status,
-                                 ADXL362_REG_STATUS, 1);
-  (void)status;
-
-  ADXL362_DeviceEnd(TAG_ACCEL_DEVICE);
+  ADXL362_DeviceEnd(device);
 }

@@ -33,12 +33,20 @@ family's sensors, log format and RUNNING state with its own. Why this format:
   target, `UIUCadxl367`, built from these same sources. Either is bound
   through the shared `TagBusDevice` transport with `TAG_BUS_USART_INIT()` on
   the generated `LINE_ACCEL_*` lines; both drivers are the same whether the
-  bus is SPI or USART. Both run the same activity configuration -- wake-up
-  mode, referenced activity at the stored threshold in mg, absolute
-  inactivity at a fixed 1100 mg after the stored sample count, loop mode,
-  `AWAKE` on INT1 -- so the stored configuration and the host's view of it do
-  not depend on the part; only `Config.adxl362.accel_type` says which is
-  fitted. The ADXL362 wakes about 6 times a second in wake-up mode; the
+  bus is SPI or USART. Both run wake-up mode with referenced activity at the
+  stored threshold in mg, inactivity after the stored sample count and loop
+  mode, and share one stored configuration; `Config.adxl362.accel_type` says
+  which part is fitted. They differ in two ways. **Interrupt pin:** the board
+  wires accelerometer pin 9 to WKUP1 (PA0), which is INT2 on the ADXL362, so
+  that build maps `AWAKE` to INT2 (INT1, pin 11, is unconnected); the ADXL367
+  build maps it to INT1. **Inactivity:** the ADXL367 uses a fixed 1100 mg
+  absolute threshold; the ADXL362 build follows BitTag's `adxl362_init()`
+  (+/-4 g, `ACT_INACT_CTL` 0x3F, inactivity referenced at the activity
+  threshold), since the ADXL362's 0 g offset (up to +/-250 mg on Z) and 10%
+  sensitivity error can hold a resting axis above 1100 mg. `readConfig()`
+  reports the inactivity threshold each part actually applies. With `AWAKE`
+  on INT1, fw 3.0.0 recorded every 20 s bucket as fully active on the first
+  ADXL362 board (2026-12-02); on INT2 a still tag records 0. The ADXL362 wakes about 6 times a second in wake-up mode; the
   ADXL367 is set to 6.25 Hz, and bring-up measured its inactivity timing
   faster than that nominal (roughly 100-130 ms per sample rather than 160 ms),
   which is still open

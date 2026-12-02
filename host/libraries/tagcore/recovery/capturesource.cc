@@ -607,7 +607,11 @@ public:
   static constexpr uint32_t kSlotBytes = UIUCTAG_RECORD_SIZE;  ///< Bytes per record
   static constexpr uint32_t kBlockBytes = kSlots * kSlotBytes; ///< DATALOG_BLOCK_BYTES
   static constexpr uint32_t kHeaderBytes = 8;     ///< UIUCTAG_INTERNAL_LOG_SIZE
-  /** UIUCTAG_ADXL_INACT_THRESH_MG: what readConfig() reports, hardcoded. */
+  /**
+   * UIUCTAG_ADXL_INACT_THRESH_MG: what readConfig() reports for an ADXL367
+   * (fixed, absolute). An ADXL362 build reports its activity threshold,
+   * which it also uses for referenced inactivity.
+   */
   static constexpr uint32_t kInactThreshMg = 1100;
 
   /**
@@ -649,10 +653,13 @@ public:
     config.Clear();
     config.set_tag_type(UIUCTAG);
     Adxl362 *adxl = config.mutable_adxl362();
+    const Adxl362_AdxlType accel = FittedAccel(src.Identity());
     adxl->set_act_thresh_g(Le16(c) / 1000.0f);
-    adxl->set_inact_thresh_g(kInactThreshMg / 1000.0f);
+    adxl->set_inact_thresh_g(accel == Adxl362_AdxlType_AdxlType_367
+                                 ? kInactThreshMg / 1000.0f
+                                 : Le16(c) / 1000.0f);
     adxl->set_inactive_sec(static_cast<float>(Le16(c + 4)));
-    adxl->set_accel_type(FittedAccel(src.Identity()));
+    adxl->set_accel_type(accel);
     Config_Interval *active = config.mutable_active_interval();
     active->set_start_epoch(static_cast<int32_t>(Le32(c + 8)));
     active->set_end_epoch(static_cast<int32_t>(Le32(c + 12)));

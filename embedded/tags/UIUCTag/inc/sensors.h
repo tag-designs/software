@@ -31,25 +31,29 @@
 /**
  * @brief Configure the accelerometer for activity wakeups during acquisition.
  *
- * @details Soft-resets the fitted accelerometer (ADXL362 or ADXL367), places
- *          it in wake-up mode with referenced activity at the stored threshold
- *          (@c sconfig.adxl_act_thresh_cnt, mg), absolute inactivity at a
- *          fixed 1100 mg after @c sconfig.adxl_inactive_samples samples, loop
- *          mode, maps the AWAKE state to the INT1 line (UIUCTag wires INT1,
- *          not INT2, to the MCU wakeup pin), and leaves the device measuring. The accelerometer
+ * @details Configures the fitted accelerometer (ADXL362 or ADXL367) in
+ *          wake-up mode with referenced activity at the stored threshold
+ *          (@c sconfig.adxl_act_thresh_cnt, mg) and inactivity after
+ *          @c sconfig.adxl_inactive_samples samples -- referenced at the same
+ *          threshold on the ADXL362, absolute at a fixed 1100 mg on the
+ *          ADXL367 (see accel_adxl362.c for why) -- in loop mode, maps the
+ *          AWAKE state to the interrupt pin wired to the MCU wakeup pin (INT2
+ *          on the ADXL362, ADXL362 pin 9; INT1 on the ADXL367), and leaves the
+ *          device measuring. The ADXL367 is
+ *          soft-reset first; the ADXL362 follows BitTag's sequence, which
+ *          starts by putting the part in standby. The accelerometer
  *          then drives the tag's activity wake source for the whole RUNNING
  *          state.
  *
  * @pre     Stored configuration has been loaded into @c sconfig.
- * @post    The accelerometer is measuring in wake mode and its INT1 line reports
- *          AWAKE transitions; the bus session is closed.
+ * @post    The accelerometer is measuring in wake mode and the interrupt line
+ *          wired to WKUP1 reports AWAKE transitions; the bus session is closed.
  *
  * @note    The underlying register writes report no status, so there is no
  *          success value to return. A missing or unresponsive accelerometer is
  *          detected by the RUN_ADXL362 device test, not here.
  *
- * @warning Blocks for the post-reset settling delay (10 ms on the ADXL362,
- *          100 ms on the ADXL367).
+ * @warning On the ADXL367, blocks for the 100 ms post-reset settling delay.
  */
 void initDataCollection(void);
 

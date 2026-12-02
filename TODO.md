@@ -978,15 +978,15 @@ retracted; see
 UIUCTag was qualified on `fw-v0.6` on 2026-10-08
 ([power results](embedded/tags/UIUCTag/design/power-results.md)).
 
-- **UIUCTag now drives an ADXL362 (fw 3.0.0); the ADXL367 build is
+- **UIUCTag now drives an ADXL362 (fw 3.1.0); the ADXL367 build is
   `UIUCadxl367`.** Changed 2026-11-27 because the prototypes carry the
-  ADXL362. Built clean on 2026-12-02 (`UIUCTag`, `UIUCadxl367`, and the
-  other ADXL362 driver users `BitPresTag` and `BitTag`; UIUCadxl367's dep
-  files resolve to `UIUCTag/src` and its own `custom.h`). Not yet on
-  hardware. Before trusting it:
-  - on a prototype: `tag-test` (`RUN_ADXL362` now checks the ADXL362 part ID
-    over USART2), then a run with a shake test to confirm the AWAKE line
-    wakes and clears with the 1100 mg absolute inactivity threshold;
+  ADXL362. On 2026-12-02, first board (UUID `38333837303551030051002B`, on
+  bittag-base-v7): fw 3.0.0 recorded every bucket 100% active because it
+  mapped AWAKE to INT1, which the schematic leaves unconnected (WKUP1 is
+  ADXL362 pin 9, INT2). fw 3.1.0 maps AWAKE to INT2 and follows BitTag's
+  `adxl362_init()` (+/-4 g, referenced inactivity, 0x3F); `tag-test`
+  passed, a still run read 0%, and a 20-30 s shake read 95/95/0 then 0.
+  Evidence in `captures/2026-12-02-uiuctag-0051002B/`. Still to do:
   - measure with `tag_lifecycle_check.py`: the accelerometer and its wake
     configuration changed, so the qualified figures no longer apply. The
     ADXL362's wake-up mode current (about 270 nA) is above the ADXL367's;
