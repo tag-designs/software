@@ -424,3 +424,30 @@ _No measurements recorded yet._
     so the 364-day flash, not the cell, ends a deployment at one record a
     minute. Sampling pressure every 5 minutes would give 780 / 650 days, but
     storage still binds while records stay one a minute.
+
+### 2026-12-02  firmware 3.1, ADXL362 — release check **passed**, 0.82 µA running
+
+- **build**: the image above (main `fb9d1e0f`), already on the board;
+  measured with `--skip-build`, so not rebuilt or reflashed.
+- **board**: UUID `38333837303551030051002B` on `bittag-base-v7`.
+- **conditions**: 2.5 V from the Joulescope JS320 through
+  `joulescope_server.py`; Tag Monitor and the desktop app detached.
+  `tag_release_check.py --target UIUCTag --skip-build`, profile bounds
+  (idle ≤ 0.3 µA, run 0.3-0.9 µA, 1800 s run, 120 s rest, 75 s settle, no
+  attach storms). Evidence:
+  `captures/2026-12-02-uiuctag-0051002B/release-check/release-UIUCTag-20261202-151345/`
+  (outside the repo).
+- **result**:
+
+  | Point | Current |
+  | --- | ---: |
+  | idle, four 120 s trials | 0.1425 / 0.1424 / 0.1415 / 0.1406 µA |
+  | `IDLE`, clock set | 0.14 µA |
+  | `RUNNING`, 1800 s | 0.82 µA |
+  | `FINISHED` | 0.14 µA |
+  | `IDLE` after a full cycle | 0.14 µA |
+  | download | pass (90 activity rows at 0.05 Hz, 1.00x expected) |
+
+- **notes**: The 1800 s window confirms the 300 s indication above (0.81 µA),
+  so the budget and battery estimates in that entry stand. This qualifies
+  the ADXL362 build of firmware 3.1.0 on this board.

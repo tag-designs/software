@@ -986,12 +986,12 @@ UIUCTag was qualified on `fw-v0.6` on 2026-10-08
   ADXL362 pin 9, INT2). fw 3.1.0 maps AWAKE to INT2 and follows BitTag's
   `adxl362_init()` (+/-4 g, referenced inactivity, 0x3F); `tag-test`
   passed, a still run read 0%, and a 20-30 s shake read 95/95/0 then 0.
-  Evidence in `captures/2026-12-02-uiuctag-0051002B/`. Still to do:
-  - measure with `tag_lifecycle_check.py`: the accelerometer and its wake
-    configuration changed, so the qualified figures no longer apply. The
-    ADXL362's wake-up mode current (about 270 nA) is above the ADXL367's;
-  - tagmonitor's UIUCTag panel tooltips still say "ADXL367" (the text is
-    pinned by the qtmon parity goldens); reword both together.
+  Evidence in `captures/2026-12-02-uiuctag-0051002B/`. The same day
+  `tag_release_check.py --target UIUCTag --skip-build` passed: idle
+  0.141-0.143 uA, running 0.82 uA over 1800 s against the raised 0.9 uA
+  bound ([power results](embedded/tags/UIUCTag/design/power-results.md)).
+  Still to do: tagmonitor's UIUCTag panel tooltips still say "ADXL367" (the
+  text is pinned by the qtmon parity goldens); reword both together.
 
 - **`tag-test` on `RUN_ALL` was intermittent; probably fixed, not yet
   attributed.** On 2026-11-02, main `12af820d` on the same
