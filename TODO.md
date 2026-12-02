@@ -980,10 +980,10 @@ UIUCTag was qualified on `fw-v0.6` on 2026-10-08
 
 - **UIUCTag now drives an ADXL362 (fw 3.0.0); the ADXL367 build is
   `UIUCadxl367`.** Changed 2026-11-27 because the prototypes carry the
-  ADXL362. Not yet on hardware. Before trusting it:
-  - build `UIUCTag` and `UIUCadxl367`, plus a target that already used the
-    ADXL362 driver (`BitPresTag`, `BitTag`), since the driver gained a USART
-    path; check `dep/devices.o.d` for UIUCadxl367 names `UIUCTag/src`;
+  ADXL362. Built clean on 2026-12-02 (`UIUCTag`, `UIUCadxl367`, and the
+  other ADXL362 driver users `BitPresTag` and `BitTag`; UIUCadxl367's dep
+  files resolve to `UIUCTag/src` and its own `custom.h`). Not yet on
+  hardware. Before trusting it:
   - on a prototype: `tag-test` (`RUN_ADXL362` now checks the ADXL362 part ID
     over USART2), then a run with a shake test to confirm the AWAKE line
     wakes and clears with the 1100 mg absolute inactivity threshold;
@@ -1164,7 +1164,20 @@ Directory: [`embedded/bases/`](embedded/bases/).
   enter with `0x81`, as it should with no tag. Still to do, with no tag: EN1V8
   (pad J3) stays low and only rises during a session; the reset pad J7 never
   rises above the tag's own level through attach, `DRIVE_NRST` and release.
-  The rest waits for the 3D-printed tag case. With a tag: `tag-info`,
+  The rest waits for the 3D-printed tag case. **2026-12-02, first tag (an
+  IMUTag, STM32U375):** SWD works through the shifters (idcode 0x10016454,
+  `tag-flash info` names an STM32U37x), but nRST does not reset the tag:
+  `tag-info` fails "did not halt at reset vector" (DHCSR 0x01000001) and
+  probe-rs times out attaching under reset; with nRST "held" the core kept
+  retiring instructions, while SYSRESETREQ reset it. **Cause: reset polarity
+  in the base firmware.** The tag's RST pad drives the base of an NPN (Q501)
+  onto nRST (imutag-smps and TagProtoLiPo alike), so reset is active-high;
+  fa95bef1 followed design review L1 (direct nRST) and made PA10 open-drain
+  active-low, which never turns Q501 on. Fixed to push-pull, stlink.c's
+  active-high default. Reflashed by DFU the same day: `tag-info` attaches
+  normally, `tag-flash` programmed IMUTagNandBmp581 (a645ab74) onto the blank
+  tag, and `tag-test` RUN_ALL passed (UUID `00303143433650090057002F`).
+  Commit the fix; still to do in the other switch positions. With a tag: `tag-info`,
   `tag-flash` and `tag-test` per the flashing protocol in `AGENTS.md`, in each
   SW1/SW2 position. Charge a cell and watch the red LED go out at completion.
   Then pass it `DISTRIBUTE`, commit its board's generated files, and confirm

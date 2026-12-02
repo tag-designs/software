@@ -27,8 +27,8 @@
  *          - the 1.8 V level-shifter supply (EN1V8, PB6) follows the SWD
  *            session, through tgtIoPowerOn() and tgtIoPowerOff(), which
  *            @c stlink.c calls via @c base_board.h;
- *          - tag reset is an open-drain, active-low line (see
- *            @c base_board.h);
+ *          - tag reset keeps stlink.c's active-high default, driving the
+ *            NPN on the tag's RST pad (see @c base_board.h);
  *          - two LEDs on TIM2: green (PA2, channel 3) blinks while an SWD
  *            session is open, as on the breakout; red (PA3, channel 4) shows
  *            the charger's CSO output on PA1.
@@ -289,7 +289,7 @@ int main(void)
   crsStart();
 
   tgtIoPowerOff();
-  TGT_RESET_RELEASE();
+  palClearLine(LINE_TGT_RESET); /* release: NPN on the tag off */
   palClearLine(LINE_SWDIO_DIR);
   palClearLine(LINE_TGT_SWCLK);
   palClearLine(LINE_TGT_SWDIO);

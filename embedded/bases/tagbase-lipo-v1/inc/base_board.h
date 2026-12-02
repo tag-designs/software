@@ -2,15 +2,21 @@
  * @file    base_board.h
  * @brief   Target-interface hooks for the LiPo Base V1, used by common stlink.c.
  *
- * @details Overrides the defaults in @c common/src/stlink.c for two ways this
- *          board differs from the breakout bases:
+ * @details Overrides the target I/O supply hooks in @c common/src/stlink.c.
+ *          Reset keeps stlink.c's default, active-high, and is described here
+ *          because the design review assumed otherwise:
  *
- *          - **Reset.** PA10 reaches the tag's nRST through R104 (2.2 kOhm)
- *            with no transistor, so reset is active-low. The line is
- *            open-drain in the board file: clearing it pulls nRST low, setting
- *            it lets go and the tag's own pull-up holds nRST at the tag's
- *            1.8 V. The pin can never drive 3.3 V into a 1.8 V tag (design
- *            review item L1, @c tagbase-lipo-v1-design-review.md).
+ *          - **Reset.** PA10 drives TAG_RESET through R104 (2.2 kOhm) to the
+ *            tag's RST pad. On the tags this base serves (imutag-smps,
+ *            TagProtoLiPo) that pad is the base of an NPN (Q501) whose
+ *            collector pulls the MCU's nRST low, so reset is active-high:
+ *            PA10 is push-pull, set to assert, cleared to release. Driving
+ *            3.3 V is safe because the line reaches only a transistor base,
+ *            about 1.2 mA through R104, never a 1.8 V pin. Design review item
+ *            L1 (@c tagbase-lipo-v1-design-review.md) assumed a direct nRST
+ *            and chose open-drain active-low, which can never turn Q501 on;
+ *            on 2026-12-02 an imutag-smps ignored it while SYSRESETREQ
+ *            reset it normally.
  *          - **1.8 V interface supply.** PB6 enables the AP2112 that powers the
  *            tag side of both SN74LVC1T45 level shifters. It is on only while
  *            an SWD session is being opened or is open, so the shifters do not
@@ -53,12 +59,6 @@ void tgtIoPowerOn(void);
  * @post    EN1V8 is low.
  */
 void tgtIoPowerOff(void);
-
-/** @brief Pulls the tag's nRST low through R104 (open-drain, see file note). */
-#define TGT_RESET_ASSERT() palClearLine(LINE_TGT_RESET)
-
-/** @brief Lets go of the tag's nRST; the tag's pull-up returns it high. */
-#define TGT_RESET_RELEASE() palSetLine(LINE_TGT_RESET)
 
 /** @brief Called by stlink.c before SWD_Open(); see tgtIoPowerOn(). */
 #define TGT_IO_POWER_ON() tgtIoPowerOn()

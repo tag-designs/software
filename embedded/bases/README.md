@@ -180,13 +180,14 @@ tag over SWD and charges the tag's LiPo cell from USB through an XC6808 linear
 charger. It has the same STM32L432 and the same SWD path as
 `tag-breakout-base-l432-u375-1v8`: SPI1 on PB3/PB4/PB5, `SWDIO_DIR` on PA15,
 SN74LVC1T45 level shifters to 1.8 V, USB on HSI48 with CRS, and the same
-ChibiOS configuration. It differs in four ways:
+ChibiOS configuration. Reset is the same too: PA10 drives `TAG_RESET`
+through R104 (2.2 kOhm) to the tag's RST pad, which on imutag-smps and
+TagProtoLiPo is the base of an NPN (Q501) that pulls the MCU's nRST low, so
+`LINE_TGT_RESET` is push-pull and stlink.c's active-high default applies. (The
+first image, fa95bef1, followed design review item L1 in assuming a direct
+nRST and made it open-drain active-low, which can never turn Q501 on.) It
+differs in three ways:
 
-- **Reset is active-low and open-drain.** PA10 reaches the tag's nRST through
-  R104 (2.2 kOhm) with no transistor, so `LINE_TGT_RESET` is open-drain in the
-  board file and `inc/base_board.h` inverts the reset macros: clearing the line
-  pulls nRST low, setting it lets the tag's own pull-up return it to the tag's
-  1.8 V. The pin can never drive 3.3 V into the tag.
 - **The 1.8 V level-shifter supply follows the SWD session.** `EN1V8` is PB6
   (PA1 on the breakout), low at reset. `TGT_IO_POWER_ON()` sets it, waiting
   2 ms the first time, before `SWD_Open()`. `TGT_IO_POWER_OFF()` clears it at

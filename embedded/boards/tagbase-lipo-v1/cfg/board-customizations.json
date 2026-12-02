@@ -78,8 +78,8 @@
       },
       "pin10": {
         "ID": "TGT_RESET",
-        "Type": "OpenDrain",
-        "Level": "High",
+        "Type": "PushPull",
+        "Level": "Low",
         "Speed": "Maximum",
         "Resistor": "Floating",
         "Mode": "Output",
