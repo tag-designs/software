@@ -381,3 +381,46 @@ _No measurements recorded yet._
     records are lost; its current figures are unaffected.
   - Activity counts above 0 were not exercised on the bench; the simulations
     and host checks cover them.
+
+### 2026-12-02  firmware 3.1, ADXL362 — **0.81 µA running**; run bound raised to 0.9 µA
+
+- **build**: `UIUCTag` at main `fb9d1e0f`, clean; SHA-256 `edd8db06…fba5e788`.
+  AWAKE on INT2, BitTag's ADXL362 wake configuration (+/-4 g, referenced
+  inactivity, `ACT_INACT_CTL` 0x3F).
+- **board**: UUID `38333837303551030051002B`, the first ADXL362 board, on
+  `bittag-base-v7`; flashed with `tag-flash program`, `tag-test` `ALL_PASSED`.
+- **conditions**: 2.4961 V from the Joulescope JS320 through
+  `joulescope_server.py`; Tag Monitor and the desktop app detached.
+  `tag_lifecycle_check.py --config uiuctag-default.json --run-duration 300
+  --rest-duration 120 --settle 75 --idle-max-ua 0.3 --run-min-ua 0.3
+  --run-max-ua 0.8 --use-server`. Still bench. Evidence:
+  `captures/2026-12-02-uiuctag-0051002B/` (outside the repo).
+- **result**:
+
+  | Point | Current |
+  | --- | ---: |
+  | `IDLE`, clock set | 0.140 µA |
+  | `RUNNING`, one 300 s window | 0.8144 µA |
+  | `FINISHED` | 0.140 µA |
+  | `IDLE` after a full cycle | 0.140 µA |
+  | download | pass (18 activity rows, 20 s apart) |
+
+- **notes**:
+  - The run was failed against `--run-max-ua 0.8`, passed by hand from this
+    file's older figure; the release check's bound was already 0.85 µA. The
+    ADXL362 build runs 0.024 µA above firmware 2.0's 0.79 µA (ADXL367),
+    consistent with the parts' wake-up currents. The release check's UIUCTag
+    `run_max_ua` is now **0.9 µA** by user decision, about 1.10x.
+  - One 300 s window, not the 1800 s qualification window: an indication,
+    not a qualified figure. `IDLE` is 0.02 µA under firmware 2.0's board, a
+    board-to-board difference of the size seen before.
+  - Budget, from this and earlier measurements: a minute record costs about
+    17 µC (0.23 µA for four extra records per 300 s, 2026-11-04), leaving a
+    running floor of about 0.53 µA. Activity costs about 1.3 µC per bout,
+    measured on BitTag (same ADXL362 wake configuration, 8-sample
+    inactivity; hardware repo `Mechanical/ActivityTestStand`, 2026-10-29),
+    so a 20%-active workload (0.09 bouts/s) adds about 0.12 µA. On the
+    11 mAh cell, 0.81 µA lasts about 560 days still and 490 at that workload,
+    so the 364-day flash, not the cell, ends a deployment at one record a
+    minute. Sampling pressure every 5 minutes would give 780 / 650 days, but
+    storage still binds while records stay one a minute.

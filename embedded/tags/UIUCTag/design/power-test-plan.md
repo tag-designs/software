@@ -179,7 +179,7 @@ embedded/tools/joulescope_measure.py --use-server --duration 120 --window 0.5
 | `FINISHED` | ≤ 1 uA, and within 20% of `IDLE` | same code path; a difference is a finding |
 | `idle_after_cycle` | ≤ 1 uA | the same state by a second history |
 | Phase D | at the Phase A floor | the floor must not depend on which request attached |
-| `RUNNING` | two windows within 5% | recorded, not gated: no baseline yet |
+| `RUNNING` | ≤ 0.9 uA (`tag_release_check.py`); two windows within 5% | fw 3.1 (ADXL362) ran 0.8144 uA on 2026-12-02; bound about 1.10x, by user decision |
 | `tag-test` | `ALL_PASSED` | hard |
 | download | pressure timestamps exactly 60 s apart | hard |
 
