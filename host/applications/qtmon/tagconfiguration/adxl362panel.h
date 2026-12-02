@@ -26,7 +26,7 @@
  *          | -------- | --------------------- | -------- |
  *          | Standard | BitTag                | sample rate, range, filter; thresholds in g; inactivity in seconds. The threshold step follows the range and the inactivity step follows the sample rate. |
  *          | Wake362  | BitTag LE, BitPresTag | wake-mode ADXL362 at a fixed 4 g range: active and inactive thresholds in g; inactivity as 1-255 samples |
- *          | Wake367  | BitTagNG, UIUCTag     | ADXL367 wake-up: threshold 0.2-0.7 g; inactivity as 3-12 samples at 6.25 Hz |
+ *          | Wake367  | BitTagNG, UIUCTag     | ADXL367 or (UIUCTag) ADXL362 wake-up: threshold 0.2-0.7 g; inactivity as 3-12 samples at ~6 Hz |
  *
  *          BitTagNG also reports `adxl362.accel_type`; its panel is built with
  *          @p owns_accel_type, and writes the type back as ADXL367 when the tag
@@ -51,7 +51,7 @@ public:
   {
     Standard,  ///< classic BitTag
     Wake362,   ///< BitTag LE and BitPresTag wake mode
-    Wake367,   ///< BitTagNG and UIUCTag ADXL367 wake-up
+    Wake367,   ///< BitTagNG (ADXL367) and UIUCTag (ADXL362 or ADXL367) wake-up
   };
 
   /**

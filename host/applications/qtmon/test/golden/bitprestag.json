@@ -5966,8 +5966,8 @@
             "ui": [
                 " | group title=\"Activity Wakeup\" enabled=1",
                 " | group title=\"Logging Schedule\" enabled=1",
-                "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=6 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the ADXL367 declares inactivity. Counted at its 6.25 Hz wake rate, so one sample is ~160 ms (e.g. 3 samples ≈ 0.48 s, 12 samples ≈ 1.92 s) -- not seconds directly.\"",
-                "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL367 wake-up threshold in g\"",
+                "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=6 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+                "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
                 "Activity Wakeup > Activity Detection | label text=\"Inactivity Samples\" enabled=1",
                 "Activity Wakeup > Activity Detection | label text=\"Wakeup Threshold\" enabled=1",
                 "Activity Wakeup | group title=\"Activity Detection\" enabled=1 tooltip=\"Set Activity Detection Parameters\"",
@@ -6285,8 +6285,8 @@
             "ui": [
                 " | group title=\"Activity Wakeup\" enabled=1",
                 " | group title=\"Logging Schedule\" enabled=1",
-                "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the ADXL367 declares inactivity. Counted at its 6.25 Hz wake rate, so one sample is ~160 ms (e.g. 3 samples ≈ 0.48 s, 12 samples ≈ 1.92 s) -- not seconds directly.\"",
-                "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL367 wake-up threshold in g\"",
+                "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+                "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
                 "Activity Wakeup > Activity Detection | label text=\"Inactivity Samples\" enabled=1",
                 "Activity Wakeup > Activity Detection | label text=\"Wakeup Threshold\" enabled=1",
                 "Activity Wakeup | group title=\"Activity Detection\" enabled=1 tooltip=\"Set Activity Detection Parameters\"",

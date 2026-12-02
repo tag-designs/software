@@ -116,7 +116,7 @@ Adxl362Panel::Adxl362Panel(Variant variant, bool owns_accel_type, QWidget *paren
 
   case Variant::Wake367:
     // Raw-milligram activity threshold; inactivity as a sample count at the
-    // ADXL367's 6.25 Hz wake rate (see BitTagNG's and UIUCTag's config.c).
+    // accelerometer's ~6 Hz wake rate (see BitTagNG's and UIUCTag's config.c).
     on_adxlrange_clicked(Adxl362_Rng_R2G);
     on_adxlfreq_clicked(Adxl362_Odr_S12_5);
     configbox_->setTitle("Activity Wakeup");
@@ -129,12 +129,16 @@ Adxl362Panel::Adxl362Panel(Variant variant, bool owns_accel_type, QWidget *paren
     inactive_->setSingleStep(1.0);
     inactive_->setDecimals(0);
     inactive_->setSuffix(" samples");
-    act_thresh_->setToolTip("ADXL367 wake-up threshold in g");
+    // UIUCTag uses this panel for its ADXL362 and ADXL367 builds, and
+    // BitTagNG for its ADXL367, so the text names neither part. Both parts
+    // reference activity to the last inactive reading and wake at ~6 Hz.
+    act_thresh_->setToolTip("Wake-up threshold in g: the change from the "
+                            "reference acceleration that counts as activity");
     inactive_->setToolTip(
-        "Samples below the inactivity threshold before the ADXL367 declares "
-        "inactivity. Counted at its 6.25 Hz wake rate, so one sample is "
-        "~160 ms (e.g. 3 samples ≈ 0.48 s, 12 samples ≈ 1.92 s) -- "
-        "not seconds directly.");
+        "Samples below the inactivity threshold before the accelerometer "
+        "declares inactivity. Counted at its wake-up rate of about 6 Hz, so "
+        "one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ "
+        "2 s) -- not seconds directly.");
     break;
   }
 

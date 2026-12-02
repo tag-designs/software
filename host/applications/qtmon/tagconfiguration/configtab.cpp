@@ -58,7 +58,7 @@ enum PanelId
   BitTagLogFormat,             ///< BitTag log format
   Adxl362Standard,             ///< classic BitTag accelerometer
   Adxl362Wake,                 ///< BitTag LE and BitPresTag wake mode
-  Adxl367Wake,                 ///< UIUCTag ADXL367 wake-up
+  Adxl367Wake,                 ///< UIUCTag wake-up (ADXL362 or ADXL367)
   Adxl367WakeWithType,         ///< BitTagNG: the above plus accel_type
   Lsm6Imu,                     ///< IMUTag LSM6DSV
   PanelCount

@@ -978,21 +978,6 @@ retracted; see
 UIUCTag was qualified on `fw-v0.6` on 2026-10-08
 ([power results](embedded/tags/UIUCTag/design/power-results.md)).
 
-- **UIUCTag now drives an ADXL362 (fw 3.1.0); the ADXL367 build is
-  `UIUCadxl367`.** Changed 2026-11-27 because the prototypes carry the
-  ADXL362. On 2026-12-02, first board (UUID `38333837303551030051002B`, on
-  bittag-base-v7): fw 3.0.0 recorded every bucket 100% active because it
-  mapped AWAKE to INT1, which the schematic leaves unconnected (WKUP1 is
-  ADXL362 pin 9, INT2). fw 3.1.0 maps AWAKE to INT2 and follows BitTag's
-  `adxl362_init()` (+/-4 g, referenced inactivity, 0x3F); `tag-test`
-  passed, a still run read 0%, and a 20-30 s shake read 95/95/0 then 0.
-  Evidence in `captures/2026-12-02-uiuctag-0051002B/`. The same day
-  `tag_release_check.py --target UIUCTag --skip-build` passed: idle
-  0.141-0.143 uA, running 0.82 uA over 1800 s against the raised 0.9 uA
-  bound ([power results](embedded/tags/UIUCTag/design/power-results.md)).
-  Still to do: tagmonitor's UIUCTag panel tooltips still say "ADXL367" (the
-  text is pinned by the qtmon parity goldens); reword both together.
-
 - **`tag-test` on `RUN_ALL` was intermittent; probably fixed, not yet
   attributed.** On 2026-11-02, main `12af820d` on the same
   `tag-breakout-base-l432-v1` (fw `be8f9062`, a dirty build of 2026-10-28)

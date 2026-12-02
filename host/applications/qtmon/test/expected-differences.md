@@ -10,6 +10,22 @@ Each entry records a change to `golden/` that a code change was meant to make:
 which cases changed, how, and why. A difference that `compare.py` reports
 without an entry here is a defect. See [README.md](README.md).
 
+## 2026-12-02: the wake-up panel's tooltips name neither accelerometer
+
+Change: UIUCTag firmware 3.1.0 drives an ADXL362 (the ADXL367 build is now
+`UIUCadxl367`), and BitTagNG keeps its ADXL367, so the `Adxl367Wake` and
+`Adxl367WakeWithType` panels' two tooltips no longer say "ADXL367". The
+threshold reads "Wake-up threshold in g: the change from the reference
+acceleration that counts as activity"; the inactivity count says "the
+accelerometer" and "about 6 Hz" instead of "the ADXL367" and "6.25 Hz".
+
+Only the `tooltip=` text of those two controls changes, in every case that
+shows them: 142 lines in `uiuctag.json`, 152 in `bittagng.json`, and 4 in each
+other tag type's `open:foreign:UIUCTAG` and `open:foreign:BITTAGNG` cases. No
+sent bytes, values, ranges or layout change.
+
+**These goldens were patched, not regenerated**, as on 2026-11-09.
+
 ## 2026-11-09: PresTag's default configuration carries lps27
 
 Change: PresTag gained two stored-configuration options, `lps27.low_noise` and

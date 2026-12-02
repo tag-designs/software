@@ -843,7 +843,7 @@ pub enum AdxlVariant {
     Standard,
     /// BitTag LE and BitPresTag wake mode.
     Wake362,
-    /// BitTagNG and UIUCTag ADXL367 wake-up.
+    /// BitTagNG (ADXL367) and UIUCTag (ADXL362 or ADXL367) wake-up.
     Wake367,
 }
 
@@ -1114,14 +1114,14 @@ impl Adxl {
                     "adxl.act",
                     WAKE,
                     "Wakeup Threshold",
-                    "ADXL367 wake-up threshold in g",
+                    "Wake-up threshold in g: the change from the reference acceleration that counts as activity",
                     dbl(&self.act, " g"),
                 ),
                 c(
                     "adxl.inactive",
                     WAKE,
                     "Inactivity Samples",
-                    "Samples below the inactivity threshold before the ADXL367 declares inactivity. Counted at its 6.25 Hz wake rate, so one sample is ~160 ms (e.g. 3 samples ≈ 0.48 s, 12 samples ≈ 1.92 s) -- not seconds directly.",
+                    "Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.",
                     dbl(&self.inactive, " samples"),
                 ),
             ],
