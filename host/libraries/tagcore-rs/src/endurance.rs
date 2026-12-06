@@ -34,7 +34,12 @@
 //! type does to run time. The loader refuses a model that leaves a path out,
 //! names a path the tag lacks, or reads a path in its laws that `[effects]`
 //! does not tie to that budget; the unit tests require every file to load
-//! and every built target to have a file. The design is
+//! and every built target to have a file.
+//!
+//! A model's `[[manual]]` rows are representative settings for the user
+//! manual: [`Target::manual_table`] renders them, and a unit test keeps the
+//! tables in `host/docs/src/apps/tagmonitor.md` equal to the rendering. The
+//! design is
 //! `docs/shared/design/proposals/configuration-endurance-estimates.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -286,6 +291,34 @@ pub struct Limit {
     pub source: String,
 }
 
+/// One row of the user manual's table, as written: a label and the settings
+/// that differ from the tag type's default configuration.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ManualRowFile {
+    /// The row's first cell, such as `"60 s period"`.
+    label: String,
+    /// Config path to value: a number, a boolean, or an enum value's name.
+    #[serde(default)]
+    set: BTreeMap<String, toml::Value>,
+    /// Percent of the time active, for a model with an activity term
+    /// (default 20).
+    #[serde(default)]
+    activity: Option<u32>,
+}
+
+/// One row of the user manual's run-time table: a representative setting.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ManualRow {
+    /// The row's first cell.
+    pub label: String,
+    /// The tag type's default configuration with the row's settings, an
+    /// open-ended schedule starting at once, and no hibernation.
+    pub config: Config,
+    /// The activity level assumed.
+    pub activity: ActivityLevel,
+}
+
 /// How fast a tag stores records, and what it stores them in.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -349,6 +382,9 @@ struct TargetFile {
     /// What each Config path does to run time, unparsed.
     #[serde(default)]
     effects: BTreeMap<String, String>,
+    /// The user manual's table: representative settings, in order.
+    #[serde(default)]
+    manual: Vec<ManualRowFile>,
 }
 
 // ---------------------------------------------------------------------------
@@ -405,6 +441,9 @@ pub struct Model {
     pub storage: Storage,
     /// What every Config path of the tag type does to run time.
     pub effects: BTreeMap<String, Effect>,
+    /// The user manual's table rows ([`Target::manual_table`]); empty when
+    /// the manual shows no table for the target.
+    pub manual: Vec<ManualRow>,
 }
 
 impl Model {
@@ -532,7 +571,8 @@ fn load_target(dir: &str, text: &str, cells: &[Cell]) -> Result<Target, String> 
                 || f.hibernate.is_some()
                 || !f.energy.is_empty()
                 || f.storage.is_some()
-                || !f.effects.is_empty();
+                || !f.effects.is_empty()
+                || !f.manual.is_empty();
             if has_model {
                 return Err("no_data excludes every model field".into());
             }
@@ -888,6 +928,16 @@ fn load_model(f: TargetFile, tag_type: TagType, cells: &[Cell]) -> Result<Model,
         }
     }
 
+    let has_activity = f
+        .energy
+        .iter()
+        .any(|t| matches!(t, EnergyTerm::Activity { .. }));
+    let manual = f
+        .manual
+        .into_iter()
+        .map(|row| manual_row(row, tag_type, &effects, has_activity))
+        .collect::<Result<Vec<_>, _>>()?;
+
     Ok(Model {
         data_layout_version,
         measured_firmware,
@@ -899,7 +949,107 @@ fn load_model(f: TargetFile, tag_type: TagType, cells: &[Cell]) -> Result<Model,
         energy: f.energy,
         storage,
         effects,
+        manual,
     })
+}
+
+/// Validates one `[[manual]]` row and builds its configuration: the tag
+/// type's default with the row's settings, started at once, never ending,
+/// with no hibernation, so the figures count from the start of logging.
+fn manual_row(
+    row: ManualRowFile,
+    tag_type: TagType,
+    effects: &BTreeMap<String, Effect>,
+    has_activity: bool,
+) -> Result<ManualRow, String> {
+    let what = format!("[[manual]] {:?}", row.label);
+    if row.label.trim().is_empty() {
+        return Err("[[manual]] needs a label".into());
+    }
+    let mut config = ConfigShape::default_config(tag_type)
+        .ok_or_else(|| format!("{what}: the tag type has no default configuration"))?;
+    let mut dynamic = config.transcode_to_dynamic();
+    for (path, value) in &row.set {
+        if !effects.contains_key(path) {
+            return Err(format!("{what} sets {path}, which [effects] does not list"));
+        }
+        set_field(&mut dynamic, path, value).map_err(|e| format!("{what} {path}: {e}"))?;
+    }
+    config = dynamic
+        .transcode_to::<Config>()
+        .map_err(|e| format!("{what}: {e}"))?;
+    config.start_delay = 0;
+    config.active_interval = Some(crate::proto::config::Interval {
+        start_epoch: 0,
+        end_epoch: OPEN_END,
+    });
+    config.hibernate.clear();
+    let activity = match row.activity {
+        None => ActivityLevel::default(),
+        Some(_) if !has_activity => {
+            return Err(format!(
+                "{what} sets activity, which the model does not use"
+            ));
+        }
+        Some(p) => ActivityLevel::ALL
+            .into_iter()
+            .find(|a| a.percent() == p)
+            .ok_or_else(|| format!("{what}: activity {p} is not 10, 15 or 20"))?,
+    };
+    Ok(ManualRow {
+        label: row.label,
+        config,
+        activity,
+    })
+}
+
+/// Sets the field at dotted `path` in `message` to `value`, converted to the
+/// field's type: an integer or float for a number, a boolean, or a value name
+/// for an enum. Intermediate messages are created as needed.
+fn set_field(message: &mut DynamicMessage, path: &str, value: &toml::Value) -> Result<(), String> {
+    let (head, rest) = match path.split_once('.') {
+        Some((h, r)) => (h, Some(r)),
+        None => (path, None),
+    };
+    let field = message
+        .descriptor()
+        .get_field_by_name(head)
+        .ok_or_else(|| format!("no field {head}"))?;
+    if let Some(rest) = rest {
+        return match message.get_field_mut(&field) {
+            Value::Message(m) => set_field(m, rest, value),
+            _ => Err(format!("{head} is not a message")),
+        };
+    }
+    let wrong = || format!("{value} does not fit a {:?} field", field.kind());
+    let int = || value.as_integer().ok_or_else(wrong);
+    let float = || {
+        value
+            .as_float()
+            .or_else(|| value.as_integer().map(|i| i as f64))
+            .ok_or_else(wrong)
+    };
+    let v = match field.kind() {
+        Kind::Bool => Value::Bool(value.as_bool().ok_or_else(wrong)?),
+        Kind::Int32 | Kind::Sint32 | Kind::Sfixed32 => {
+            Value::I32(i32::try_from(int()?).map_err(|_| wrong())?)
+        }
+        Kind::Uint32 | Kind::Fixed32 => Value::U32(u32::try_from(int()?).map_err(|_| wrong())?),
+        Kind::Int64 | Kind::Sint64 | Kind::Sfixed64 => Value::I64(int()?),
+        Kind::Uint64 | Kind::Fixed64 => Value::U64(u64::try_from(int()?).map_err(|_| wrong())?),
+        Kind::Float => Value::F32(float()? as f32),
+        Kind::Double => Value::F64(float()?),
+        Kind::Enum(e) => {
+            let name = value.as_str().ok_or_else(wrong)?;
+            let v = e
+                .get_value_by_name(name)
+                .ok_or_else(|| format!("{} has no value {name}", e.name()))?;
+            Value::EnumNumber(v.number())
+        }
+        _ => return Err(wrong()),
+    };
+    message.set_field(&field, v);
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -1547,6 +1697,107 @@ impl Target {
 }
 
 // ---------------------------------------------------------------------------
+// The user manual's tables
+// ---------------------------------------------------------------------------
+
+impl Target {
+    /// The user manual's run-time table for this target, as Markdown: one row
+    /// per `[[manual]]` entry, with the current while logging, the battery
+    /// on each cell the board takes, and the storage, then a line naming the
+    /// firmware and supply measured. `None` when the target has no model or
+    /// no rows.
+    ///
+    /// Every duration is in days, or in hours when any is under
+    /// [`HOURS_BELOW_DAYS`], so the table reads in one unit. The schedule is
+    /// open-ended and starts at once, so days count from the start of
+    /// logging. `host/docs/src/apps/tagmonitor.md` carries these tables
+    /// between `endurance-table` markers; a test keeps it current.
+    pub fn manual_table(&self) -> Option<String> {
+        let Data::Model(model) = &self.data else {
+            return None;
+        };
+        if model.manual.is_empty() {
+            return None;
+        }
+        let activity = model.has_activity();
+        // Every row on every cell: the current and storage do not depend
+        // on the cell, the battery does.
+        let rows: Vec<(&ManualRow, Vec<Estimate>)> = model
+            .manual
+            .iter()
+            .map(|row| {
+                let per_cell = model
+                    .cells
+                    .iter()
+                    .map(|c| {
+                        let inputs = Inputs {
+                            cell: Some(c),
+                            activity: row.activity,
+                            now_epoch_s: 0,
+                            tag_layout_version: None,
+                        };
+                        self.estimate(&row.config, &inputs)
+                            .expect("a model estimates for its own cells")
+                    })
+                    .collect();
+                (row, per_cell)
+            })
+            .collect();
+        let shortest = rows
+            .iter()
+            .flat_map(|(_, es)| es)
+            .flat_map(|e| [&e.energy_days, &e.storage_days])
+            .filter_map(|r| r.as_ref().ok().map(|d| d.low))
+            .fold(f64::INFINITY, f64::min);
+        let hours = shortest < HOURS_BELOW_DAYS;
+        let figure = |r: &Result<Spread, Withheld>| match r {
+            Ok(d) => duration_in(*d, hours),
+            Err(_) => "not estimated".to_owned(),
+        };
+
+        let mut head = vec!["Setting".to_owned()];
+        if activity {
+            head.push("Active".into());
+        }
+        head.push("Current while logging".into());
+        for c in &model.cells {
+            let name = cell(c).map_or(c.as_str(), |c| c.name.as_str());
+            head.push(format!("Battery, {name}"));
+        }
+        head.push("Storage".into());
+        let mut out = format!("| {} |\n", head.join(" | "));
+        out += &format!("|{}\n", " --- |".repeat(head.len()));
+        for (row, es) in &rows {
+            let first = &es[0];
+            let mut cells = vec![row.label.clone()];
+            if activity {
+                cells.push(format!("{}%", row.activity.percent()));
+            }
+            cells.push(match &first.running_ua {
+                Ok(i) => range_text(i.low, i.high, "\u{b5}A"),
+                Err(_) => "not estimated".into(),
+            });
+            for e in es {
+                cells.push(figure(&e.energy_days));
+            }
+            let mut storage = figure(&first.storage_days);
+            if let Some(limit) = &first.storage_limit {
+                storage += &format!(", {limit}");
+            }
+            cells.push(storage);
+            out += &format!("| {} |\n", cells.join(" | "));
+        }
+        out += &format!(
+            "\nMeasured on {} at {} V. Battery figures use the cell's nominal capacity, so \
+             they are an upper bound. Figures count from the start of logging, with no \
+             hibernation.\n",
+            model.measured_firmware, model.supply_v
+        );
+        Some(out)
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Text, shared by Tag Monitor and tag-start
 // ---------------------------------------------------------------------------
 
@@ -1785,6 +2036,88 @@ mod tests {
         assert!(for_source_path("embedded/tags/NoSuchTag").is_none());
     }
 
+    /// The manual's generated tables: `host/docs/src/apps/tagmonitor.md`
+    /// with each `endurance-table` region replaced by its target's
+    /// [`Target::manual_table`], or the reason it cannot be.
+    fn spliced_manual(doc: &str) -> Result<String, String> {
+        const OPEN: &str = "<!-- endurance-table ";
+        const CLOSE: &str = "<!-- /endurance-table -->";
+        let mut out = String::new();
+        let mut rest = doc;
+        let mut seen = Vec::new();
+        while let Some(at) = rest.find(OPEN) {
+            let line_end = at
+                + rest[at..]
+                    .find('\n')
+                    .ok_or("an open marker ends the file")?
+                + 1;
+            let name = rest[at + OPEN.len()..line_end]
+                .split([':', ' '])
+                .next()
+                .unwrap_or_default()
+                .to_owned();
+            let close = line_end
+                + rest[line_end..]
+                    .find(CLOSE)
+                    .ok_or_else(|| format!("the {name} table is not closed"))?;
+            let table = target(&name)
+                .and_then(Target::manual_table)
+                .ok_or_else(|| format!("{name} has no manual table"))?;
+            out += &rest[..line_end];
+            out += &format!("\n{table}\n");
+            out += CLOSE;
+            rest = &rest[close + CLOSE.len()..];
+            seen.push(name);
+        }
+        out += rest;
+        for t in targets().filter(|t| t.manual_table().is_some()) {
+            if !seen.contains(&t.name) {
+                return Err(format!("the manual has no table for {}", t.name));
+            }
+        }
+        Ok(out)
+    }
+
+    /// The user manual's run-time tables match the endurance files. After
+    /// changing a file, regenerate them with
+    /// `ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`.
+    #[test]
+    fn manual_tables_are_current() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/src/apps/tagmonitor.md"
+        );
+        let doc = std::fs::read_to_string(path).unwrap();
+        let fresh = spliced_manual(&doc).unwrap();
+        if std::env::var_os("ENDURANCE_MANUAL_BLESS").is_some() {
+            std::fs::write(path, &fresh).unwrap();
+        } else {
+            assert!(
+                fresh == doc,
+                "{path} is out of step with the endurance files; regenerate with \
+                 ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables"
+            );
+        }
+    }
+
+    /// A `[[manual]]` row is refused when it sets a path [effects] does not
+    /// list, a value of the wrong type, or activity on a model without it.
+    #[test]
+    fn the_loader_refuses_a_bad_manual_row() {
+        let base = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../embedded/tags/PresTag/endurance.toml"
+        ));
+        let load = |extra: &str| load_target("PresTag", &format!("{base}{extra}"), cells());
+        assert!(load("[[manual]]\nlabel = \"x\"\nset = { period = 45 }\n").is_ok());
+        let e = load("[[manual]]\nlabel = \"x\"\nset = { \"lsm6.odr\" = \"S100\" }\n").unwrap_err();
+        assert!(e.contains("does not list"), "{e}");
+        let e = load("[[manual]]\nlabel = \"x\"\nset = { period = \"fast\" }\n").unwrap_err();
+        assert!(e.contains("does not fit"), "{e}");
+        let e = load("[[manual]]\nlabel = \"x\"\nactivity = 10\n").unwrap_err();
+        assert!(e.contains("does not use"), "{e}");
+    }
+
     /// A no-data target says so, by name.
     #[test]
     fn a_target_without_data_says_so() {
@@ -1816,7 +2149,11 @@ mod tests {
         let e = load(&gap).unwrap_err();
         assert!(e.contains("says nothing about lps27.low_noise"), "{e}");
 
-        let foreign = format!("{base}\"lsm6.odr\" = \"energy\"\n");
+        let foreign = base.replace(
+            "hibernate = \"schedule\"\n",
+            "hibernate = \"schedule\"\n\"lsm6.odr\" = \"energy\"\n",
+        );
+        assert_ne!(foreign, base);
         assert!(load(&foreign).unwrap_err().contains("lacks"));
 
         let untied = base.replace("period = \"energy, storage\"", "period = \"storage\"");

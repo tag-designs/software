@@ -311,6 +311,9 @@ a charge per record or bout, a capacity) updates that file in the same
 commit, citing the new entry as the figure's `source`. Tag Monitor's run-time
 estimate and the Endurance start check read it; see
 [the proposal](../shared/design/proposals/configuration-endurance-estimates.md).
+The user manual's run-time tables are generated from it: regenerate them in
+the same commit with `ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`, or
+`cargo test -p tagcore` fails.
 
 A release qualification also goes onto the release page. See *Publishing the
 qualification* in [the release procedure](../release/release-procedure.md).

@@ -173,7 +173,11 @@ default configuration needs a target marked `default_for_type`, or
 `cargo test -p tagcore` fails. Until the tag is measured, write a file with a
 `no_data` reason, as `embedded/tags/BitTagNG/endurance.toml` does; Tag
 Monitor then says "No endurance data" for the type. A model's `[effects]`
-must name every field of the new default configuration.
+must name every field of the new default configuration. A model with
+`[[manual]]` rows gets a run-time table in the user manual: add an
+`endurance-table` marker to the type's section of
+`host/docs/src/apps/tagmonitor.md` and generate it with
+`ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`.
 
 ## Other per-type rules
 
