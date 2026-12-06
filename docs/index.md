@@ -114,6 +114,7 @@ design document.
 
 ### Shared Contracts / Proposals
 
+- [Configuration endurance estimates](shared/design/proposals/configuration-endurance-estimates.md) *(proposal, proposed)* — Show users how long a configuration will run before it is started: per-target endurance files beside the firmware, a closed set of model kinds in tagcore-rs, a live estimate in Tag Monitor and a Start check, held in step with the firmware by a coverage test and by the release check deriving its bounds from the same file.
 - [Skipped Pages in a Data-Log Download](shared/design/proposals/data-log-end-and-skip.md) *(proposal, proposed)* — The tag marks a hole in its data log with a new Ack.Err value, DATASKIPPED; every other reply without records ends the log, so host downloaders follow one rule and no longer read Status data counts, whose units differ by family.
 - [Tag-Reported Configuration Presence](shared/design/proposals/tag-reported-config-presence.md) *(proposal, proposed)* — Deferred. Let each tag report which Config fields it supports, through proto3 optional fields and a config_schema marker, instead of the host reading it from the tag's default config; tags already in the field keep working by falling back to the default config.
 
@@ -390,8 +391,7 @@ design document.
 
 ### Applications / qtmon / test
 
-- [qtmonitor Configuration Probe](../host/applications/qtmon/test/README.md) — How to run qtmonitor's configuration probe over the committed cases, compare the results with the golden set, and regenerate cases or goldens.
-- [Expected Differences in the Configuration Probe](../host/applications/qtmon/test/expected-differences.md) *(results)* — Every accepted change to the qtmonitor configuration-probe goldens, newest first, with the commit, the cases affected and the reason.
+- [qtmonitor test tools (retired)](../host/applications/qtmon/test/README.md) *(historical)* — qtmonitor's own test tools (the configuration probe runner, compare.py, the core and session checks, and the case generator); the cases, goldens and tables they produced now belong to Tag Monitor.
 
 ### Applications / qtprogram
 
@@ -432,10 +432,15 @@ design document.
 ### Applications / tagmonitor-rs
 
 - [Tag Monitor (Rust)](../host/applications/tagmonitor-rs/README.md) — Tag Monitor in Rust, the port of qtmonitor shipped as tagmonitor - what is ported, how it is checked against the C++ app's oracles, and how to build, run and test it.
-- [Adding a tag type to Tag Monitor](../host/applications/tagmonitor-rs/design/adding-a-tag-type.md) *(procedure)* — How to make Tag Monitor (Rust, and qtmonitor with it) support a new tag type - the TagType value, the default configuration, the panel table, a new panel when the tag has new fields, the probe cases and goldens, downloads, and the checks that say it is done.
+- [Adding a tag type to Tag Monitor](../host/applications/tagmonitor-rs/design/adding-a-tag-type.md) *(procedure)* — How to make Tag Monitor support a new tag type - the TagType value, the default configuration, the panel table, a new panel when the tag has new fields, the probe cases and goldens, downloads, and the checks that say it is done.
 - [Building and packaging Tag Monitor (Rust)](../host/applications/tagmonitor-rs/design/build-and-packaging.md) — How Tag Monitor in Rust is built and shipped - the cargo workspace, the CMake target that wraps cargo and links the C++ log writer (tagcore_c), the per-platform install layout, the CI build, the third-party notices, and what it shares with Tag Programmer's packaging.
 - [Tag Monitor (Rust): architecture and source map](../host/applications/tagmonitor-rs/design/architecture.md) — How Tag Monitor in Rust is put together - the three layers and two threads, a roadmap of every file and the qtmonitor code it ports, how a command and a form edit travel through the code, where to make common changes, and what keeps it in step with qtmonitor.
 - [Tag Monitor (Rust): UI/engine contract](../host/applications/tagmonitor-rs/design/ui-engine-contract.md) — The contract between Tag Monitor's Rust engine and its web UI - the threads, the view state the engine publishes, the prompts that replace qtmonitor's dialogs, and the commands and queries the UI sends.
+
+### Applications / tagmonitor-rs / core / tests / data
+
+- [Tag Monitor test data](../host/applications/tagmonitor-rs/core/tests/data/README.md) — Tag Monitor's committed test data -- the configuration probe's cases and goldens, the command, start-check and menu tables -- what each holds, and how to accept an intended change by blessing the goldens from the Rust build.
+- [Expected Differences in the Configuration Probe](../host/applications/tagmonitor-rs/core/tests/data/expected-differences.md) *(results)* — Every accepted change to Tag Monitor's configuration-probe goldens and tables (qtmonitor's before 2026-12-06), newest first, with the cases affected and the reason.
 
 ### Applications / tagprogram-rs
 
