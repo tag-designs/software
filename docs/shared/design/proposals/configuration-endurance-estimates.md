@@ -1,10 +1,16 @@
 ---
 type: proposal
-status: proposed
-summary: "Show users how long a configuration will run before it is started: per-target endurance files beside the firmware, a closed set of model kinds in tagcore-rs, a live estimate in Tag Monitor and a Start check, held in step with the firmware by a coverage test and by the release check deriving its bounds from the same file."
+status: historical
+summary: "Implemented 2026-12-06, with the differences recorded in decision 0048 and the design in run-time-estimates.md -- show users how long a configuration will run before it is started: per-target endurance files beside the firmware, a closed set of model kinds in tagcore-rs, a live estimate in Tag Monitor and a Start check, held in step with the firmware by a coverage test and by the release check deriving its bounds from the same file."
 ---
 
 # Configuration endurance estimates
+
+> **Historical.** Built in five phases on 2026-12-06. The system as shipped
+> is described in [Run-Time Estimates](../run-time-estimates.md), and the
+> decision, with what changed from this plan, in
+> [decision 0048](../../../decisions/0048-configuration-endurance-estimates.md).
+> The figures below include withdrawn PresTag data; do not quote them.
 
 **Proposal.** Tag Monitor should tell a user, while they edit a
 configuration and again when they press Start, how long the tag will run on

@@ -8,7 +8,7 @@
 //! check's sentence, so the page only draws. The summary is not one of the
 //! form's panels: it reads the configuration the form collects and writes
 //! nothing, so the configuration probe is untouched. See
-//! `docs/shared/design/proposals/configuration-endurance-estimates.md`.
+//! `docs/shared/design/run-time-estimates.md`.
 
 use std::collections::BTreeMap;
 

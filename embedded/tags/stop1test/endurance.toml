@@ -1,6 +1,6 @@
 # Endurance file for the stop1test target. It is a bench program, not a tag,
 # so it has no endurance model; the file records that decision, as every
-# target must (docs/shared/design/proposals/configuration-endurance-estimates.md).
+# target must (docs/shared/design/run-time-estimates.md).
 
 schema = 1
 target = "stop1test"

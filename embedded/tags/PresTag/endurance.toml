@@ -1,7 +1,7 @@
 # Endurance model for the PresTag target: what a configuration implies for
 # battery and storage life. Read by tagcore-rs (src/endurance.rs); the form
 # of this file and the model kinds are in
-# docs/shared/design/proposals/configuration-endurance-estimates.md.
+# docs/shared/design/run-time-estimates.md.
 #
 # A parameter is { value, low, high, source }: `value` the figure to quote,
 # `low`/`high` the spread on record (the two boards differ by ~0.04 uA at

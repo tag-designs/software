@@ -167,7 +167,7 @@ tag type ..."), before writing anything.
 
 The Run Time summary and the Endurance start check read the firmware
 target's `embedded/tags/<target>/endurance.toml` (`tagcore::endurance`;
-[the proposal](../../../../docs/shared/design/proposals/configuration-endurance-estimates.md)).
+[the design](../../../../docs/shared/design/run-time-estimates.md)).
 Every target the firmware build adds needs one, and every tag type with a
 default configuration needs a target marked `default_for_type`, or
 `cargo test -p tagcore` fails. Until the tag is measured, write a file with a

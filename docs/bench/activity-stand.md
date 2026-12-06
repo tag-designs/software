@@ -131,6 +131,6 @@ examples. They use the stand's old paths.
    dataset and the runs.
 3. If a figure that an endurance file models changed, such as the cost of a
    bout, update that file in the same commit
-   ([endurance estimates](../shared/design/proposals/configuration-endurance-estimates.md)),
+   ([endurance estimates](../shared/design/run-time-estimates.md)),
    and regenerate the user manual's run-time tables with
    `ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`.

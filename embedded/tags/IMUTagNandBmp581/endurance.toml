@@ -2,7 +2,7 @@
 # BMP581 in NORMAL mode, shipping sleep configuration): what a configuration
 # implies for battery and storage life. Read by tagcore-rs
 # (src/endurance.rs); the form of this file and the model kinds are in
-# docs/shared/design/proposals/configuration-endurance-estimates.md.
+# docs/shared/design/run-time-estimates.md.
 #
 # When a results entry changes a figure below, change it here in the same
 # commit.
