@@ -4,7 +4,8 @@ The host command-line tools are for direct USB tag operations and scripting.
 From v4.0 the tag tools (`tag-info`, `tag-start`, `tag-stop`, `tag-reset`,
 `tag-test`, `tag-cal`, `tag-dwnld`, `tag-flash` and `base-flash`) are written
 in Rust, in `host/commandline-rs`. They keep the names and output of
-the C++ tools they replace. `dataprocessing` and `tag-txt-import` are C++, in
+the C++ tools they replace. `tag-endurance`, also Rust, has no C++
+counterpart and needs no tag. `dataprocessing` and `tag-txt-import` are C++, in
 `host/commandline`.
 
 A tool given an option it does not know, or a bad value, prints the problem
@@ -44,6 +45,7 @@ Most tag-attached tools share these options:
 | `tag-start` | [tag-start](tag-start.md) | Start logging when a tag is idle. |
 | `tag-stop` | [tag-stop](tag-stop.md) | Stop active logging states and print the resulting tag status. |
 | `tag-cal` | [tag-cal](tag-cal.md) | Start calibration mode and stream raw calibration samples. |
+| `tag-endurance` | [tag-endurance](tag-endurance.md) | Estimate a configuration file's battery and storage life, with no tag attached. |
 | `dataprocessing` | [dataprocessing](dataprocessing.md) | Copy SQLite logs and add derived sensor streams for later analysis. |
 | `tag-txt-import` | [tag-txt-import](tag-txt-import.md) | Convert old BitTag and PresTag `.txt` logs to SQLite, checking each conversion. |
 | `tag-test` | [tag-test](tag-test.md) | Run RTC checks and tag self-tests. |

@@ -155,8 +155,8 @@ it.
   "cell": { "value": "MS621FE", "choices": [ { "id": "MS621FE", "text": "MS621FE-FL11E, 5.5 mAh" } ] },
   "activity": { "value": 20, "choices": [ { "id": 10, "text": "10% of the time" } ] },  // or null
   "lines": [                          // label, text, and whether it runs out first
-    { "label": "Current while logging", "text": "0.37–0.54 µA", "binding": false },
-    { "label": "Battery", "text": "420–630 days, an upper bound", "binding": true },
+    { "label": "Current while logging", "text": "0.37–0.41 µA", "binding": false },
+    { "label": "Battery", "text": "560–630 days, an upper bound", "binding": true },
     { "label": "Storage", "text": "730 days, external flash", "binding": false }
   ],
   "verdict": { "text": "No end is scheduled: ...", "warn": false },

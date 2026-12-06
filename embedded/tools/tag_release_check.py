@@ -18,6 +18,15 @@
          qualification settings from 2.5 V. Every one can be overridden on the command line,
          and a target with no profile needs --config.
 
+         The run bound is not kept here. It is the target's endurance model
+         (embedded/tags/<target>/endurance.toml) for the run configuration on
+         a still bench, the high end of its range, times the profile's
+         margin, read with `tag-endurance --json` from --bin-dir
+         ([derive_run_bound]). A qualification that draws more than the
+         model allows therefore fails, and the fix is to correct the
+         endurance file from that run's results entry, which also corrects
+         Tag Monitor's estimates. --run-max-ua overrides it.
+
 @warning Detach the Joulescope desktop app and Tag Monitor first. Both invalidate
          the result -- the app holds the instrument, and Tag Monitor holds the
          monitor so the tag never sleeps at all -- and neither failure is
@@ -43,43 +52,40 @@ from power_experiment import DEFAULT_BIN, resolve_measure_python  # noqa: E402
 #: key the target starts with. Each value is the default of the option of the
 #: same name; idle_max_ua bounds both the idle trials and the life-cycle's
 #: resting states, and idle_window_s is the length of each idle trial.
+#: run_margin multiplies the endurance model's still-bench current to give
+#: the run bound ([derive_run_bound]); the currents themselves live in each
+#: target's endurance.toml, with their sources.
 #:
 #: - IMUTag: a stalled Standby reads about 1035 uA and a sleeping tag about
-#:   6 uA, so 100 uA separates them; run 578.5 uA at 400 Hz from 3.7 V with
-#:   the BMP581 in NORMAL mode (2026-11-03), bound 1.15x, 665 uA
-#:   (embedded/tags/families/IMUTag/design/power.md; docs/bench/power-testing.md,
-#:   section 5).
-#: - BitTag: idle 0.118 uA and run 0.508 uA at BITPERSEC from 2.5 V, agreed by
-#:   two sessions; bound 1.15x (embedded/tags/BitTag/design/power-test-plan.md).
-#: - PresTag: idle at most 0.22 uA, run 0.37-0.41 uA across boards at the
-#:   shipped 60 s period; bound 1.15x the highest. A 1800 s run is the 30
-#:   samples of the fw-v0.6 qualification
+#:   6 uA, so 100 uA separates them. Margin 1.15: the model's 578.6 uA at
+#:   400 Hz from 3.7 V gives 665 uA (embedded/tags/families/IMUTag/design/power.md;
+#:   docs/bench/power-testing.md, section 5).
+#: - BitTag: idle 0.118 uA. Margin 1.15: the model's still 0.507-0.513 uA
+#:   gives 0.59 uA (embedded/tags/BitTag/design/power-test-plan.md).
+#: - PresTag: idle at most 0.22 uA. Margin 1.15: the model's 0.366-0.412 uA
+#:   at 60 s across boards gives 0.47 uA. A 1800 s run is the 30 samples of
+#:   the fw-v0.6 qualification
 #:   (embedded/tags/families/PresTag/design/power-results.md).
-#: - UIUCTag: idle 0.15-0.16 uA. Firmware 2.0 reads pressure every minute
-#:   (decision 0044) and ran at 0.79 uA over 100 min on 2026-11-04 and over
-#:   1800 s at the fw-v0.8 qualification; the bound was 0.85 uA by user
-#:   decision (2026-11-05), raised from 0.8 to leave board-to-board and
-#:   temperature margin above those figures. Firmware 3.1 drives an ADXL362
-#:   (wake-up mode 270 nA against the ADXL367's 180 nA) and ran at 0.8144 uA
-#:   on 2026-12-02, so the bound is 0.9 uA by user decision, about 1.10x. (The
-#:   five-minute firmware ran 0.562 uA, bound 0.646.) The run floor also
-#:   catches a run that wakes but does not collect, which read 0.24 uA on
-#:   2026-10-06 (embedded/tags/UIUCTag/design/power-results.md).
+#: - UIUCTag: idle 0.15-0.16 uA. Margin 1.10 by user decision (2026-12-02):
+#:   firmware 3.1 ran at 0.8144 uA, and the model's 0.813-0.823 uA gives
+#:   0.906 uA. The run floor also catches a run that wakes but does not
+#:   collect, which read 0.24 uA on 2026-10-06
+#:   (embedded/tags/UIUCTag/design/power-results.md).
 #:
 #: The sub-uA tags also need 120 s windows: less charge than that does not
 #: integrate against their floor.
 PROFILES: dict[str, dict] = {
     "IMUTag": dict(config="imutag-400.json", idle_max_ua=100.0, idle_window_s=10.0,
-                   run_min_ua=None, run_max_ua=665.0, run_duration=60.0,
+                   run_min_ua=None, run_margin=1.15, run_duration=60.0,
                    rest_duration=None, settle=None, storm_sets=3),
     "BitTag": dict(config="bittag-bitpersec.json", idle_max_ua=0.3, idle_window_s=120.0,
-                   run_min_ua=0.3, run_max_ua=0.584, run_duration=1200.0,
+                   run_min_ua=0.3, run_margin=1.15, run_duration=1200.0,
                    rest_duration=120.0, settle=75.0, storm_sets=0),
     "PresTag": dict(config="prestag-60.json", idle_max_ua=0.22, idle_window_s=120.0,
-                    run_min_ua=0.22, run_max_ua=0.47, run_duration=1800.0,
+                    run_min_ua=0.22, run_margin=1.15, run_duration=1800.0,
                     rest_duration=120.0, settle=75.0, storm_sets=0),
     "UIUCTag": dict(config="uiuctag-default.json", idle_max_ua=0.3, idle_window_s=120.0,
-                    run_min_ua=0.3, run_max_ua=0.9, run_duration=1800.0,
+                    run_min_ua=0.3, run_margin=1.10, run_duration=1800.0,
                     rest_duration=120.0, settle=75.0, storm_sets=0),
 }
 
@@ -99,6 +105,40 @@ def profile_for(target: str) -> dict | None:
         return None
     keys = [k for k in PROFILES if target == k or target.startswith(k)]
     return dict(PROFILES[max(keys, key=len)]) if keys else None
+
+
+def derive_run_bound(bin_dir: str, target: str, config: str,
+                     margin: float) -> tuple[float, dict]:
+    """The run bound for @p target on @p config, from its endurance model.
+
+    @details Runs `tag-endurance --json` on the run configuration for a
+             still bench (`--activity still`), takes the high end of the
+             running current, the worst board on record, and multiplies it
+             by @p margin. No hardware is touched.
+
+    @param bin_dir Directory holding the host tools (tag-endurance).
+    @param target  Firmware target, whose endurance.toml is used.
+    @param config  The run configuration file.
+    @param margin  Multiplier above the model's high end, such as 1.15.
+    @return (bound in uA, the model's report as tag-endurance printed it).
+    @exception RuntimeError when the tool is missing, the target has no
+               endurance data, or the model withholds the running current;
+               the message names the cause and the --run-max-ua override.
+    """
+    tool = os.path.join(bin_dir, "tag-endurance")
+    argv = [tool, "--config", config, "--target", target,
+            "--activity", "still", "--json"]
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=30)
+    except OSError as e:
+        raise RuntimeError(f"cannot run {tool}: {e}") from e
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"{tool} exited {proc.returncode}")
+    report = json.loads(proc.stdout)
+    running = report["running_ua"]
+    if "withheld" in running:
+        raise RuntimeError(f"the model withholds the running current: {running['withheld']}")
+    return running["high"] * margin, report
 
 
 def run(argv: list[str], log_path: str, timeout: float) -> tuple[int, str]:
@@ -177,13 +217,14 @@ def main() -> int:
                         "charge to integrate against their floor)")
     p.add_argument("--run-max-ua", type=float, default=None,
                    help="fail if the life-cycle run draws more than this, in "
-                        "uA; default the profile's. Run current has twice "
-                        "moved ~200 uA between IMUTag builds differing only in "
-                        "code layout, and four release checks reported such a "
-                        "regression and passed because only idle was bounded. "
-                        "IMUTag's 665 uA is for 400 Hz from 3.7 V; its board "
-                        "regulates with an SMPS, so at 3.3 V the equivalent "
-                        "is about 745 uA")
+                        "uA; default the target's endurance model for the run "
+                        "configuration on a still bench times the profile's "
+                        "margin (tag-endurance in --bin-dir). Run current has "
+                        "twice moved ~200 uA between IMUTag builds differing "
+                        "only in code layout, and four release checks reported "
+                        "such a regression and passed because only idle was "
+                        "bounded. IMUTag's model is for 3.7 V; its board "
+                        "regulates with an SMPS, so at 3.3 V pass about 745 uA")
     p.add_argument("--idle-max-ua", type=float, default=None,
                    help="current at or below which a resting state counts as "
                         "asleep, in uA, for the idle trials and the life-cycle "
@@ -234,17 +275,37 @@ def main() -> int:
             p.error(f"no profile for {args.target}; pass --config and its "
                     "bounds (profiles: " + ", ".join(PROFILES) + ")")
         profile = dict(config=None, idle_max_ua=100.0, idle_window_s=10.0,
-                       run_min_ua=None, run_max_ua=None, run_duration=60.0,
+                       run_min_ua=None, run_margin=None, run_duration=60.0,
                        rest_duration=None, settle=None, storm_sets=0)
         print(f"  NOTE: {args.target} has no profile; using generic bounds")
     if args.config is None:
         args.config = os.path.join(TOOLS, "power-configs", profile["config"])
     if args.idle_window is None:
         args.idle_window = profile["idle_window_s"]
-    for name in ("idle_max_ua", "run_min_ua", "run_max_ua", "run_duration",
+    for name in ("idle_max_ua", "run_min_ua", "run_duration",
                  "rest_duration", "settle", "storm_sets"):
         if getattr(args, name) is None:
             setattr(args, name, profile[name])
+    # The run bound: given by hand, else the endurance model times the
+    # profile's margin. A profiled target whose model cannot give one stops
+    # here rather than qualify with no run bound.
+    run_bound: dict = {"source": "--run-max-ua"}
+    if args.run_max_ua is None and profile["run_margin"] is not None:
+        try:
+            args.run_max_ua, model = derive_run_bound(
+                args.bin_dir, args.target, args.config, profile["run_margin"])
+        except RuntimeError as e:
+            p.error(f"cannot derive the run bound for {args.target} from its "
+                    f"endurance.toml: {e}. Pass --run-max-ua to set it by hand")
+        run_bound = {"source": "endurance model", "margin": profile["run_margin"],
+                     "model_running_ua": model["running_ua"],
+                     "measured_firmware": model["measured_firmware"],
+                     "target": model["target"]}
+        r = model["running_ua"]
+        print(f"  run bound {args.run_max_ua:.4g} uA: the {model['target']} "
+              f"endurance model gives {r['low']:.4g}-{r['high']:.4g} uA still "
+              f"(measured on {model['measured_firmware']}), "
+              f"x{profile['run_margin']:g}")
     if args.storm_sets == 0 and not args.target.startswith("IMUTag"):
         print(f"  (no attach storms: {args.target} is not an IMUTag "
               "target, so a storm would test nothing -- pass "
@@ -348,6 +409,7 @@ def main() -> int:
     results["checks"]["idle_max_ua"] = args.idle_max_ua
     if args.run_max_ua is not None:
         results["checks"]["run_max_ua"] = args.run_max_ua
+        results["checks"]["run_max_ua_from"] = run_bound
     if args.run_min_ua is not None:
         results["checks"]["run_min_ua"] = args.run_min_ua
     if args.rest_duration is not None:

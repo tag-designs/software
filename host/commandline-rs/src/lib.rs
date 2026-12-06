@@ -38,6 +38,9 @@
 //!     std::process::exit(1);
 //! }
 //! ```
+//!
+//! [`endurance`] holds the run-time report `tag-start` and `tag-endurance`
+//! print.
 
 use std::io::Write as _;
 
@@ -45,6 +48,8 @@ use clap::{Args, CommandFactory};
 use log::LevelFilter;
 use tagcore::proto::TagState;
 use tagcore::{Tag, UsbDev};
+
+pub mod endurance;
 
 /// The options every tag tool shares (`options.cc`).
 #[derive(Debug, Clone, Args)]

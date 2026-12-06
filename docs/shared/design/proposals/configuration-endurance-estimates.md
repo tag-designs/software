@@ -80,6 +80,10 @@ The flash holds 1,048,560 samples.
 | 20 s, low power | 1.054 µA | 217 d | 435 d | 243 d | **217 d**, battery | **243 d**, flash |
 | 20 s, low noise | 1.474 µA | 155 d | 311 d | 243 d | **155 d**, battery | **243 d**, flash |
 
+*These PresTag figures use the 2026-09 fit, which the results' Baseline
+section withdraws. The shipped file uses the Baseline: 0.366-0.412 µA at
+60 s, 560-630 days on 5.5 mAh. See "Built in phase 3".*
+
 **BitTag**, from the activity test stand
 ([results](../../../bench/activity-stand-results.md), section 5.9), one tag at
 2.5 V on fw-v0.6. A still tag draws 0.511 µA, 448 days
@@ -380,6 +384,7 @@ figure came from, so the age of each figure stays visible.
 2. Tag Monitor's summary and the Start check. The `tag-start` verdict.
    **Built 2026-12-06**; see below.
 3. `tag_release_check.py` derives its bounds from the files.
+   **Built 2026-12-06**; see below.
 4. Generated manual tables. Files for the remaining targets as they are
    qualified.
 5. Optionally, tag-reported storage geometry.
@@ -445,3 +450,35 @@ the plan above in four ways:
   figures update on every edit.
 - **Budgets share a unit.** Both lines are in hours when either is under two
   days, so IMUTag's 27 h battery and 55 h storage compare at a glance.
+
+### Built in phase 3
+
+`tag_release_check.py` keeps a margin per profile (`run_margin`: 1.15, and
+1.10 for UIUCTag) in place of a bound. Unless `--run-max-ua` is given, it
+runs `tag-endurance --activity still --json` on the run configuration and
+sets the bound to the high end of the running current times the margin. It
+prints how the bound was derived and records it in the results under
+`run_max_ua_from`. The derived bounds match the hand-kept ones: PresTag
+0.473 µA (was 0.47), BitTag 0.590 (0.584), UIUCTag 0.906 (0.9), IMUTag 665.4
+(665). It differs from the plan in two ways:
+
+- **The check reads the model through a shipped tool, not tagcore-py.**
+  `tag-endurance` is a new command-line tool in the host package. It prints
+  a configuration file's estimate as text, or as JSON for scripts. The
+  release check already runs the released tools from `--bin-dir`, so the
+  model it qualifies against is the one the release ships. tagcore-py is
+  built separately with maturin, and only one script would have used it.
+  Field users get the estimate without Tag Monitor.
+- **A profiled target with no model stops.** IMUTagNand matched the IMUTag
+  profile by prefix and was bounded at 665 µA, a figure measured on another
+  board. Its file has no data, so the check now asks for `--run-max-ua`
+  instead of borrowing a bound.
+
+Building it found that **phase 1's PresTag file used withdrawn figures**:
+the 2026-09 rows (idle 0.2810 µA, rest 0.2842 µA, hibernation 0.3769 µA), which the results'
+Baseline section says not to compare against. The file now uses the
+Baseline: idle 0.1108-0.1341 µA, a rest of 0.1122 µA (0.1549 on the higher
+board) and 15.23-15.4 µC per sample, with no hibernation figure. At 60 s
+that is 0.366-0.412 µA, the two boards' measured 0.3665 and 0.4087, and
+560-630 days on 5.5 mAh rather than 420-630. The "First figures" table above
+and the problem statement's 426 days predate the correction.

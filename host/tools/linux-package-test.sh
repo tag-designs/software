@@ -107,7 +107,7 @@ fi
 # --- 2. Command line tools -------------------------------------------------------
 
 step "command line tools"
-for tool in tag-info tag-dwnld tag-test tag-reset tag-start tag-stop tag-cal tag-flash base-flash \
+for tool in tag-info tag-dwnld tag-test tag-reset tag-start tag-stop tag-cal tag-flash base-flash tag-endurance \
             tag-txt-import dataprocessing; do
     if [ ! -x "$tt/bin/$tool" ]; then
         fail "$tool is not in bin"

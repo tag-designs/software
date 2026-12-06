@@ -203,6 +203,7 @@ impl BoutRates {
             ActivityLevel::Active10 => self.active10,
             ActivityLevel::Active15 => self.active15,
             ActivityLevel::Active20 => self.active20,
+            ActivityLevel::Still => 0.0,
         }
     }
 }
@@ -957,8 +958,14 @@ pub fn load_errors() -> &'static [String] {
 
 /// How active the animal is assumed to be: the share of the time it is
 /// moving. A model with an `activity` term turns this into a bout rate.
+///
+/// [`ActivityLevel::ALL`] lists the levels a user chooses from; `Still` is
+/// not one of them. It is the bench's case, no movement at all, which the
+/// release check qualifies against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ActivityLevel {
+    /// Never active: the tag on a still bench.
+    Still,
     /// 10% of the time active.
     Active10,
     /// 15% of the time active.
@@ -969,12 +976,13 @@ pub enum ActivityLevel {
 }
 
 impl ActivityLevel {
-    /// Every level, least active first.
+    /// The levels a user chooses from, least active first; not `Still`.
     pub const ALL: [ActivityLevel; 3] = [Self::Active10, Self::Active15, Self::Active20];
 
     /// The share of the time active, percent.
     pub fn percent(self) -> u32 {
         match self {
+            Self::Still => 0,
             Self::Active10 => 10,
             Self::Active15 => 15,
             Self::Active20 => 20,
@@ -1278,7 +1286,7 @@ fn running_current(
                 interpolate(current_ua, x).ok_or_else(|| {
                     withheld(format!(
                         "{path} {} is outside the measured {}-{}",
-                        name.unwrap_or_else(|| x.to_string()),
+                        name.unwrap_or_else(|| (x as f32).to_string()),
                         current_ua[0].at,
                         current_ua[current_ua.len() - 1].at
                     ))
@@ -1297,7 +1305,10 @@ fn running_current(
                 if x < lo || x > hi {
                     let used = if x < lo { lo } else { hi };
                     notes.push(format!(
-                        "{inactivity} {x} is outside the measured {lo}-{hi}; the cost of a bout at {used} is used."
+                        "{inactivity} {} is outside the measured {lo}-{hi}; the cost of a bout at {used} is used.",
+                        // Configuration fields are f32: print the shortest
+                        // text that reads back as the stored value.
+                        x as f32
                     ));
                 }
                 charge.times(bouts_per_s.at(activity))
@@ -1853,18 +1864,20 @@ mod tests {
         assert!(parse_effect("power").is_err());
     }
 
-    /// PresTag at 60 s matches the proposal's first figures: 0.539 uA,
-    /// 426 days on 5.5 mAh, 728 days of flash.
+    /// PresTag at 60 s matches the bench: 0.3665 uA on one board and
+    /// 0.4087 uA on the other (power-results.md, 2026-10-05), and 728 days
+    /// of flash.
     #[test]
     fn prestag_sixty_seconds() {
         let mut c = defaults(TagType::Prestag);
         c.period = 60;
         let e = estimate("PresTag", &c, &inputs());
         let run = e.running_ua.unwrap();
-        assert!(near(run.value, 0.5385, 1e-4), "{run:?}");
+        assert!(near(run.low, 0.3665, 1e-3), "{run:?}");
+        assert!(near(run.high, 0.4087, 3e-3), "{run:?}");
         assert!(near(run.low, 0.1122 + 15.23 / 60.0, 1e-6));
         let energy = e.energy_days.unwrap();
-        assert!(near(energy.value, 425.6, 0.5), "{energy:?}");
+        assert!(near(energy.low, 556.8, 0.5), "{energy:?}");
         assert!(energy.low <= energy.value && energy.value <= energy.high);
         let storage = e.storage_days.unwrap();
         assert!(near(storage.value, 728.2, 0.1), "{storage:?}");
@@ -1886,7 +1899,7 @@ mod tests {
         let e = estimate("PresTag", &c, &inputs());
         let run = e.running_ua.unwrap();
         assert!(
-            near(run.value, 0.2842 + (15.26 + 8.4) / 20.0, 1e-9),
+            near(run.value, 0.1122 + (15.23 + 8.4) / 20.0, 1e-9),
             "{run:?}"
         );
         assert!(near(
@@ -1929,7 +1942,7 @@ mod tests {
 
         c.active_interval = Some(config::Interval {
             start_epoch: now,
-            end_epoch: now + 500 * day,
+            end_epoch: now + 600 * day,
         });
         let e = estimate("PresTag", &c, &inputs());
         let low = e.energy_days.unwrap().low;
@@ -1937,7 +1950,7 @@ mod tests {
             Verdict::EndsEarly {
                 budget: Budget::Energy,
                 days_before,
-            } => assert!(near(days_before, 500.0 - low, 1e-6)),
+            } => assert!(near(days_before, 600.0 - low, 1e-6)),
             v => panic!("{v:?}"),
         }
 
@@ -1984,6 +1997,13 @@ mod tests {
         let e = estimate("BitTag", &c, &inputs());
         assert!(near(e.storage_days.unwrap().value, 9.84, 0.01));
         assert_eq!(e.binding, Some(Budget::Storage));
+
+        let still = Inputs {
+            activity: ActivityLevel::Still,
+            ..inputs()
+        };
+        let e = estimate("BitTag", &defaults(TagType::BittagLe), &still);
+        assert!(near(e.running_ua.unwrap().high, 0.5126, 1e-9));
 
         let quiet = Inputs {
             activity: ActivityLevel::Active10,
