@@ -1335,17 +1335,18 @@ item when it is done.
 
 [Signing the Windows package](docs/release/windows-code-signing.md).
 
-- **First local signing.** Set the four shared repository variables, install
-  jsign and a way to sign in, and sign the next release's ZIP with
-  `sign-latest-windows`; check one signed `.exe` on a Windows machine (status
-  `Valid`, timestamp present). The first tag after this change is also the first
-  whose Windows ZIP carries a provenance attestation.
+- **Waiting for a Public Trust profile from IU.** The only profile,
+  `TagDesigns`, is Private Trust: a v4.2 test (2026-12-06) signed every file
+  and Windows still showed "Unknown publisher", so releases ship unsigned. The
+  local route works (jsign, browser sign-in, `sign-latest-windows`); with a
+  Public Trust profile, set `ARTIFACT_SIGNING_PROFILE`, sign the next release,
+  check one `.exe` on Windows, and add `sign-latest-windows` to the release
+  procedure's steps.
 - **CI signing waits on IU.** The `sign-windows` job needs a CI identity with
   Certificate Profile Signer, which only a subscription administrator can
   assign. When granted: federated credential for the `windows-signing`
   environment, the environment itself (tags `v*`, branch `main`),
   `AZURE_SUBSCRIPTION_ID`, `AZURE_CLIENT_ID`, then `WINDOWS_SIGNING_IN_CI=true`.
-- **Note it in the next host release notes**: the first signed Windows package.
 
 ### Shared contracts
 
