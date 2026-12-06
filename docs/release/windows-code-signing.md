@@ -1,23 +1,56 @@
 ---
 type: procedure
 status: current
-summary: How the Windows host tools package is Authenticode-signed with Azure Artifact Signing -- locally from a Mac with sign-ci-windows.sh (the current route), or in CI by the sign-windows job once a CI identity holds the signing role -- with the one-time setup, how to check a signed ZIP, and what goes wrong.
+summary: How the Windows host tools package would be Authenticode-signed with Azure Artifact Signing -- not done for releases until IU provides a Public Trust certificate profile, because the current profile is Private Trust and Windows still shows Unknown publisher -- locally from a Mac with sign-ci-windows.sh (the current route), or in CI by the sign-windows job once a CI identity holds the signing role -- with the one-time setup, how to check a signed ZIP, and what goes wrong.
 ---
 
 # Signing the Windows Package
 
-The Windows ZIP of the host tools is Authenticode-signed with Azure Artifact
-Signing (formerly Trusted Signing). Microsoft holds the key; each signing uses a
-short-lived (72-hour) certificate issued to the validated identity, and every
-signature is timestamped, so it stays valid after that certificate expires.
-Signed executables show a verified publisher instead of "Unknown publisher" in
-SmartScreen and are not blocked by Smart App Control for lacking a signature.
+**Releases ship the Windows ZIP unsigned.** The signing below works, but the
+only certificate profile available, `TagDesigns`, is **Private Trust**, and
+Windows does not trust a Private Trust signature for ordinary programs:
+SmartScreen still shows "Unknown publisher", exactly as for an unsigned file.
+Signing resumes when IU provides a **Public Trust** profile; until then, the
+[release procedure](release-procedure.md) signs only the macOS DMG. v4.2 was
+signed with the Private Trust profile on 2026-12-06, found to show "Unknown
+publisher" on Windows, and shipped unsigned instead.
 
-The publisher Windows shows is the certificate's common name, which comes
-from the account's identity validation: **indiana.onmicrosoft.com**
-(organization indiana.onmicrosoft.com, OU Computer Science, Bloomington). A
-different name would need a new identity validation and a certificate profile
-made from it.
+The Windows ZIP of the host tools can be Authenticode-signed with Azure
+Artifact Signing (formerly Trusted Signing). Microsoft holds the key; each
+signing uses a short-lived (72-hour) certificate issued to the validated
+identity, and every signature is timestamped, so it stays valid after that
+certificate expires.
+
+## Public and Private Trust
+
+What a signature does for a user depends on the certificate profile's type,
+which decides the root the certificate chains to:
+
+| Profile | Root | What Windows does |
+| --- | --- | --- |
+| **Public Trust** | Microsoft Identity Verification Root Certificate Authority 2020 | Trusted: SmartScreen and the security warning name the verified publisher, and Smart App Control accepts the signature |
+| **Private Trust** (ours) | Microsoft *Enterprise* Identity Verification Root Certificate Authority 2020 | Not trusted for ordinary programs: "Unknown publisher". Useful only on machines whose App Control (WDAC) policy names the certificate |
+
+A Public Trust profile needs a **Public** identity validation on the signing
+account, which only an account administrator can create, and the publisher
+shown is the validated legal name. The current, Private, validation gives the
+common name **indiana.onmicrosoft.com** (organization indiana.onmicrosoft.com,
+OU Computer Science, Bloomington).
+
+**To switch to a Public Trust profile:** set `ARTIFACT_SIGNING_PROFILE` to the
+new profile's name; nothing else changes. Then sign the next release, check
+the chain (below) and one `.exe` on Windows before publishing, and add
+`sign-latest-windows` to the release procedure's steps, beside `sign-latest`.
+
+**Checking which kind a signature is**, on macOS, from any signed `.exe`:
+extract the PE security directory (data directory 4; the PKCS#7 blob starts 8
+bytes into it) and print its certificates:
+
+```sh
+openssl pkcs7 -inform DER -in sig.p7 -print_certs -noout | grep issuer
+```
+
+A last issuer containing *Enterprise Identity Verification* is Private Trust.
 
 There are two routes to the same result:
 
@@ -96,7 +129,8 @@ with `--clobber`, replacing the unsigned one. It never changes a published
 release. `--run ID --no-upload` signs a manual run's ZIP for testing.
 
 The macOS DMG is signed in the same way by `sign-latest`; see
-[release-procedure.md](release-procedure.md). Do both before publishing.
+[release-procedure.md](release-procedure.md). With a Public Trust profile, do
+both before publishing.
 
 ## Signing in CI
 
@@ -156,7 +190,8 @@ trust store -- so check the first signed package on a Windows machine:
 Get-AuthenticodeSignature .\tag_tools\lib\tagmonitor.exe | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
 
-`Status` should be `Valid` and both certificates present. The Properties >
+`Status` should be `Valid` and both certificates present. A Private Trust
+signature is not `Valid` here: Windows does not trust its root. The Properties >
 Digital Signatures tab in Explorer shows the same.
 
 ## When it fails
