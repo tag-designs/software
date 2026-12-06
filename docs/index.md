@@ -29,6 +29,8 @@ design document.
 ### Bench and Hardware Verification
 
 - [Bench Procedures](bench/README.md) — Hardware procedures for verifying firmware changes, measuring power, debugging, and capturing a tag's state.
+- [Activity Test Stand](bench/activity-stand.md) *(procedure)* — How to run a trial on the servo activity test stand -- the rig, the firmware for detector and power trials, the run directory in the data repository, run_trial.py and stand_profile.py, scoring, and what to record afterwards.
+- [BitTag activity detection on the servo test stand — test report](bench/activity-stand-results.md) *(results)* — BitTag's ADXL362 wake-mode activity detection measured on the servo test stand, 2026-10-25 to 10-29 -- thresholds within 5%, ~6 Hz sampling, exact activity bins, and the cost of activity (about 1.3 uC per bout at 8 inactivity samples, 3.2 at 1)
 - [Capturing a Tag](bench/capturing-a-tag.md) *(procedure)* — Capturing a tag's state over SWD before anything resets it, rebuilding a download from the capture, and keeping that rebuild in step with the firmware.
 - [Debugging a Tag](bench/debugging-a-tag.md) *(procedure)* — Ways to see inside a tag (the retained SRAM2 scratchpad and single-store probes, GDB over SWD, current, GPIO markers, the monitor) and what each costs or disturbs.
 - [Power Testing](bench/power-testing.md) *(procedure)* — The shared procedure for measuring a tag's current with the Joulescope -- rig setup, the server, flashing and attaching, taking a trustworthy number, supply voltage, the qualification tools, and what to record.
@@ -95,6 +97,8 @@ design document.
 
 - [Investigations](investigations/README.md) — Where dated fault investigations and measurement campaigns are kept, and how they are closed.
 - [Firmware build reproducibility: findings (2026-09)](investigations/2026-09-firmware-build-reproducibility.md) *(investigation, closed)* — How the nanopb runtime and generator were found disagreeing, and the first end-to-end release-firmware CI run, its toolchain-checksum failure and its 15-of-15 hash verification.
+- [Activity test stand — lessons learned](investigations/2026-10-activity-stand-lessons.md) *(investigation, closed)* — What the first activity test stand campaign taught about observing a tag, the stand, the detector, the activity log, analysis and power -- read before the next round
+- [Activity test stand — servo control and test plan](investigations/2026-10-activity-stand.md) *(investigation, open)* — Working notes of the activity test stand -- servo control and accuracy, the ADXL362 detector as BitTag sets it, the edge-log build, test design, power method and the full result tables (section 13); power versus activity sweeps still open
 - [Offline Log Reconstruction](investigations/2026-10-offline-log-reconstruction.md) *(investigation, closed)* — Whether fw-v0.0.3 downloads can be rebuilt from an SWD capture plus the release package, tag by tag, with the gaps and firmware defects the reading found.
 - [probe-rs evaluation (2026-10)](investigations/2026-10-probe-rs-evaluation.md) *(investigation, open)* — Whether probe-rs could replace tagcore's ST-LINK layer, the SWD recovery primitives and STM32CubeProgrammer in qtprogram - what its source says, and what a spike against the tag bases found.
 
@@ -357,6 +361,10 @@ design document.
 ### Tags / UIUCTag / test
 
 - [UIUCTag Sequencer Simulation](../embedded/tags/UIUCTag/test/README.md) — How to build and run the host simulation of the UIUCTag acquisition sequencer and datalog against stubs and a fake flash.
+
+### Tools / activity-stand
+
+- [Activity test stand tools](../embedded/tools/activity-stand/README.md) — The activity test stand's Python tools -- the LX-16A servo driver, the motion runner, the end-to-end trial runner, the edge-log reader and the three scoring scripts.
 
 ## Host
 

@@ -354,8 +354,7 @@ The question was how far a moving tag sits above the quiescent floor, which is
 the number a deployment estimate needs. It was answered more thoroughly than a
 hand-agitated run could, on a servo activity test stand, 2026-10-25 to
 2026-10-29, on the qualification board (`2035374D303150190059002F`): see
-the hardware repository's `Mechanical/ActivityTestStand/ACTIVITY-TEST-REPORT.md`
-(github.com/tag-designs/hardware). With a field-like workload, active about
+the [activity test stand results](../../../../docs/bench/activity-stand-results.md). With a field-like workload, active about
 18% of the time, stock BitTag averaged about 620 nA at 2.5 V. The same report
 measures the detector's thresholds and timing and checks that all four log
 formats record exactly what the detector reported.

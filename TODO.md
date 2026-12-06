@@ -1149,6 +1149,27 @@ UIUCTag was qualified on `fw-v0.6` on 2026-10-08
   necessary. The settling delay may be doing all the work. Sweep it on this
   board; the harness is `adc_sweep.sh` from the 2026-10-04 session.
 
+#### Activity test stand
+
+Procedure: [`docs/bench/activity-stand.md`](docs/bench/activity-stand.md);
+tools: [`embedded/tools/activity-stand/`](embedded/tools/activity-stand/README.md).
+
+- **Remaining power-versus-activity runs** (plan section 10 of the
+  [working notes](docs/investigations/2026-10-activity-stand.md)): P1-P3, and
+  P4 at 25 and 255 inactivity samples, plus 3 samples. Each gives a cost per
+  bout for an inactivity count, which BitTag's and UIUCTag's endurance files
+  will model ([proposal](docs/shared/design/proposals/configuration-endurance-estimates.md));
+  update them in the same commit.
+- **Merge the edge-log build.** The BitTag edge-log firmware
+  (`BITTAG_EDGE_LOG=1`) is only on branch `accel-testing` (`757b1150`,
+  `cc2fb9b9`). Bring it to main as an opt-in build, so detector trials do not
+  depend on an unmerged branch.
+- **Port the tools off retired dependencies.** `run_trial.py` downloads with
+  the C++ `tag-dwnld -f text` because `analyze_bins.py` and
+  `analyze_pareto.py` parse the text format; read the Rust `tag-dwnld`'s
+  SQLite instead. `edge_log.py` dumps SRAM2 with STM32CubeProgrammer; use the
+  Rust SWD tools.
+
 ### Bases
 
 Directory: [`embedded/bases/`](embedded/bases/).

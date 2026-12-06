@@ -202,6 +202,18 @@ Finer time resolution fills the memory sooner: one bit a second uses about
 ten times the memory of a count a minute, and about thirty times that of a
 count every five minutes.
 
+What the counts mean, as measured on a test stand:
+
+- **A count is whole seconds between the detector's changes.** An episode of
+  activity that starts and ends within the same second counts zero, in every
+  format, so very short movements can leave no trace.
+- **The detector sees change, not motion.** Settling into a new posture is
+  one short episode; the animal must keep moving to stay active.
+- **Too few Inactivity Samples under-records sustained movement.** At 1
+  sample, a test workload that was active 20% of the time logged as 4.8%,
+  because each bout broke into fragments; at 8 samples, the default, it
+  logged 18.6% and used less battery.
+
 BitTag runs the accelerometer in its wake-up mode and fixes the range, rate
 and filter, so the **Activity Wakeup** panel shows only:
 

@@ -80,9 +80,9 @@ The flash holds 1,048,560 samples.
 | 20 s, low power | 1.054 µA | 217 d | 435 d | 243 d | **217 d**, battery | **243 d**, flash |
 | 20 s, low noise | 1.474 µA | 155 d | 311 d | 243 d | **155 d**, battery | **243 d**, flash |
 
-**BitTag**, from the activity test stand in the hardware repository
-(`Mechanical/ActivityTestStand/ACTIVITY-TEST-REPORT.md`, section 5.9, commit
-`feeb03e`), one tag at 2.5 V on fw-v0.6. A still tag draws 0.511 µA, 448 days
+**BitTag**, from the activity test stand
+([results](../../../bench/activity-stand-results.md), section 5.9), one tag at
+2.5 V on fw-v0.6. A still tag draws 0.511 µA, 448 days
 on 5.5 mAh. Each bout of activity wakes the tag and costs a fixed charge:
 about **1.3 µC per bout** with an inactivity count of 8 samples (about 1.3 s),
 and about **3.2 µC** with 1 sample, because a short count breaks a bout into
@@ -318,15 +318,14 @@ the task responsible:
 | A firmware release | Release qualification (`tag_release_check.py`) | Its bounds come from the model, so a disagreeing measurement fails the release. When it passes, it prints the new `measured_firmware` and any figures that moved, as a ready-made edit to the endurance file |
 | A new target or board | Bring-up of that target | The adding-a-tag-type checklist, and the "No endurance data" message in Tag Monitor until it is done |
 | A new cell | The board change that adopts it | An endurance file naming a cell missing from `cells.toml` fails the build |
-| Experiments in the hardware repository, such as the activity test stand | The write-up of that experiment, which imports the figure here | Nothing mechanical: the two repositories have no shared build. The entry cites the hardware commit, so the figure's age stays visible |
+| A new activity test stand result | The trial's results entry ([activity stand procedure](../../../bench/activity-stand.md), "Afterwards") | The procedure's last step; the stand's results, tools and procedure are in this repository |
 
-The last row is the weak one. Activity costs come from the test stand, which
-lives in the hardware repository, and nothing in this repository notices when
-the stand produces a new result. Two things limit the risk. Every
-hardware-sourced parameter records the commit it came from, and Tag Monitor's
-details view shows the date. Phase 1 also adds the stand's remaining runs
-(25 and 255 samples) to the root `TODO.md`, each noting the endurance file it
-updates, so whoever closes one knows a figure moves.
+The last row has no mechanical check, only a procedure step. Activity costs
+come from the [activity test stand](../../../bench/activity-stand.md), whose
+procedure, tools and results moved into this repository on 2026-12-06 so that
+the result and the endurance file can change in one commit. Phase 1 also adds
+the stand's remaining runs (25 and 255 samples) to the root `TODO.md`, each
+noting the endurance file it updates.
 
 **One fact, one home.** The results logs stay the record of every measurement.
 The endurance file holds only the figures currently in force, each linked to
