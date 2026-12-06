@@ -1,6 +1,5 @@
-//! `qtmon_core_check`'s assertions (host/applications/qtmon/test/
-//! qtmon_core_check.cc), against the Rust port, plus the menu bar against
-//! test/menus.txt.
+//! `qtmon_core_check`'s assertions, carried over from qtmonitor's
+//! `qtmon_core_check.cc`, plus the menu bar against `tests/data/menus.txt`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -317,7 +316,7 @@ fn window_rules() {
 /// contents (tag types, log levels) are the UI's, not the table's.
 #[test]
 fn menu_bar_matches_qtmonitor() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../qtmon/test/menus.txt");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/menus.txt");
     let text = fs::read_to_string(&path).expect("menus.txt");
     let mut expected: Vec<String> = Vec::new();
     for line in text.lines().take_while(|l| !l.starts_with("popup ")) {

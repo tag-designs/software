@@ -2,8 +2,8 @@
 //! user continue or cancel.
 //!
 //! Port of `host/applications/qtmon/core/startchecks.h`. [`start_check_table`]
-//! is the text of `qtmonitor --check-start-checks`, compared with
-//! `host/applications/qtmon/test/start-checks.txt`.
+//! is the text `qtmonitor --check-start-checks` printed, compared with
+//! `core/tests/data/start-checks.txt`.
 
 use tagcore::proto::TestResult;
 use tagcore::textformat::format_g;

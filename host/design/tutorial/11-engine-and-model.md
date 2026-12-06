@@ -1746,7 +1746,7 @@ language-neutral files the Rust must reproduce exactly.
 | Test | Checks | How |
 | --- | --- | --- |
 | [tests/oracles.rs](../../applications/tagmonitor-rs/core/tests/oracles.rs) | the availability rule and the start checks | the tables printed by the Rust equal `qtmonitor --check-action-states` and `--check-start-checks` output, committed in `qtmon/test/` |
-| [tests/core_check.rs](../../applications/tagmonitor-rs/core/tests/core_check.rs) | `qtmon_core_check.cc`'s assertions, and the menu bar against `qtmon/test/menus.txt` | direct calls on `ConfigDocument`, `MonitorModel`, `tagrules`, `menus` |
+| [tests/core_check.rs](../../applications/tagmonitor-rs/core/tests/core_check.rs) | `qtmon_core_check.cc`'s assertions, and the menu bar against `tests/data/menus.txt` | direct calls on `ConfigDocument`, `MonitorModel`, `tagrules`, `menus` |
 | [tests/config_probe.rs](../../applications/tagmonitor-rs/core/tests/config_probe.rs) | all 710 configuration probe cases | each case through a fresh `ConfigEditor`, against goldens recorded from qtmonitor |
 | [tests/panels.rs](../../applications/tagmonitor-rs/core/tests/panels.rs) | the panel table against every tag type's default configuration | `check_panels_against_shapes()` |
 | unit tests in `src/` | quit deadline, clock text, download path, form rounding, editor rules | `#[cfg(test)] mod tests` beside the code |
@@ -1782,9 +1782,9 @@ ever disagree, the files differ and the test shows where.
 > separate program that uses the crate's public API only.
 
 The probe test ([config_probe.rs](../../applications/tagmonitor-rs/core/tests/config_probe.rs))
-replays each case in `qtmon/test/cases/*.json` -- a document, a tag state,
+replays each case in `tests/data/cases/*.json` -- a document, a tag state,
 perhaps a file opened, at a fixed clock -- through a new `ConfigEditor`, and
-compares with `qtmon/test/golden/*.json`: the exact bytes Start would send
+compares with `tests/data/golden/*.json`: the exact bytes Start would send
 (`encode_to_vec()` as hex), the document's description, the panels shown,
 the messages raised, and a fingerprint of every control's value, range,
 step, decimals, enabled state and tooltip. It collects all differences in a

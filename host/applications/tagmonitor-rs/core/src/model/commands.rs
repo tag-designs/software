@@ -3,8 +3,8 @@
 //!
 //! Port of `host/applications/qtmon/core/commands.h`. [`action_state_table`]
 //! prints the rule for every case of [`action_state_cases`], in exactly the
-//! text `qtmonitor --check-action-states` prints, so the two are compared
-//! with `host/applications/qtmon/test/action-states.txt`.
+//! text `qtmonitor --check-action-states` printed, compared with
+//! `core/tests/data/action-states.txt`.
 
 use tagcore::proto::{DESCRIPTOR_POOL, TagState, TagType};
 

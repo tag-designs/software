@@ -182,11 +182,11 @@ Read, New and Quit all pass through the same unsaved-changes question.
 
 | To change | Edit | Then check |
 | --- | --- | --- |
-| When a command is enabled | `model/commands.rs`, and qtmonitor's `core/commands.cc` | `tests/oracles.rs`; update `qtmon/test/action-states.txt` with qtmonitor's output |
-| A menu label, tooltip or order | `model/menus.rs`, and `core/menus.cc` | `tests/core_check.rs` against `test/menus.txt` |
-| A start check | `model/startchecks.rs`, and `core/startchecks.cc` | `tests/oracles.rs` |
-| What a status means (test, start, erase) | `model/monitormodel.rs`, and `core/monitormodel.cc` | `tests/core_check.rs` |
-| A configuration panel's rules | `model/configform.rs`, and the Qt panel | regenerate the probe goldens from qtmonitor, then `tests/config_probe.rs` |
+| When a command is enabled | `model/commands.rs` | `tests/oracles.rs`; update `tests/data/action-states.txt` |
+| A menu label, tooltip or order | `model/menus.rs` | `tests/core_check.rs` against `tests/data/menus.txt` |
+| A start check | `model/startchecks.rs` | `tests/oracles.rs`; update `tests/data/start-checks.txt` |
+| What a status means (test, start, erase) | `model/monitormodel.rs` | `tests/core_check.rs` |
+| A configuration panel's rules | `model/configform.rs` | `tests/config_probe.rs`; bless an intended change ([test data](../core/tests/data/README.md)) |
 | A tag type | see [adding a tag type](adding-a-tag-type.md) | `tests/panels.rs`, `tests/config_probe.rs` |
 | A dialog or what follows it | `PromptKind` and `Monitor::answer` (`engine/monitor.rs`), its JSON in `engine/view.rs`, and `showPrompt` in `ui/app.js`; document it in the contract | run the app, or the mock |
 | Something the window shows | `engine/view.rs`, then `ui/app.js`; keep `ui/mock-engine.js` and the contract in step | the mock in a browser |

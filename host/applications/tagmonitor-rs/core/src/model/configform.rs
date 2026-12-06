@@ -17,7 +17,7 @@
 //! - an [`IntSpin`] clamps; a [`RadioGroup`] keeps its choice when asked to
 //!   check an id it has no button for.
 //!
-//! The probe goldens in `host/applications/qtmon/test/golden/` check all of
+//! The probe goldens in `core/tests/data/golden/` check all of
 //! it: `tests/config_probe.rs` replays every case and compares what Start
 //! sends, byte for byte, and [`ConfigForm::fingerprint`] with the golden's
 //! description of every control.
@@ -212,6 +212,10 @@ pub struct IntSpin {
     pub max: i32,
     /// The step of the arrows.
     pub step: i32,
+    /// The unit the page shows after the box, or empty. qtmonitor showed it
+    /// as a label beside the spin box, not as the box's suffix, so it is not
+    /// part of the probe's fingerprint (whose `suffix` stays empty).
+    pub unit: &'static str,
 }
 
 impl IntSpin {
@@ -392,7 +396,7 @@ impl Control {
                 "decimals": d.decimals, "suffix": suffix.trim(),
             }),
             ControlKind::Int(i) => json!({
-                "kind": "number", "value": i.value, "min": i.min, "max": i.max, "step": i.step, "decimals": 0, "suffix": "",
+                "kind": "number", "value": i.value, "min": i.min, "max": i.max, "step": i.step, "decimals": 0, "suffix": i.unit,
             }),
             ControlKind::DateTime(d) => {
                 json!({ "kind": "datetime", "value": d.value, "min": d.min, "max": d.max })
@@ -509,12 +513,14 @@ impl Schedule {
                 min: 1,
                 max: 300,
                 step: 10,
+                unit: "seconds",
             },
             start_delay: IntSpin {
                 value: 0,
                 min: 0,
                 max: 120,
                 step: 1,
+                unit: "minutes",
             },
         }
     }
@@ -1336,9 +1342,10 @@ impl Panel {
                     id: "lps27.low_noise".into(),
                     path: &["Pressure Sensor"],
                     label: "",
-                    tooltip: "Convert in the LPS27's low-noise mode: about \
-                              a third the noise per sample, at about half as \
-                              much again in charge per sample",
+                    tooltip: "Convert in the LPS27's low-noise mode: less \
+                              than half the noise per sample (about 1.9 Pa \
+                              instead of 4.3 Pa), at about 50% more charge \
+                              per sample",
                     enabled,
                     kind: ControlKind::Check {
                         text: "Low-noise conversion",
@@ -1421,6 +1428,27 @@ impl Panel {
             Panel::Adxl(_) => "Activity Wakeup",
             Panel::Lsm6(_) => "IMU",
             Panel::Lps27(..) => "Pressure Sensor",
+        }
+    }
+
+    /// Text the page shows in the panel under its controls, or empty: an
+    /// explanation for options a user has not met before and should not
+    /// have to hover to discover.
+    fn note(&self) -> &'static str {
+        match self {
+            Panel::Lps27(..) => {
+                "New in PresTag firmware after fw-v0.8. With both boxes clear the \
+                 tag logs exactly as earlier PresTags did.\n\n\
+                 High-resolution pressure records pressure in steps of 1/4096 hPa \
+                 instead of 1/16 hPa (about 0.5 m of altitude). It costs no battery, \
+                 but the memory holds a fifth fewer samples: 194 days at a 20 s \
+                 period.\n\n\
+                 Low-noise conversion cuts the sensor's noise from about 4.3 Pa to \
+                 about 1.9 Pa per sample, but uses about 50% more battery per \
+                 sample; see the manual's battery-life table before a long \
+                 deployment. It is most useful together with high resolution."
+            }
+            _ => "",
         }
     }
 }
@@ -1610,11 +1638,11 @@ impl ConfigForm {
         lines
     }
 
-    /// The form for the page: each shown panel with its controls.
+    /// The form for the page: each shown panel with its controls and note.
     pub fn view(&self) -> Value {
         json!(self.shown.iter().map(|&i| {
             let p = &self.panels[i];
-            json!({ "name": PANEL_NAMES[i], "title": p.title(),
+            json!({ "name": PANEL_NAMES[i], "title": p.title(), "note": p.note(),
                 "controls": p.controls(self.enabled).iter().map(Control::view).collect::<Vec<_>>() })
         }).collect::<Vec<_>>())
     }

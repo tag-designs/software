@@ -1,8 +1,10 @@
-//! The C++ qtmonitor core's oracles, applied to the Rust port.
+//! The command and start-check oracles: committed tables the rules must
+//! print exactly.
 //!
-//! The expected files live with the Qt app in
-//! `host/applications/qtmon/test/` and are what `qtmonitor --check-*`
-//! prints; the port must print exactly the same.
+//! The expected files are in `tests/data/`. They began as what
+//! `qtmonitor --check-*` printed, which proved the port equivalent; since
+//! qtmonitor's retirement they are this crate's own. A change to a rule
+//! changes its table here, with an entry in `expected-differences.md`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -10,10 +12,10 @@ use std::path::PathBuf;
 use tagmonitor_core::model::commands::action_state_table;
 use tagmonitor_core::model::startchecks::start_check_table;
 
-/// A file in `host/applications/qtmon/test/`.
+/// A file in `tests/data/`.
 fn qtmon_test_file(name: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../qtmon/test")
+        .join("tests/data")
         .join(name);
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }

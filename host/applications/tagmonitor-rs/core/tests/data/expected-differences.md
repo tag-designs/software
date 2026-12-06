@@ -1,14 +1,37 @@
 ---
 type: results
 status: current
-summary: Every accepted change to the qtmonitor configuration-probe goldens, newest first, with the commit, the cases affected and the reason.
+summary: Every accepted change to Tag Monitor's configuration-probe goldens and tables (qtmonitor's before 2026-12-06), newest first, with the cases affected and the reason.
 ---
 
 # Expected Differences in the Configuration Probe
 
 Each entry records a change to `golden/` that a code change was meant to make:
-which cases changed, how, and why. A difference that `compare.py` reports
-without an entry here is a defect. See [README.md](README.md).
+which cases changed, how, and why. A difference that `config_probe.rs` reports
+without an entry here is a defect. See [README.md](README.md). Entries before
+2026-12-06 describe qtmonitor's goldens, from which these descend.
+
+## 2026-12-06: the goldens are Tag Monitor's own, written by the Rust build
+
+Change: qtmonitor is retired. The cases, goldens and tables moved from
+`host/applications/qtmon/test/` to `tagmonitor-rs/core/tests/data/`, and the
+goldens were rewritten by `TAGMONITOR_PROBE_BLESS=1` from the Rust build, in
+the schema `tagmonitor-probe-1`. Every case and every compared key is
+unchanged: `config_probe.rs` passed against qtmonitor's goldens before the
+rewrite and against the rewritten ones after. What changed is the format.
+Only the keys the test compares are kept, so qtmonitor's `sent` JSON,
+`open_detail`, and the `ui` lines for labels and group boxes are gone. That
+takes the goldens from 4.1 MB to 2.5 MB.
+
+## 2026-12-04: the low-noise tooltip states the measured noise
+
+Change: the Pressure Sensor panel's **Low-noise conversion** tooltip said
+"about a third the noise per sample, at about half as much again in charge";
+the bench figures are 4.3 Pa to 1.9 Pa and about 50% more charge. It now
+reads "less than half the noise per sample (about 1.9 Pa instead of 4.3 Pa),
+at about 50% more charge per sample". Only that control's `tooltip=` text
+changes: 11 lines in `prestag.json` and the `open:foreign:PRESTAG` case in
+each other tag type's golden. Patched, not regenerated, as on 2026-11-09.
 
 ## 2026-12-02: the wake-up panel's tooltips name neither accelerometer
 
@@ -29,7 +52,7 @@ sent bytes, values, ranges or layout change.
 ## 2026-11-09: PresTag's default configuration carries lps27
 
 Change: PresTag gained two stored-configuration options, `lps27.low_noise` and
-`lps27.high_resolution` ([decision 0047](../../../../docs/decisions/0047-prestag-high-resolution-pressure.md)),
+`lps27.high_resolution` ([decision 0047](../../../../../../docs/decisions/0047-prestag-high-resolution-pressure.md)),
 and its `default-config.json` lists both. Tag Monitor shows a Pressure Sensor
 panel (`Lps27Pressure`, two check boxes) for a PresTag configuration that
 carries `lps27`.
@@ -51,7 +74,7 @@ qtmonitor reference. Regenerating from qtmonitor would undo it.
 ## 2026-11-03: Erase is available while the tag is erasing
 
 Change: an erase sent to a tag in sRESET continues the sweep
-([Monitor Commands](../../../../embedded/tags/common/core/design/monitor-commands.md)),
+([Monitor Commands](../../../../../../embedded/tags/common/core/design/monitor-commands.md)),
 so Erase is enabled in sRESET as well as FINISHED and ABORTED. No golden
 changed. `action-states.txt` changes in its two attached sRESET rows, which
 now read `erase=E`.
@@ -118,7 +141,7 @@ cases changed, since they open another tag type's file, which has them.
 ## 2026-10-23: the Configuration tab becomes an editor; Open replaces Restore
 
 Change: the configuration document
-([editor design](../design/editor-and-start-checks.md), decision 0033).
+([editor design](../../../../qtmon/design/editor-and-start-checks.md), decision 0033).
 The tab holds a document, from a tag type's defaults, a file or a tag.
 File ▸ Open replaces Restore: the file becomes the document, as its tag type's
 defaults with the file merged on top, instead of being merged into the tag's
@@ -155,7 +178,7 @@ All 34 rows were checked against these rules.
 ## 2026-10-23: the Configuration tab's buttons become menu actions
 
 Change: commands became actions in menus
-([editor design](../design/editor-and-start-checks.md), decision 0033).
+([editor design](../../../../qtmon/design/editor-and-start-checks.md), decision 0033).
 The save, restore, read and start buttons, and their "Configuration File" and
 "Configure Tag" group boxes, leave the Configuration tab. The commands are now
 actions in the File and Tag menus, on the tab's popup menu, and (Start) on the
@@ -168,7 +191,7 @@ against `action-states.txt`, which matches the old buttons' rules row for row.
 
 ## 2026-10-23: one page of fixed panels
 
-Change: the fixed panels ([decision 0032](../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)). The Schedule and Sensors sub-tabs, the four
+Change: the fixed panels ([decision 0032](../../../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)). The Schedule and Sensors sub-tabs, the four
 modules and the visibility table are replaced by fixed panels selected by tag
 type. The probe now runs each case once, since there are no sub-tabs to
 select.
@@ -188,7 +211,7 @@ tag's default configuration.
 
 ## 2026-10-23: Restore copies only what the tag supports and the file states
 
-Change: `ConfigShape` and the shared merge ([decision 0032](../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)). Restore's hand-written `mergeRestoredConfig()`
+Change: `ConfigShape` and the shared merge ([decision 0032](../../../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)). Restore's hand-written `mergeRestoredConfig()`
 is replaced by `ConfigShape::forFile()` and `ConfigShape::merge()` in tagcore.
 The visibility table now comes from `ConfigShape` instead of the build-time
 generator (`config_shape_check` confirms it is identical for every tag type).
@@ -212,7 +235,7 @@ range. Now both reflect 4 g. What is sent is unchanged.
 Change: `Adxl362Config::GetConfig()` tested sample rate, range, filter and
 inactive threshold with `isVisible()`. It now tests `!isHidden()`, which is
 true whenever `SetConfig()` showed the control for this tag, whichever sub-tab
-is on screen ([decision 0032](../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)).
+is on screen ([decision 0032](../../../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md)).
 
 Differences from the previous goldens, all in `sent_with_schedule_tab`: that
 key disappears from the 69 cases listed under "goldens created" below
@@ -223,7 +246,7 @@ other key changed in any case.
 ## 2026-10-23: goldens created
 
 Reference build: qtmonitor at the commit that added the probe, the first step
-of the work recorded in [decision 0032](../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md).
+of the work recorded in [decision 0032](../../../../../../docs/decisions/0032-host-config-shape-and-fixed-panels.md).
 Its configuration code is today's, apart from two changes that do not alter
 behaviour: the schedule reads the clock through `ConfigClock`, and Restore's
 parse-and-merge moved into `ConfigTab::RestoreFromJsonText()`.

@@ -49,7 +49,7 @@ are tables in `core/menus.h`; `MainWindow::createActions()` and
 `createMenus()` build everything from them. A right-click on the Tag page, the
 status strip or the Configuration tab shows the same four menus as submenus.
 `qtmonitor --check-menus` prints the result, compared with
-[`test/menus.txt`](test/menus.txt). The status strip (`tagstatusstrip.cpp`), which
+[`test/menus.txt`](../tagmonitor-rs/core/tests/data/menus.txt). The status strip (`tagstatusstrip.cpp`), which
 `placeStatusStripBelowTabs()` puts between the tab bar and the pages, shows
 Attached or Detached, the tag type, state, clock
 offset, voltage and self-test result, with the Approved box and Start and
@@ -71,7 +71,7 @@ whether a download or self-test is pending, and whether the Configuration tab
 holds a configuration; `MainWindow::updateActions()` applies it.
 `qtmonitor --check-action-states` prints its decisions for every combination
 of those, and `--check-action-wiring` checks that the window applies them; the expected table is
-[`test/action-states.txt`](test/action-states.txt) (see
+[`test/action-states.txt`](../tagmonitor-rs/core/tests/data/action-states.txt) (see
 [`test/README.md`](test/README.md)).
 
 ### Fixture Screenshot Mode

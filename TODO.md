@@ -87,6 +87,17 @@ Current behaviour and how it differs from the Qt sensorViz are in
   app with `session_cli`, which the legacy build (`BUILD_LEGACY_HOST`)
   still provides.
 
+#### Tag Monitor
+
+Directory: [`host/applications/tagmonitor-rs/`](host/applications/tagmonitor-rs/).
+
+- **Port the configuration probe's case generator to Rust.** The cases in
+  `core/tests/data/cases/` were written by qtmonitor's
+  `config_probe_cases.cc`, which builds only in the retired qtmonitor's CMake
+  project and needs Qt. The committed cases still run, but a new tag type or
+  field gets no generated cases until the generator is a Rust example or test
+  in `tagmonitor-core` ([test data README](host/applications/tagmonitor-rs/core/tests/data/README.md)).
+
 ### Command line
 
 Directory: [`host/commandline/`](host/commandline/).

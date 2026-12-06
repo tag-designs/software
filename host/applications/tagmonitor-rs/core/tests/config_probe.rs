@@ -1,9 +1,13 @@
-//! qtmonitor's configuration probe, replayed through the Rust form.
+//! The configuration probe: every committed case through the form, against
+//! the committed results.
 //!
-//! Every case in `host/applications/qtmon/test/cases/` is run as
-//! `configprobe.cpp`'s `runOnce()` runs it -- a fresh editor, the case's
-//! document (or New), the tag's state, then any file opened -- and the
-//! result is compared with the golden from the reference qtmonitor build:
+//! Every case in `tests/data/cases/` is run as qtmonitor's probe ran it -- a
+//! fresh editor, the case's document (or New), the tag's state, then any file
+//! opened -- and the result is compared with its golden in
+//! `tests/data/golden/`. The goldens began as qtmonitor's results, which
+//! proved the port equivalent ([decision 0037]); since qtmonitor's
+//! retirement they are this crate's own, and the probe guards against
+//! unintended change. Each golden records:
 //!
 //! - `sent_hex`: the bytes Start would send;
 //! - `get_config_ok`, `document`, `layout`, `dialogs`, and `open` (the
@@ -13,6 +17,18 @@
 //!   labels are left out: no load changes them.
 //!
 //! Each failure names the case and key; the test fails if any differs.
+//!
+//! **An intended change** is recorded in `tests/data/expected-differences.md`
+//! and the goldens are then rewritten from this build:
+//!
+//! ```sh
+//! TAGMONITOR_PROBE_BLESS=1 cargo test -p tagmonitor-core --test config_probe
+//! ```
+//!
+//! Review the goldens' diff before committing it: it should hold exactly the
+//! recorded change.
+//!
+//! [decision 0037]: ../../../../../docs/decisions/0037-host-tagmonitor-rs.md
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -24,9 +40,39 @@ use tagcore::proto::{self, Config, TagState};
 use tagmonitor_core::model::configdocument::DocumentSource;
 use tagmonitor_core::model::configeditor::{ConfigEditor, OpenResult};
 
-/// The probe's directory in the Qt app.
+/// The probe's cases and goldens, `tests/data/`.
 fn probe_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../qtmon/test")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data")
+}
+
+/// The golden schema written by [`bless`]: only the keys this test compares.
+const GOLDEN_SCHEMA: &str = "tagmonitor-probe-1";
+
+/// Rewrites `golden/<file>` from this build's results for `cases`.
+fn bless(file: &str, cases: &[Value]) {
+    let results: Vec<Value> = cases
+        .iter()
+        .map(|case| {
+            let got = run(case);
+            serde_json::json!({
+                "id": case["id"],
+                "sent_hex": got.sent_hex,
+                "get_config_ok": got.ok,
+                "document": got.document,
+                "layout": got.layout,
+                "dialogs": got.dialogs,
+                "open": got.open,
+                "ui": got.ui,
+            })
+        })
+        .collect();
+    let golden = serde_json::json!({
+        "schema": GOLDEN_SCHEMA,
+        "cases_file": file,
+        "results": results,
+    });
+    let text = serde_json::to_string_pretty(&golden).unwrap() + "\n";
+    fs::write(probe_dir().join("golden").join(file), text).unwrap();
 }
 
 /// A JSON file.
@@ -157,9 +203,13 @@ fn every_probe_case_matches_the_golden() {
         .map(|e| e.unwrap().path())
         .collect();
     names.sort();
+    let blessing = std::env::var_os("TAGMONITOR_PROBE_BLESS").is_some();
     for path in names {
         let file = path.file_name().unwrap().to_string_lossy().into_owned();
         let case_list = read(path.clone());
+        if blessing {
+            bless(&file, case_list["cases"].as_array().unwrap());
+        }
         let golden = read(probe_dir().join("golden").join(&file));
         let results = golden["results"].as_array().unwrap();
         for case in case_list["cases"].as_array().unwrap() {
