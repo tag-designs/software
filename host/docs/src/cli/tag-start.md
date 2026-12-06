@@ -63,6 +63,9 @@ Endurance (PresTag, MS621FE-FL11E, 5.5 mAh):
 ```
 
 The battery figure uses the cell's nominal capacity, so it is an upper bound.
+The storage figure uses the size of the tag's own memory, as its firmware
+describes it. If the firmware lays out its data differently from the
+measured firmware, storage is not estimated.
 When the schedule has an end and the estimate says the tag will stop before
 it, `tag-start` prints a warning on stderr and starts anyway, unless
 `--require-endurance` is given. A tag type with no measurements prints

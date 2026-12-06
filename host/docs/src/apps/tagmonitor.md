@@ -160,8 +160,10 @@ which sets how often the tag wakes. Tag Monitor remembers both choices until
 it quits.
 
 The figures come from bench measurements of each tag's firmware. With a tag
-attached, they are for the attached tag's own firmware target; otherwise they
-are typical for the tag type, and the summary says which. A tag type that has
+attached, they are for the attached tag's own firmware target, and the
+storage figure uses the size of that tag's own memory, as its firmware
+describes it; otherwise they are typical for the tag type, and the summary
+says which. A tag type that has
 not been measured says **No endurance data** rather than showing nothing.
 
 ### Start checks

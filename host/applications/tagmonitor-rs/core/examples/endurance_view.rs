@@ -27,7 +27,7 @@ fn main() {
     };
     // 2026-10-08 12:22:03 UTC, the probe cases' clock.
     let now = 1_791_460_923;
-    let summary = summarize(&config, tag_type, None, &Assumptions::default(), now);
+    let summary = summarize(&config, tag_type, None, None, &Assumptions::default(), now);
     println!(
         "{}",
         serde_json::to_string_pretty(&summary.view()).expect("JSON")

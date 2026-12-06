@@ -52,13 +52,15 @@ interval_s = { path = "period" }
 
 [[storage.limit]]
 name = "external flash"
-records = 1_048_560              # 60 samples a page
+records = 1_048_560              # 17,476 pages of 240 bytes
+records_per_page = 60
 unless = "lps27.high_resolution"
 source = "embedded/tags/families/PresTag/design/proposals/prestaghr.md: samples in 4 MB"
 
 [[storage.limit]]
 name = "external flash, high resolution"
-records = 838_848                # 48 five-byte samples a page
+records = 838_848                # 17,476 pages
+records_per_page = 48             # five-byte samples
 when = "lps27.high_resolution"
 source = "embedded/tags/families/PresTag/design/proposals/prestaghr.md: samples in 4 MB"
 

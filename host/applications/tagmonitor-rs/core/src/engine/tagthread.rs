@@ -15,6 +15,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use log::{debug, warn};
 use tagapp_engine::Poster;
+use tagcore::endurance::TagStorage;
 use tagcore::proto::{Config, Status, TagInfo, TestReq};
 use tagcore::tag::{STOP_RESEND_AFTER, is_acquiring, is_stopped};
 use tagcore::{LinkAdapt, Tag, UsbDev};
@@ -70,8 +71,9 @@ pub(crate) enum Report {
     /// The connected bases, possibly none, each with its identity when
     /// there are several to choose from (see [`identify`]).
     BasesFound(Vec<(UsbDev, Option<String>)>),
-    /// Attached: the tag's identity and configuration.
-    Attached(Box<TagInfo>, Box<Config>),
+    /// Attached: the tag's identity and configuration, and what its
+    /// firmware identity record says of its data log, if it has one.
+    Attached(Box<TagInfo>, Box<Config>, Option<TagStorage>),
     /// Attaching failed; the text says so.
     AttachFailed(String),
     /// Detached.
@@ -232,7 +234,13 @@ impl TagThread {
                     self.stop_sent = None;
                     let info = self.tag.tag_info().unwrap_or_default();
                     let config = self.tag.config().unwrap_or_default();
-                    self.report(Report::Attached(Box::new(info), Box::new(config)));
+                    // Read between RPCs without halting the core; a tag
+                    // built before identity records has none.
+                    let storage = self
+                        .tag
+                        .read_identity_record()
+                        .and_then(|r| TagStorage::from_identity(&r));
+                    self.report(Report::Attached(Box::new(info), Box::new(config), storage));
                     self.poll();
                 }
             }

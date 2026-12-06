@@ -43,6 +43,7 @@ records_per_s = { path = "lsm6.odr" }
 [[storage.limit]]
 name = "2 Gbit NAND"
 records = 19_660_800             # 131,072 pages x 150 samples, before bad blocks
+records_per_page = 150
 source = "embedded/tags/families/IMUTag/design/power.md: Storage-Limited Runtime"
 
 # Every Config path IMUTag has, and what it does to run time.

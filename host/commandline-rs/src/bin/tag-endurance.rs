@@ -117,7 +117,7 @@ fn main() -> ExitCode {
         cell: cli.cell.as_deref(),
         activity,
         now_epoch_s: cli.now.unwrap_or_else(|| chrono::Utc::now().timestamp()),
-        tag_layout_version: None,
+        tag_storage: None,
     };
     let estimate = match target.estimate(&config, &inputs) {
         Ok(e) => e,
