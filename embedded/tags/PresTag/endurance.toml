@@ -1,0 +1,70 @@
+# Endurance model for the PresTag target: what a configuration implies for
+# battery and storage life. Read by tagcore-rs (src/endurance.rs); the form
+# of this file and the model kinds are in
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+#
+# A parameter is { value, low, high, source }: `value` the figure to quote,
+# `low`/`high` the spread on record (two boards differ by ~0.17 uA at rest).
+# When a results entry changes a figure below, change it here in the same
+# commit.
+
+schema = 1
+target = "PresTag"
+tag_type = "PRESTAG"
+default_for_type = true
+data_layout_version = 1          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
+measured_firmware = "fw-v0.8"    # newest firmware the numbers were taken on
+supply_v = 2.5
+
+cells = ["MS621FE", "MS920SE"]
+default_cell = "MS621FE"
+
+# IDLE before the start, and FINISHED after it.
+[idle]
+current_ua = { value = 0.2810, low = 0.1108, high = 0.2810, source = "embedded/tags/families/PresTag/design/power-results.md: A1' IDLE 0.2810 uA (board B, 2026-09); 0.1108 uA (board A, 2026-10-07 qualification)" }
+
+# HIBERNATING: the tag wakes once a minute and records nothing.
+[hibernate]
+current_ua = { value = 0.3769, source = "embedded/tags/families/PresTag/design/power-results.md: H3, hibernation wake cadence (board B, 2026-09)" }
+
+# Running: I = rest + charge per sample / period.
+[[energy]]
+kind = "constant"
+current_ua = { value = 0.2842, low = 0.1122, high = 0.2842, source = "embedded/tags/families/PresTag/design/power-results.md: Phase B fit, I_rest 0.2842 uA (board B); 2026-10-05 six-point fit, 0.1122 uA (board A)" }
+
+[[energy]]
+kind = "per_record"
+charge_uc = { value = 15.26, low = 15.23, high = 15.4, source = "embedded/tags/families/PresTag/design/power-results.md: Phase B fit 15.26 uC; 2026-10-05 fit 15.23 uC; 2026-11-09 high resolution at 20 s, 15.4 uC" }
+interval_s = { path = "period" }
+min_interval_s = 10              # below 10 s the tag never shuts down: not this law
+
+[[energy]]
+kind = "per_record"
+when = "lps27.low_noise"         # a low-noise conversion adds 23.8 - 15.4 uC
+charge_uc = { value = 8.4, source = "embedded/tags/families/PresTag/design/power-results.md: 2026-11-09 high resolution at 20 s, both conversion modes" }
+interval_s = { path = "period" }
+min_interval_s = 10
+
+# One sample per period, against the external flash (17,476 pages).
+[storage]
+interval_s = { path = "period" }
+
+[[storage.limit]]
+name = "external flash"
+records = 1_048_560              # 60 samples a page
+unless = "lps27.high_resolution"
+source = "embedded/tags/families/PresTag/design/proposals/prestaghr.md: samples in 4 MB"
+
+[[storage.limit]]
+name = "external flash, high resolution"
+records = 838_848                # 48 five-byte samples a page
+when = "lps27.high_resolution"
+source = "embedded/tags/families/PresTag/design/proposals/prestaghr.md: samples in 4 MB"
+
+# Every Config path PresTag has, and what it does to run time.
+[effects]
+period = "energy, storage"
+"lps27.low_noise" = "energy"
+"lps27.high_resolution" = "storage: energy unchanged within the boards' spread, 15.4 uC a sample against the fit's 15.26 (power-results.md, 2026-11-09)"
+active_interval = "schedule"
+hibernate = "schedule"

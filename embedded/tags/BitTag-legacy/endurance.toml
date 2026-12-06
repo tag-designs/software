@@ -1,0 +1,10 @@
+# Endurance file for the BitTag-legacy target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "BitTag-legacy"
+tag_type = "BITTAG"
+default_for_type = true
+no_data = "the classic BitTag is no longer built or released, and no model is kept for it"

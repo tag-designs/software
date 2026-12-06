@@ -10,14 +10,20 @@
 //! Each `embedded/proto-c/<name>-proto-c/default-config.json` is embedded, in
 //! directory-name order, as `defaultconfigs.rs`, the counterpart of the
 //! `defaultconfigs.cc` the C++ build generates for ConfigShape.
+//!
+//! Each target's `embedded/tags/<target>/endurance.toml`, and the shared
+//! `embedded/tags/common/cells.toml`, are embedded the same way, as
+//! `endurancefiles.rs` and `cells.toml`'s text, for `src/endurance.rs`.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-/// Compiles the protos (with reflection) and embeds the default configs.
+/// Compiles the protos (with reflection) and embeds the default configs and
+/// the endurance files.
 ///
 /// Uses the vendored `protoc` unless `PROTOC` is set. Fails the build if a
-/// proto does not compile or `embedded/proto-c` cannot be read.
+/// proto does not compile, or `embedded/proto-c` or `embedded/tags` cannot
+/// be read.
 fn main() -> std::io::Result<()> {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
@@ -44,7 +50,8 @@ fn main() -> std::io::Result<()> {
         .file_descriptor_set_path(out_dir.join("file_descriptor_set.bin"))
         .compile_protos(&[tag_proto], &[proto_dir])?;
 
-    embed_default_configs(&root.join("embedded/proto-c"), &out_dir)
+    embed_default_configs(&root.join("embedded/proto-c"), &out_dir)?;
+    embed_endurance_files(&root.join("embedded/tags"), &out_dir)
 }
 
 /// Writes `defaultconfigs.rs`: a `&[(&str, &str)]` of (directory name,
@@ -69,4 +76,40 @@ fn embed_default_configs(proto_c: &Path, out_dir: &Path) -> std::io::Result<()> 
     }
     src.push(']');
     std::fs::write(out_dir.join("defaultconfigs.rs"), src)
+}
+
+/// Writes `endurancefiles.rs`: a `&[(&str, &str)]` of (target directory
+/// name, endurance.toml text), sorted by name, and `cells.rs`: the text of
+/// `common/cells.toml`, as an `include_str!` expression.
+///
+/// Every directory directly under `tags` is looked at; one without an
+/// `endurance.toml` is left out here, and the coverage test in
+/// `src/endurance.rs` is what requires every built target to have one.
+fn embed_endurance_files(tags: &Path, out_dir: &Path) -> std::io::Result<()> {
+    println!("cargo:rerun-if-changed={}", tags.display());
+    let cells = tags.join("common/cells.toml");
+    println!("cargo:rerun-if-changed={}", cells.display());
+    std::fs::write(
+        out_dir.join("cells.rs"),
+        format!("include_str!({:?})", cells.canonicalize()?.display()),
+    )?;
+
+    let mut found: Vec<(String, PathBuf)> = Vec::new();
+    for entry in std::fs::read_dir(tags)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let file = entry.path().join("endurance.toml");
+        if file.is_file() {
+            println!("cargo:rerun-if-changed={}", file.display());
+            found.push((name, file.canonicalize()?));
+        }
+    }
+    found.sort();
+
+    let mut src = String::from("&[\n");
+    for (name, path) in &found {
+        writeln!(src, "    ({name:?}, include_str!({:?})),", path.display()).unwrap();
+    }
+    src.push(']');
+    std::fs::write(out_dir.join("endurancefiles.rs"), src)
 }

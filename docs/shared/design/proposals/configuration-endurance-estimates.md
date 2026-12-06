@@ -219,8 +219,10 @@ the inputs:
 - tagcore-rs's `build.rs` already embeds every `default-config.json`, and it
   embeds every endurance file the same way, so the installed tools always
   agree with the source they were built from. A file is parsed and validated
-  at build time against the `Config` descriptor and the tag type's
-  `ConfigShape`. An unknown path or an unknown kind fails the build.
+  against the `Config` descriptor and the tag type's `ConfigShape` when the
+  table is first loaded, and the unit tests fail on any file that does not
+  load: an unknown path, an unknown kind or a misspelt key is caught by
+  `cargo test`, not by the build (see "Built in phase 1").
 - It is a pure function, `estimate(config, target, cell, assumptions, now) ->
   Estimate`. It has no I/O and no UI. `Estimate` holds the ranges, the binding
   constraint, the verdict, the assumptions used, and a confidence (below).
@@ -373,7 +375,8 @@ figure came from, so the age of each figure stays visible.
 
 1. `tagcore::endurance` with the three kinds. Endurance files for PresTag,
    UIUCTag, BitTag and IMUTagNandBmp581, the four qualified targets. The
-   coverage test, with the other targets marked as having no data.
+   coverage test, with the other targets marked as having no data. **Built
+   2026-12-06**; see below.
 2. Tag Monitor's summary and the Start check. The `tag-start` verdict.
 3. `tag_release_check.py` derives its bounds from the files.
 4. Generated manual tables. Files for the remaining targets as they are
@@ -382,3 +385,38 @@ figure came from, so the age of each figure stays visible.
 
 When built, this becomes a design document beside the configuration model and
 a decision record.
+
+### Built in phase 1
+
+`host/libraries/tagcore-rs/src/endurance.rs`, the shared
+`embedded/tags/common/cells.toml`, and an `endurance.toml` in every target
+directory the firmware build adds. It differs from the sketches above in five
+ways:
+
+- **Every target has a file, and there are no family files.** A target with
+  no model has a `no_data` reason, which Tag Monitor will show. The coverage
+  test reads `embedded/tags/CMakeLists.txt` and fails for any built target
+  without a file, and for any tag type with a default configuration but no
+  `default_for_type` target. Family files that targets inherit are deferred
+  until two qualified targets share figures.
+- **Validation happens at load, not at build time.** The loader refuses a
+  file that misspells a key, names a path the tag lacks, leaves a leaf
+  Config path out of `[effects]`, or reads a path in a law that its
+  `[effects]` entry does not tie to that budget. The unit tests require every
+  file to load, so a file out of step fails `cargo test -p tagcore`.
+- **The file's form.** The running current is a list of `[[energy]]` terms
+  (`constant`, `per_record`, `table`, `activity`) that are summed, so the
+  three model kinds combine, as UIUCTag's do. `[idle]` and `[hibernate]` give
+  the currents outside collection. A target with no hibernation figure is
+  charged its running current while hibernating, and the estimate says so.
+  Cells are named by id (`MS621FE`), and `[effects]` values are
+  `"energy, storage"`, `"schedule"`, or `"none: <reason>"` and
+  `"unmodelled: <reason>"`. `embedded/tags/PresTag/endurance.toml` is the
+  worked example.
+- **Days are counted from the start of collection to the end of the
+  budget**, ignoring the scheduled end. The verdict compares the low end with
+  the schedule. When one budget is withheld and the known one outlasts the
+  schedule, the verdict is *unknown*, not *outlasts*.
+- **PresTag's 20 s low-noise current is 1.467 µA, not 1.474.** The model adds
+  the 8.4 µC low-noise increment to the family fit's 15.26 µC; the table
+  above used the 15.4 µC measured on the other board.

@@ -1,0 +1,9 @@
+# Endurance file for the BitPresTagMX25R target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "BitPresTagMX25R"
+tag_type = "BITPRESTAG"
+no_data = "not yet measured for an endurance model"

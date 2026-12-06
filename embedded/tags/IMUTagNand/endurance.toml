@@ -1,0 +1,9 @@
+# Endurance file for the IMUTagNand target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "IMUTagNand"
+tag_type = "IMUTAG"
+no_data = "the LPS22HH, 1 Gbit board has not been measured at 3.7 V (families/IMUTag/design/power.md)"

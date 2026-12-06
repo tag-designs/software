@@ -28,9 +28,12 @@ object = { version = "0.39.1", default-features = false, features = ["read_core"
 prost = "0.14.4"
 prost-reflect = { version = "0.16.5", features = ["derive", "serde", "text-format"] }
 rusb = { version = "0.9.4", features = ["vendored"] }
+# Endurance files (endurance): TOML into typed, unknown-field-refusing structs.
+serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.154"
 # Hashes recorded in capture manifests (recovery::capture).
 sha2 = "0.10.9"
+toml = "1.1"
 
 [build-dependencies]
 protoc-bin-vendored = "3"

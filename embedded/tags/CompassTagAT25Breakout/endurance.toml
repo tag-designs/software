@@ -1,0 +1,9 @@
+# Endurance file for the CompassTagAT25Breakout target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "CompassTagAT25Breakout"
+tag_type = "COMPASSTAG"
+no_data = "no endurance file yet"

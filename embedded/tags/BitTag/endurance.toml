@@ -1,0 +1,60 @@
+# Endurance model for the BitTag target (BitTag LE): what a configuration
+# implies for battery and storage life. Read by tagcore-rs
+# (src/endurance.rs); the form of this file and the model kinds are in
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+#
+# When a results entry changes a figure below, change it here in the same
+# commit.
+
+schema = 1
+target = "BitTag"
+tag_type = "BITTAG_LE"
+default_for_type = true
+data_layout_version = 1          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
+measured_firmware = "fw-v0.6"
+supply_v = 2.5
+
+cells = ["MS621FE", "MS920SE"]
+default_cell = "MS621FE"
+
+# IDLE before the start, and FINISHED after it.
+[idle]
+current_ua = { value = 0.1185, low = 0.1169, high = 0.1224, source = "embedded/tags/BitTag/design/power-results.md: resting states (0.1224 uA), 2026-10-05 (0.1169 uA), 2026-10-07 qualification (0.1185 uA)" }
+
+# No [hibernate]: not measured, so hibernation is charged at the running
+# current, an upper bound.
+
+# Running, still. The tag wakes once a minute in every log format.
+[[energy]]
+kind = "constant"
+current_ua = { value = 0.511, low = 0.507, high = 0.5126, source = "docs/bench/activity-stand-results.md: 5.9 Power, P0 stand still (0.5109-0.5126 uA); bench qualification 0.507-0.508 uA" }
+
+# Activity: each bout wakes the tag once, at a charge set by the inactivity
+# count (in samples, not seconds). Only 1 and 8 samples are measured.
+[[energy]]
+kind = "activity"
+inactivity = "adxl362.inactive_sec"
+charge_per_bout_uc = [
+    { at = 1, value = 3.2, low = 2.94, high = 3.33 },
+    { at = 8, value = 1.3, low = 1.17, high = 1.30 },
+]
+bouts_per_s = { "10%" = 0.045, "15%" = 0.0675, "20%" = 0.09 }
+source = "docs/bench/activity-stand-results.md: 5.9 Power (20% Pareto workload, P4 at 1 and 8 samples); 10% and 15% scale the bout rate with the active fraction, an assumption"
+
+# One 16-byte record per log period, in internal flash.
+[storage]
+interval_s = { path = "bittag_log", table = { BITTAG_BITPERSEC = 60, BITTAG_BITSPERMIN = 600, BITTAG_BITSPERFOURMIN = 1920, BITTAG_BITSPERFIVEMIN = 2100 } }
+
+[[storage.limit]]
+name = "internal flash"
+records = 14_168                 # (0x08040000 - 0x08008A78) / 16; moves with the image size
+source = "embedded/tags/BitTag/src/datalog.c (t_DataHeader from vddHeader to __persistent_end__), in every BitTag build from 2026-11-02 to 2026-12-02; record periods from embedded/tags/BitTag/design/power-test-plan.md"
+
+# Every Config path BitTag LE has, and what it does to run time.
+[effects]
+bittag_log = "storage: the tag wakes once a minute in every format, and only how often a record is written differs; that flash write was not measured apart (power-test-plan.md)"
+"adxl362.inactive_sec" = "energy"
+"adxl362.act_thresh_g" = "unmodelled: the threshold decides which motion counts as a bout, so it moves the bout rate, for which the activity level stands in"
+"adxl362.inact_thresh_g" = "unmodelled: the threshold decides when a bout ends, so it moves the bout rate, for which the activity level stands in"
+active_interval = "schedule"
+hibernate = "schedule"

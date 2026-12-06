@@ -1,0 +1,9 @@
+# Endurance file for the UIUCadxl367 target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "UIUCadxl367"
+tag_type = "UIUCTAG"
+no_data = "the ADXL367 build: no activity cost has been measured for the ADXL367"

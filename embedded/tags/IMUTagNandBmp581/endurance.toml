@@ -1,0 +1,53 @@
+# Endurance model for the IMUTagNandBmp581 target (SMPS board, 2 Gbit NAND,
+# BMP581 in NORMAL mode, shipping sleep configuration): what a configuration
+# implies for battery and storage life. Read by tagcore-rs
+# (src/endurance.rs); the form of this file and the model kinds are in
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+#
+# When a results entry changes a figure below, change it here in the same
+# commit.
+
+schema = 1
+target = "IMUTagNandBmp581"
+tag_type = "IMUTAG"
+default_for_type = true
+data_layout_version = 1          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
+measured_firmware = "eb0ba0d3"
+supply_v = 3.7
+
+cells = ["LiPo12", "LiPo20"]
+default_cell = "LiPo12"
+
+# IDLE before the start (including the start delay), and FINISHED after it.
+[idle]
+current_ua = { value = 6.2091, low = 5.5, high = 6.7, source = "embedded/tags/families/IMUTag/design/power.md: 2026-11-03 sweep (6.2091 uA); idle readings 5.5-6.7 uA across days" }
+
+# Running: the current at the IMU's output data rate, measured at each rate
+# from 100 to 1600 Hz. A rate outside that span is not estimated.
+[[energy]]
+kind = "table"
+path = "lsm6.odr"                # the enum's numbers are Hz
+current_ua = [
+    { at = 100, value = 440.7007 },
+    { at = 200, value = 482.6283 },
+    { at = 400, value = 578.5857 },
+    { at = 800, value = 768.8327 },
+    { at = 1600, value = 994.8749 },
+]
+source = "embedded/tags/families/IMUTag/design/power.md: Measured SMPS Board, Full Rate Sweep at 3.7 V (2026-11-03)"
+
+# One IMU sample per ODR period, 150 to a 2048-byte page.
+[storage]
+records_per_s = { path = "lsm6.odr" }
+
+[[storage.limit]]
+name = "2 Gbit NAND"
+records = 19_660_800             # 131,072 pages x 150 samples, before bad blocks
+source = "embedded/tags/families/IMUTag/design/power.md: Storage-Limited Runtime"
+
+# Every Config path IMUTag has, and what it does to run time.
+[effects]
+start_delay = "schedule"
+"lsm6.odr" = "energy, storage"
+"lsm6.accel_rng" = "unmodelled: the range changes neither the sample rate nor the record size; its current was not measured apart"
+"lsm6.gyro_rng" = "unmodelled: the range changes neither the sample rate nor the record size; its current was not measured apart"

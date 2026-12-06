@@ -1,0 +1,9 @@
+# Endurance file for the PresTagRaw target: none of its figures are modelled yet,
+# so Tag Monitor says so rather than showing nothing. Replace this with a
+# model when the target is measured; see
+# docs/shared/design/proposals/configuration-endurance-estimates.md.
+
+schema = 1
+target = "PresTagRaw"
+tag_type = "PRESTAG"
+no_data = "a research build with its own LPS27 and sleep settings, for which PresTag's figures are not known to hold"

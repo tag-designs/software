@@ -1,0 +1,42 @@
+# Battery cells the tags in this tree are assembled with.
+#
+# One list, named from every target's endurance.toml (`cells`, `default_cell`).
+# Capacities are nominal, as the maker rates them, with no derating: an
+# endurance estimate built on them is an upper bound, subject to the charging
+# protocol, age, pulse load and other factors the model does not know
+# (docs/shared/design/proposals/configuration-endurance-estimates.md).
+#
+# Read by tagcore-rs (src/endurance.rs), which embeds this file at build time.
+# `id` is what endurance files name; `name` is what a user is shown.
+
+schema = 1
+
+[[cell]]
+id = "MS621FE"
+name = "MS621FE-FL11E, 5.5 mAh"
+chemistry = "Seiko MS rechargeable lithium (manganese silicon), 3 V"
+capacity_mah = 5.5
+mass_mg = 230
+source = "hardware repository, docs/src/tags/bittag.md (Battery); Seiko MS621FE datasheet"
+
+[[cell]]
+id = "MS920SE"
+name = "MS920SE-FL27E, 11 mAh"
+chemistry = "Seiko MS rechargeable lithium (manganese silicon), 3 V"
+capacity_mah = 11.0
+mass_mg = 450
+source = "hardware repository, docs/src/tags/bittag.md (Battery); Seiko MS920SE datasheet"
+
+[[cell]]
+id = "LiPo12"
+name = "12 mAh LiPo"
+chemistry = "lithium polymer, 3.7 V; the specific cell is not yet settled"
+capacity_mah = 12.0
+source = "embedded/tags/families/IMUTag/design/power.md (the deployed cell)"
+
+[[cell]]
+id = "LiPo20"
+name = "20 mAh LiPo"
+chemistry = "lithium polymer, 3.7 V; for comparison, not a settled part"
+capacity_mah = 20.0
+source = "embedded/tags/families/IMUTag/design/power.md (the comparison cell)"

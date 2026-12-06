@@ -34,6 +34,8 @@
 //! - [`textformat`]: protobuf text format laid out as the C++ prints it.
 //! - [`configshape`]: which Config fields each tag type supports, from the
 //!   embedded `default-config.json` files.
+//! - [`endurance`]: what a configuration implies for battery and storage
+//!   life, from each target's embedded `endurance.toml`.
 //! - [`recovery`]: SWD capture and recovery, reaching a tag without booting
 //!   its firmware (capture, SRAM loader calls, external flash, rescue erase).
 //!
@@ -48,6 +50,7 @@
 //! are described in `host/libraries/tagcore-rs/design/architecture.md`.
 
 pub mod configshape;
+pub mod endurance;
 pub mod link;
 pub mod monitor;
 pub mod proto;
