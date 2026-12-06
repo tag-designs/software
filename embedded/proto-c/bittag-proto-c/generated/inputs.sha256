@@ -1,7 +1,7 @@
 # Generated-source inputs. Regenerate with -DREGENERATE_SOURCES=ON.
 tools nanopb 0.4.9.1
 b4184f3ebed5712a43ec547aede7d4361bb188b5955f409683127ec438361b23  cmake/CombineFiles.cmake
-1e93f75590763fb1552b18f1e369b32b8d2b83920786d48cc7d630cd120acc5b  embedded/proto-c/bittag-proto-c/default-config.json
+c80b2f8103a14c9a7cf19519abfdbdbbb2ad81920b30b649f31a8eae3f4b8018  embedded/proto-c/bittag-proto-c/default-config.json
 304c7cfcdfb5817ad63367cda433a4c76edc83ee1677ff28cc2900f24c5cbe81  embedded/proto-c/bittag-proto-c/tag.override.options
 edb13163ee332667e05ed2487524f88510db33ef69efdc94f0bb5b461013d9ee  embedded/proto-c/bittag-proto-c/tagdata.override.options
 bc67ef7c4a7030ef531e85d3720908fce21ddd6dde08b2c1024f683ea8884264  embedded/proto-c/config-gen.py
