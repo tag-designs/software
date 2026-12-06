@@ -441,7 +441,9 @@ hash is recorded regardless.
    Then bring each qualified target's `embedded/tags/<target>/endurance.toml`
    up to date: set `measured_firmware` to this release, and change any figure
    the qualification moved, citing its results entry. Tag Monitor and
-   `tag-start` estimate run time from that file.
+   `tag-start` estimate run time from that file, and the user manual's
+   run-time tables are generated from it: regenerate them with
+   `ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`.
 6. **Program the field tags** from the same release with `flash_release.py`,
    with `--label` and `--json`.
 7. **Run `tag-test`** on each to confirm the hardware works, then `tag-info

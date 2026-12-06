@@ -258,6 +258,21 @@ and filter, so the **Activity Wakeup** panel shows only:
 | Inactive Threshold | 0.03 to 2 g | Movement must fall below this for the tag to become inactive. |
 | Inactivity Samples | 1 to 255 | How many samples in a row must be below the inactive threshold. Samples are taken about 6 times a second, so 8 samples (the default) is about 1.3 s and 255 about 42 s. This is a count, not seconds. |
 
+Run time at representative settings, from the figures the **Run Time** summary uses:
+
+<!-- endurance-table BitTag: generated from embedded/tags/BitTag/endurance.toml by tagcore's manual_tables_are_current test; edit that file, not this table -->
+
+| Setting | Active | Current while logging | Battery, MS621FE-FL11E, 5.5 mAh | Battery, MS920SE-FL27E, 11 mAh | Storage |
+| --- | --- | --- | --- | --- | --- |
+| Count per five minutes (default) | 10% | 0.56–0.57 µA | 400–410 days | 800–820 days | 340 days, internal flash |
+| Count per five minutes (default) | 20% | 0.61–0.63 µA | 360–370 days | 730–750 days | 340 days, internal flash |
+| Count per minute | 20% | 0.61–0.63 µA | 360–370 days | 730–750 days | 98 days, internal flash |
+| Count per five minutes, 1 inactivity sample | 20% | 0.77–0.81 µA | 280–300 days | 560–590 days | 340 days, internal flash |
+
+Measured on fw-v0.6 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+
+<!-- /endurance-table -->
+
 #### BitPresTag
 
 ![The Configuration tab for a BitPresTag](../images/tagmonitor-config-bitprestag.png)
@@ -281,7 +296,20 @@ fixes the range, rate and filter.
 | Inactivity Samples | 3 to 12 | How many samples in a row must stay within the threshold before the tag counts as inactive. Samples are taken about 6 times a second, so one sample is about 160 ms, 8 samples (UIUCTag's default) about 1.3 s, and 12 samples about 2 s. |
 
 UIUCTag records pressure and temperature once a minute, with the minute's
-activity; there is no period setting.
+activity; there is no period setting. Its run time, at each activity level
+(BitTag NG has not been measured):
+
+<!-- endurance-table UIUCTag: generated from embedded/tags/UIUCTag/endurance.toml by tagcore's manual_tables_are_current test; edit that file, not this table -->
+
+| Setting | Active | Current while logging | Battery, MS621FE-FL11E, 5.5 mAh | Battery, MS920SE-FL27E, 11 mAh | Storage |
+| --- | --- | --- | --- | --- | --- |
+| Default | 10% | 0.87–0.88 µA | 260 days | 520–530 days | 360 days, external flash |
+| Default | 15% | 0.89–0.91 µA | 250–260 days | 500–510 days | 360 days, external flash |
+| Default | 20% | 0.92–0.94 µA | 240–250 days | 490–500 days | 360 days, external flash |
+
+Measured on 3.1.0 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+
+<!-- /endurance-table -->
 
 #### PresTag
 
@@ -312,17 +340,27 @@ short summary of each option; the details and battery figures are below.
   noise. It draws about 50% more battery per sample.
 
 !!! warning "Low noise shortens the battery life"
-    Battery life at a 20 s period, nominal and with a 25% allowance for
-    cell losses:
+    Low noise at a short period can end a long deployment early on the
+    5.5 mAh cell. The battery figures below are nominal, an upper bound:
+    allow for cell losses, and choose the 11 mAh cell or a longer period
+    when the margin is thin.
 
-    | Setting | 5.5 mAh cell | 11 mAh cell |
-    | --- | --- | --- |
-    | Standard or high resolution | 217 / 163 days | 435 / 326 days |
-    | Low noise | 155 / 117 days | 311 / 233 days |
-    | Low noise, 30 s period | 213 / 160 days | 425 / 319 days |
+Run time at representative settings, from the figures the **Run Time** summary uses:
 
-    A five-month deployment with low noise at 20 s needs the 11 mAh
-    cell. On a 5.5 mAh cell, leave low noise off or use a 30 s period.
+<!-- endurance-table PresTag: generated from embedded/tags/PresTag/endurance.toml by tagcore's manual_tables_are_current test; edit that file, not this table -->
+
+| Setting | Current while logging | Battery, MS621FE-FL11E, 5.5 mAh | Battery, MS920SE-FL27E, 11 mAh | Storage |
+| --- | --- | --- | --- | --- |
+| 60 s period (default) | 0.37–0.41 µA | 560–630 days | 1100–1300 days | 730 days, external flash |
+| 30 s period | 0.62–0.67 µA | 340–370 days | 690–740 days | 360 days, external flash |
+| 20 s period | 0.87–0.92 µA | 250–260 days | 500–520 days | 240 days, external flash |
+| 20 s, high resolution | 0.87–0.92 µA | 250–260 days | 500–520 days | 190 days, external flash, high resolution |
+| 30 s, low noise | 0.90–0.95 µA | 240–250 days | 480–510 days | 360 days, external flash |
+| 20 s, low noise | 1.3 µA | 170–180 days | 340–350 days | 240 days, external flash |
+
+Measured on fw-v0.8 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+
+<!-- /endurance-table -->
 
 #### IMUTag
 
@@ -338,6 +376,23 @@ LSM6 motion sensor:
 | Sample Rate | 100 to 1600 Hz | How often the accelerometer and gyro are sampled. Faster rates fill the memory and use the battery faster. |
 | Accelerometer Range | ±2 to ±16 g | The largest acceleration measured. A larger range is coarser; choose the smallest that covers the motion expected. |
 | Gyro Range | ±125 to ±4000 degrees/s | The largest rotation rate measured, with the same trade-off. |
+
+Run time at each sample rate, in hours, from the figures the **Run Time**
+summary uses:
+
+<!-- endurance-table IMUTagNandBmp581: generated from embedded/tags/IMUTagNandBmp581/endurance.toml by tagcore's manual_tables_are_current test; edit that file, not this table -->
+
+| Setting | Current while logging | Battery, 12 mAh LiPo | Battery, 20 mAh LiPo | Storage |
+| --- | --- | --- | --- | --- |
+| 100 Hz (default) | 440 µA | 27 h | 45 h | 55 h, 2 Gbit NAND |
+| 200 Hz | 480 µA | 25 h | 41 h | 27 h, 2 Gbit NAND |
+| 400 Hz | 580 µA | 21 h | 35 h | 14 h, 2 Gbit NAND |
+| 800 Hz | 770 µA | 16 h | 26 h | 6.8 h, 2 Gbit NAND |
+| 1600 Hz | 990 µA | 12 h | 20 h | 3.4 h, 2 Gbit NAND |
+
+Measured on eb0ba0d3 at 3.7 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+
+<!-- /endurance-table -->
 
 #### CompassTag
 

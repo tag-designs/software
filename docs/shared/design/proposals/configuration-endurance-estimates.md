@@ -386,7 +386,7 @@ figure came from, so the age of each figure stays visible.
 3. `tag_release_check.py` derives its bounds from the files.
    **Built 2026-12-06**; see below.
 4. Generated manual tables. Files for the remaining targets as they are
-   qualified.
+   qualified. **Tables built 2026-12-06**; see below.
 5. Optionally, tag-reported storage geometry.
 
 When built, this becomes a design document beside the configuration model and
@@ -482,3 +482,36 @@ board) and 15.23-15.4 µC per sample, with no hibernation figure. At 60 s
 that is 0.366-0.412 µA, the two boards' measured 0.3665 and 0.4087, and
 560-630 days on 5.5 mAh rather than 420-630. The "First figures" table above
 and the problem statement's 426 days predate the correction.
+
+### Built in phase 4
+
+Each model's `endurance.toml` lists representative settings as
+`[[manual]]` rows: a label, the Config paths that differ from the tag type's
+default configuration (`set`), and an activity level where the model has
+one. The loader checks each path against `[effects]` and each value against
+the field's type. `Target::manual_table` renders the rows as a Markdown
+table: the current while logging, the battery on each cell the board takes,
+and the storage, all in days or all in hours, with the firmware and supply
+the figures were measured on. The Tag Monitor manual's sections for BitTag,
+UIUCTag, PresTag and IMUTag carry the tables between `endurance-table`
+markers. It differs from the plan in two ways:
+
+- **The tables are committed, and a test keeps them current, rather than
+  being generated at docs build time.** The published manual is built with
+  mkdocs alone, with no Rust toolchain. `manual_tables_are_current` in
+  `cargo test -p tagcore` regenerates every marked region and fails when the
+  page differs, or when a model with rows has no marker.
+  `ENDURANCE_MANUAL_BLESS=1` writes the page. A change to a figure therefore
+  cannot reach main without the manual following it, which is what
+  generating at build time was for.
+- **The PresTag low-noise warning lost its hand-kept table.** It gave
+  battery life at 20 s nominal and with a 25% allowance for cell losses,
+  from the withdrawn 2026-09 figures. The generated table gives nominal
+  figures only, as Tag Monitor does, and the warning now tells the reader to
+  allow for cell losses. Its advice that a five-month low-noise deployment at
+  20 s needs the 11 mAh cell rested on that allowance; on the corrected
+  figures the 5.5 mAh cell lasts 170-180 days nominal, so the advice became
+  general.
+
+Files for the remaining targets wait for their qualification; until then
+they keep their `no_data` reasons.
