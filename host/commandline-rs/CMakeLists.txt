@@ -4,8 +4,9 @@
 
   From v4.0 these are the package's tag tools: tag-info, tag-start, tag-stop,
   tag-reset, tag-test, tag-cal and tag-dwnld replace the C++ tools of the same
-  names, and tag-flash and base-flash program tags and bases without
-  STM32CubeProgrammer. The crate's developer and bench tools are built into
+  names, tag-flash and base-flash program tags and bases without
+  STM32CubeProgrammer, and tag-endurance estimates a configuration's run time
+  with no tag attached. The crate's developer and bench tools are built into
   bin/internal and not installed. The cargo build is host_rust_tools()
   (cmake/HostRust.cmake): one build of the whole crate with the sqlitelog
   feature, so tag-dwnld writes its log through the C++ writer in tagcore_c.

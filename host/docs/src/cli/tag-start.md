@@ -56,10 +56,10 @@ schedule. For example:
 
 ```text
 Endurance (PresTag, MS621FE-FL11E, 5.5 mAh):
-  current while logging: 0.37–0.54 uA
-  battery: 420–630 days (an upper bound: nominal capacity)
+  current while logging: 0.37–0.41 uA
+  battery: 560–630 days (an upper bound: nominal capacity)
   storage: 730 days, external flash
-  No end is scheduled: the run ends when the battery is empty, after 420–630 days.
+  No end is scheduled: the run ends when the battery is empty, after 560–630 days.
 ```
 
 The battery figure uses the cell's nominal capacity, so it is an upper bound.

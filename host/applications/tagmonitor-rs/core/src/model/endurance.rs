@@ -296,7 +296,7 @@ mod tests {
         let s = summarize(&c, TagType::Prestag, None, &a, NOW);
         let v = s.view();
         assert_eq!(v["available"], true);
-        assert_eq!(v["lines"][1]["text"], "420\u{2013}630 days, an upper bound");
+        assert_eq!(v["lines"][1]["text"], "560\u{2013}630 days, an upper bound");
         assert_eq!(v["lines"][1]["binding"], true);
         assert_eq!(v["lines"][2]["text"], "730 days, external flash");
         assert_eq!(v["activity"], Value::Null);
@@ -322,12 +322,12 @@ mod tests {
         let mut c = ConfigShape::default_config(TagType::Prestag).unwrap();
         c.active_interval = Some(Interval {
             start_epoch: NOW as i32,
-            end_epoch: NOW as i32 + 500 * 86_400,
+            end_epoch: NOW as i32 + 600 * 86_400,
         });
         let s = summarize(&c, TagType::Prestag, None, &a, NOW);
         assert_eq!(
             s.start_check().as_deref(),
-            Some("The battery may be empty after about 420 days; the schedule runs 500 days.")
+            Some("The battery may be empty after about 560 days; the schedule runs 600 days.")
         );
         assert_eq!(s.view()["verdict"]["warn"], true);
 

@@ -182,13 +182,14 @@ endfunction()
 #[[
   @brief  The Rust command-line tools the package installs, in tag_tools/bin.
 
-  @details tag-flash and base-flash program tags and bases; the others are the
-           ports of the C++ tools of the same names, which they replace from
-           v4.0 (host/commandline-rs/README.md).
+  @details tag-flash and base-flash program tags and bases; tag-endurance
+           prints what a configuration file implies for run time, with no
+           tag; the others are the ports of the C++ tools of the same names,
+           which they replace from v4.0 (host/commandline-rs/README.md).
 #]]
 set(HOST_RUST_SHIPPED_TOOLS
     tag-info tag-start tag-stop tag-reset tag-test tag-cal tag-dwnld
-    tag-flash base-flash)
+    tag-flash base-flash tag-endurance)
 
 #[[
   @brief  The Rust developer and bench tools: built into bin/internal, never

@@ -13,7 +13,8 @@ keeps its C++ name, options, messages and exit status, so scripts can use
 either. From v4.0 they are the package's tag tools: CMake builds the whole
 crate once (the `rust_tools` target, with the `sqlitelog` feature), copies
 the shipped tools (`tag-info`, `tag-start`, `tag-stop`, `tag-reset`,
-`tag-test`, `tag-cal`, `tag-dwnld`, and `tag-flash` and `base-flash` below)
+`tag-test`, `tag-cal`, `tag-dwnld`, `tag-endurance`, and `tag-flash` and
+`base-flash` below)
 to `<build>/<Config>/bin` and the developer and bench tools to
 `bin/internal`, and installs the shipped ones. The C++ tools they replace
 are built only by the legacy option (`BUILD_LEGACY_HOST`).
@@ -43,6 +44,7 @@ connected. **Attaching resets the tag**, as with the C++ tools.
 | `tag-test` | `test.cc` | Run a firmware self-test and report the result |
 | `tag-test-example` | `test-example.cc` | Set the RTC and report the clock error |
 | `tag-cal` | `tag-calibrate.cc` | Stream raw calibration data from a tag in calibration mode |
+| `tag-endurance` | none | Estimate a configuration file's current, battery and storage life from the target's `endurance.toml`, with no tag; `--json` for `tag_release_check.py` |
 | `tag-cal-write` | `tag-cal-write.cc` | Write identity calibration constants so a reflashed compass tag will start |
 | `tag-peek` | `tag-peek.cc` | Read words of tag memory between monitor RPCs |
 | `tag-side-channel-check` | `tag-side-channel-check.cc` | Hardware check of memory access, keep-alive and threading |

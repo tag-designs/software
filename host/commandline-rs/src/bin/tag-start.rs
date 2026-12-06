@@ -58,7 +58,7 @@ use tag_tools::{
 };
 use tagcore::Tag;
 use tagcore::configshape::ConfigShape;
-use tagcore::endurance::{self, ActivityLevel, Inputs, Spread, duration_text, range_text};
+use tagcore::endurance::{self, ActivityLevel, Inputs};
 use tagcore::proto::{self, Config, Status, TagInfo, TagState, TagType};
 
 /// start a configured tag and print the resulting status
@@ -192,36 +192,7 @@ fn endurance_report(cli: &Cli, info: Option<&TagInfo>, cfg: &Config) -> Option<S
             return None;
         }
     };
-    let figure = |r: &Result<Spread, endurance::Withheld>| match r {
-        Ok(days) => duration_text(*days),
-        Err(why) => format!("not estimated ({why})"),
-    };
-    let current = match &e.running_ua {
-        Ok(i) => range_text(i.low, i.high, "uA"),
-        Err(why) => format!("not estimated ({why})"),
-    };
-    let assumed = match e.activity {
-        Some(a) => format!("{}, {}% active", e.cell.name, a.percent()),
-        None => e.cell.name.clone(),
-    };
-    println!("Endurance ({}, {assumed}):", e.target);
-    println!("  current while logging: {current}");
-    println!(
-        "  battery: {} (an upper bound: nominal capacity)",
-        figure(&e.energy_days)
-    );
-    println!(
-        "  storage: {}{}",
-        figure(&e.storage_days),
-        e.storage_limit
-            .as_ref()
-            .map(|l| format!(", {l}"))
-            .unwrap_or_default()
-    );
-    println!("  {}", e.verdict_text().0);
-    for note in &e.notes {
-        println!("  {note}");
-    }
+    print!("{}", tag_tools::endurance::report_text(&e));
     e.start_warning()
 }
 
