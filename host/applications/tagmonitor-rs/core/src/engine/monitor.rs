@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use tagapp_engine::{EngineState, Prompts, Ready, query_error, set_log_level};
 use tagcore::UsbDev;
 use tagcore::configshape::ConfigShape;
+use tagcore::endurance::TagStorage;
 use tagcore::proto::{Config, TagInfo, TagState, TagType};
 
 use super::download::{self, DEFAULT_DOWNLOAD_NAME, DownloadResult};
@@ -127,6 +128,9 @@ pub(crate) struct Monitor {
     /// The Run Time summary's cell and activity choices, for this session
     /// only.
     pub(super) endurance: Assumptions,
+    /// The attached tag's data log, from its identity record; `None` when
+    /// detached or the tag has no record.
+    pub(super) tag_storage: Option<TagStorage>,
     /// The erase progress is shown (its Close only hides it).
     pub(super) erase_shown: bool,
     /// The download progress: records, record count; `None` when hidden.
@@ -175,6 +179,7 @@ impl Monitor {
             editor: ConfigEditor::new(),
             prompts: Prompts::default(),
             endurance: Assumptions::default(),
+            tag_storage: None,
             recent,
             erase_shown: false,
             download: None,
@@ -300,6 +305,7 @@ impl Monitor {
             &config,
             self.editor.document().tag_type(),
             attached,
+            self.tag_storage,
             &self.endurance,
             now_s(),
         ))
@@ -728,7 +734,7 @@ impl Monitor {
                 1 => self.send(TagCmd::Attach(bases[0].0.clone())),
                 _ => self.ask(PromptKind::ChooseBase(bases)),
             },
-            Report::Attached(info, config) => {
+            Report::Attached(info, config, storage) => {
                 self.attaching = false;
                 if !monitor_version_accepted(VERSION) {
                     self.alert(
@@ -741,6 +747,7 @@ impl Monitor {
                     return self.send(TagCmd::Detach);
                 }
                 self.shown_info = Some((*info).clone());
+                self.tag_storage = storage;
                 self.model.set_attached(*info);
                 self.next_tick = Some(Instant::now() + TICK);
                 match on_attach(self.editor.document().source()) {
@@ -757,6 +764,7 @@ impl Monitor {
             }
             Report::Detached => {
                 self.model.set_detached();
+                self.tag_storage = None;
                 self.editor.detach();
                 self.erase_shown = false;
                 self.download = None;

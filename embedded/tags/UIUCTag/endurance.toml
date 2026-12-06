@@ -55,6 +55,7 @@ interval_s = { fixed = 60 }
 [[storage.limit]]
 name = "external flash"
 records = 524_288                # 4,194,304 B / 8 B, 364.1 days
+records_per_page = 32            # 256-byte blocks
 source = "embedded/tags/UIUCTag/design/overview.md: Capacity"
 
 # Every Config path UIUCTag has, and what it does to run time.

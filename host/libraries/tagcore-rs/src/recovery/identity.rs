@@ -28,6 +28,8 @@ const NUMBERS: u16 = 0x0201;
 const BACKUP_STATE: u16 = 0x0401;
 /// Entry id of the external flash description.
 const EXTERNAL_FLASH: u16 = 0x0402;
+/// Entry id of the data log's geometry.
+const DATA_FORMAT: u16 = 0x0403;
 /// Entry id of the default configuration's location.
 const DEFAULT_CONFIG: u16 = 0x0309;
 /// Entry id of the session facts' location.
@@ -123,6 +125,56 @@ pub struct IdentityExternalFlash {
     pub spare: u32,
 }
 
+/// How internal header i finds its external data
+/// (`TAG_IDENTITY_MAP_*` in `tag_identity.h`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DataMapping {
+    /// No external data: each internal header is a record (BitTag).
+    None,
+    /// Header i owns external page i (PresTag, CompassTag).
+    Stride,
+    /// The header carries its external block index (UIUCTag).
+    BlockField,
+    /// Headers are checkpoints with page cursors (IMUTag).
+    Checkpoint,
+    /// A value this host does not know.
+    Other(u32),
+}
+
+impl From<u32> for DataMapping {
+    fn from(v: u32) -> Self {
+        match v {
+            0 => Self::None,
+            1 => Self::Stride,
+            2 => Self::BlockField,
+            3 => Self::Checkpoint,
+            other => Self::Other(other),
+        }
+    }
+}
+
+/// The data log's geometry (`TagIdentityDataFormat`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IdentityDataFormat {
+    /// `TAG_IDENTITY_DATA_LAYOUT_VERSION`.
+    pub layout_version: u32,
+    /// How headers find their data.
+    pub mapping: DataMapping,
+    /// Bytes per internal header.
+    pub header_size: u32,
+    /// Bytes of external data per header or page; 0 with no external data.
+    pub page_bytes: u32,
+    /// Sample records per page, in the default format; 0 with no external
+    /// data.
+    pub samples_per_page: u32,
+    /// Bytes per sample record.
+    pub sample_bytes: u32,
+    /// Nominal sample period, s; 0 when it comes from the configuration.
+    pub sample_period_s: u32,
+    /// Sub-second tick rate in headers; 0 if none.
+    pub subsecond_hz: u32,
+}
+
 /// The numbers entry: values `tag-info` reports.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct IdentityNumbers {
@@ -158,6 +210,8 @@ pub struct IdentityRecord {
     pub backup_state: Option<IdentityBackupState>,
     /// The numbers entry, when present.
     pub numbers: Option<IdentityNumbers>,
+    /// The data log's geometry, when present.
+    pub data_format: Option<IdentityDataFormat>,
     /// Addresses of the nanopb default `Config` and of its `u32` byte
     /// length, when present.
     pub default_config: Option<(u32, u32)>,
@@ -180,6 +234,42 @@ impl IdentityRecord {
     /// The `TagType` value from the numbers entry, when present.
     pub fn tag_type(&self) -> Option<u32> {
         self.numbers.map(|n| n.tag_type)
+    }
+
+    /// How many pages the data log can fill: the unit a storage capacity is
+    /// counted in, each holding the format's records per page.
+    ///
+    /// - No external data: the internal headers that fit between the data
+    ///   headers' start and the persistent region's end, each one record.
+    /// - A header per page (`Stride`, `BlockField`): the fewer of those
+    ///   headers and the external flash's pages.
+    /// - Checkpoints: the external flash's pages, before bad blocks.
+    ///
+    /// `None` when the record lacks the data format, the data headers or
+    /// persistent region, or a size the mapping needs, or names a mapping
+    /// this host does not know.
+    pub fn storage_pages(&self) -> Option<u64> {
+        let f = self.data_format?;
+        let headers = || -> Option<u64> {
+            let h = self.regions.get("data_headers")?;
+            let end = match h.end {
+                0 => self.regions.get("persistent")?.end,
+                e => e,
+            };
+            let size = u64::from(f.header_size.max(h.record_size));
+            (size > 0 && end > h.start).then(|| u64::from(end - h.start) / size)
+        };
+        let external = || -> Option<u64> {
+            let x = self.external_flash?;
+            (f.page_bytes > 0 && x.flash_size > 0)
+                .then(|| u64::from(x.flash_size) / u64::from(f.page_bytes))
+        };
+        match f.mapping {
+            DataMapping::None => headers(),
+            DataMapping::Stride | DataMapping::BlockField => Some(headers()?.min(external()?)),
+            DataMapping::Checkpoint => external(),
+            DataMapping::Other(_) => None,
+        }
     }
 
     /// First byte of the persistent region (the image's
@@ -280,8 +370,10 @@ pub fn parse_identity_record(flash: &[u8], offset: u32) -> Result<IdentityRecord
         let value = &flash[v..v + len];
         if let Some(name) = string_name(id) {
             let end = value.iter().position(|&b| b == 0).unwrap_or(len);
-            r.strings
-                .insert(name.into(), String::from_utf8_lossy(&value[..end]).into_owned());
+            r.strings.insert(
+                name.into(),
+                String::from_utf8_lossy(&value[..end]).into_owned(),
+            );
         } else if let Some(name) = region_name(id).filter(|_| len >= 20) {
             r.regions.insert(
                 name.into(),
@@ -317,6 +409,17 @@ pub fn parse_identity_record(flash: &[u8], offset: u32) -> Result<IdentityRecord
             r.default_config = Some((u32_at(flash, v), u32_at(flash, v + 4)));
         } else if id == SESSION_FACTS && len >= 12 {
             r.session_facts_offset = Some(u32_at(flash, v));
+        } else if id == DATA_FORMAT && len >= 32 {
+            r.data_format = Some(IdentityDataFormat {
+                layout_version: u32_at(flash, v),
+                mapping: DataMapping::from(u32_at(flash, v + 4)),
+                header_size: u32_at(flash, v + 8),
+                page_bytes: u32_at(flash, v + 12),
+                samples_per_page: u32_at(flash, v + 16),
+                sample_bytes: u32_at(flash, v + 20),
+                sample_period_s: u32_at(flash, v + 24),
+                subsecond_hz: u32_at(flash, v + 28),
+            });
         } else if id == EXTERNAL_FLASH && len >= 20 {
             r.external_flash = Some(IdentityExternalFlash {
                 jedec_id: u32_at(flash, v),
@@ -357,6 +460,68 @@ mod tests {
     /// Words as little-endian bytes.
     fn words(w: &[u32]) -> Vec<u8> {
         w.iter().flat_map(|v| v.to_le_bytes()).collect()
+    }
+
+    /// The storage page counts of the four qualified targets, from the
+    /// identity records of their 2026-12 builds
+    /// (`decode_tag_identity.py`), agree with their endurance files.
+    #[test]
+    fn storage_pages_follow_the_mapping() {
+        // (mapping, header size, page bytes, samples, headers start,
+        //  persistent end, external flash size, expected pages)
+        let cases = [
+            ("BitTag", 0, 16, 0, 0, 0x0800_8A78, 0x0804_0000, 0, 14_168),
+            (
+                "PresTag",
+                1,
+                8,
+                240,
+                60,
+                0x0800_9A70,
+                0x0804_0000,
+                4 << 20,
+                17_476,
+            ),
+            (
+                "UIUCTag",
+                2,
+                8,
+                256,
+                32,
+                0x0800_B270,
+                0x0804_0000,
+                4 << 20,
+                16_384,
+            ),
+            (
+                "IMUTag",
+                3,
+                16,
+                2048,
+                150,
+                0x0802_1280,
+                0x080F_E000,
+                256 << 20,
+                131_072,
+            ),
+        ];
+        for (name, mapping, header, page, samples, start, end, ext, pages) in cases {
+            let img = image(&[
+                (0x0302, words(&[0x0800_8000, end, 0, 0, 0])),
+                (0x0305, words(&[start, 0, header, 0, 1])),
+                (0x0402, words(&[1, ext, 256, 4096, 0])),
+                (
+                    DATA_FORMAT,
+                    words(&[1, mapping, header, page, samples, 4, 0, 0]),
+                ),
+            ]);
+            let r = parse_identity_record(&img, 0x10).unwrap();
+            assert_eq!(r.data_format.unwrap().mapping, DataMapping::from(mapping));
+            assert_eq!(r.storage_pages(), Some(pages), "{name}");
+        }
+        // No data format: no page count.
+        let r = parse_identity_record(&image(&[]), 0x10).unwrap();
+        assert_eq!(r.storage_pages(), None);
     }
 
     /// Strings, an external part and a region come back as stored.

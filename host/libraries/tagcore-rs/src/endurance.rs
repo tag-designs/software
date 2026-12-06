@@ -279,8 +279,14 @@ struct SegmentFile {
 pub struct Limit {
     /// What fills, as shown to a user, such as `"external flash"`.
     pub name: String,
-    /// Records it holds.
+    /// Records it holds, on the board the figures describe.
     pub records: u64,
+    /// Records in each page of the tag's data log, in the format this limit
+    /// applies to. With a tag attached, the limit is the tag's own page count
+    /// ([`TagStorage::pages`]) times this; without one, or without this,
+    /// `records` is used. `records` must be a whole number of pages.
+    #[serde(default)]
+    pub records_per_page: Option<u64>,
     /// A boolean Config path: the limit applies only when it is set.
     #[serde(default)]
     pub when: Option<String>,
@@ -927,6 +933,24 @@ fn load_model(f: TargetFile, tag_type: TagType, cells: &[Cell]) -> Result<Model,
             ));
         }
     }
+    // Every limit that counts pages must count the same pages.
+    let mut pages = BTreeSet::new();
+    for limit in &storage.limit {
+        if let Some(per) = limit.records_per_page {
+            if per == 0 || limit.records % per != 0 {
+                return Err(format!(
+                    "storage limit {:?}: records is not a whole number of {per}-record pages",
+                    limit.name
+                ));
+            }
+            pages.insert(limit.records / per);
+        }
+    }
+    if pages.len() > 1 {
+        return Err(format!(
+            "the storage limits count different numbers of pages: {pages:?}"
+        ));
+    }
 
     let has_activity = f
         .energy
@@ -1149,9 +1173,32 @@ pub struct Inputs<'a> {
     pub activity: ActivityLevel,
     /// The time the estimate is made, seconds since the epoch.
     pub now_epoch_s: i64,
-    /// The data layout version the attached tag reports; `None` when no tag
-    /// is attached, when the file's version is assumed.
-    pub tag_layout_version: Option<u32>,
+    /// What the attached tag's identity record says about its data log;
+    /// `None` when no tag is attached or it has no record, when the file's
+    /// figures are assumed.
+    pub tag_storage: Option<TagStorage>,
+}
+
+/// The attached tag's data log, from its firmware identity record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TagStorage {
+    /// `TAG_IDENTITY_DATA_LAYOUT_VERSION`: storage is estimated only when it
+    /// is the file's `data_layout_version`.
+    pub layout_version: u32,
+    /// Pages the data log can fill
+    /// ([`IdentityRecord::storage_pages`](crate::recovery::IdentityRecord::storage_pages)),
+    /// when the record says.
+    pub pages: Option<u64>,
+}
+
+impl TagStorage {
+    /// The storage facts in `record`; `None` when it has no data format.
+    pub fn from_identity(record: &crate::recovery::IdentityRecord) -> Option<Self> {
+        Some(Self {
+            layout_version: record.data_format?.layout_version,
+            pages: record.storage_pages(),
+        })
+    }
 }
 
 /// A figure as a range: `low` from the worst parameters on record, `high`
@@ -1623,7 +1670,7 @@ impl Target {
 
         let mut storage_limit = None;
         let storage_days = (|| {
-            if let Some(v) = inputs.tag_layout_version
+            if let Some(v) = inputs.tag_storage.map(|t| t.layout_version)
                 && v != model.data_layout_version
             {
                 return Err(withheld(format!(
@@ -1646,16 +1693,29 @@ impl Target {
             if per_s <= 0.0 {
                 return Err(withheld("the record rate is not set"));
             }
+            // The tag's own page count, where both it and the limit say.
+            let tag_pages = inputs.tag_storage.and_then(|t| t.pages);
+            let records = |l: &Limit| match (tag_pages, l.records_per_page) {
+                (Some(p), Some(per)) => p * per,
+                _ => l.records,
+            };
             let limit = storage
                 .limit
                 .iter()
                 .filter(|l| l.when.as_deref().is_none_or(|w| flag(&dynamic, w)))
                 .filter(|l| l.unless.as_deref().is_none_or(|u| !flag(&dynamic, u)))
-                .min_by_key(|l| l.records)
+                .min_by_key(|l| records(l))
                 .ok_or_else(|| withheld("no storage limit applies"))?;
             storage_limit = Some(limit.name.clone());
-            let days =
-                seconds_until_spent(limit.records as f64, 0.0, per_s, 0.0, start, windows) / DAY_S;
+            let held = records(limit);
+            if held != limit.records {
+                notes.push(format!(
+                    "This tag's {} holds {held} records, against the {} the figures assume; \
+                     the tag's are used.",
+                    limit.name, limit.records
+                ));
+            }
+            let days = seconds_until_spent(held as f64, 0.0, per_s, 0.0, start, windows) / DAY_S;
             Ok(Spread::exact(days))
         })();
 
@@ -1734,7 +1794,7 @@ impl Target {
                             cell: Some(c),
                             activity: row.activity,
                             now_epoch_s: 0,
-                            tag_layout_version: None,
+                            tag_storage: None,
                         };
                         self.estimate(&row.config, &inputs)
                             .expect("a model estimates for its own cells")
@@ -2408,12 +2468,73 @@ mod tests {
     #[test]
     fn layout_mismatch_withholds_storage() {
         let i = Inputs {
-            tag_layout_version: Some(1),
+            tag_storage: Some(TagStorage {
+                layout_version: 1,
+                pages: Some(16_384),
+            }),
             ..inputs()
         };
         let e = estimate("UIUCTag", &defaults(TagType::Uiuctag), &i);
         assert!(e.storage_days.is_err());
         assert!(e.energy_days.is_ok());
+    }
+
+    /// The attached tag's own page count sets the storage limit, in every
+    /// format: a BitTag whose image grew holds fewer records, and a PresTag
+    /// with a smaller part holds fewer in both of its formats. A page count
+    /// equal to the file's adds no note.
+    #[test]
+    fn the_tags_own_storage_is_used() {
+        let with = |layout, pages| Inputs {
+            tag_storage: Some(TagStorage {
+                layout_version: layout,
+                pages,
+            }),
+            ..inputs()
+        };
+        let c = defaults(TagType::BittagLe);
+        let file = estimate("BitTag", &c, &inputs())
+            .storage_days
+            .unwrap()
+            .value;
+        let same = estimate("BitTag", &c, &with(1, Some(14_168)));
+        assert!(near(same.storage_days.unwrap().value, file, 1e-9));
+        assert!(same.notes.is_empty(), "{:?}", same.notes);
+        let grown = estimate("BitTag", &c, &with(1, Some(14_000)));
+        assert!(near(
+            grown.storage_days.unwrap().value,
+            file * 14_000.0 / 14_168.0,
+            1e-9
+        ));
+        assert!(
+            grown.notes[0].contains("holds 14000 records"),
+            "{:?}",
+            grown.notes
+        );
+        // No page count: the file's figure.
+        let e = estimate("BitTag", &c, &with(1, None));
+        assert!(near(e.storage_days.unwrap().value, file, 1e-9));
+
+        let mut c = defaults(TagType::Prestag);
+        c.lps27.get_or_insert_default().high_resolution = true;
+        let half = estimate("PresTag", &c, &with(1, Some(17_476 / 2)));
+        assert!(half.notes[0].contains(&format!("holds {} records", 17_476 / 2 * 48)));
+    }
+
+    /// Limits that disagree about the page count are refused.
+    #[test]
+    fn limits_must_count_the_same_pages() {
+        let base = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../embedded/tags/PresTag/endurance.toml"
+        ));
+        let bad = base.replace("records = 838_848", "records = 838_800");
+        assert_ne!(bad, base);
+        let e = load_target("PresTag", &bad, cells()).unwrap_err();
+        assert!(
+            e.contains("whole number") || e.contains("different numbers"),
+            "{e}"
+        );
     }
 
     /// A cell the board does not take is refused.

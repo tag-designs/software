@@ -493,7 +493,9 @@ impl Tag {
     /// Reads an old BitTag's records straight from flash as a data-log Ack;
     /// see [`TagMonitor::read_bittag_log_from_flash`].
     pub fn bittag_log_from_flash(&self, layout: BitTagFlashLog, index: i32) -> Option<Ack> {
-        self.lock().monitor.read_bittag_log_from_flash(layout, index)
+        self.lock()
+            .monitor
+            .read_bittag_log_from_flash(layout, index)
     }
 
     // ---- Live memory access ----
@@ -502,6 +504,34 @@ impl Tag {
     /// [`TagMonitor::read_mem`].
     pub fn read_memory(&self, addr: u32, buf: &mut [u8]) -> MemAccess {
         self.lock().monitor.read_mem(addr, buf)
+    }
+
+    /// Reads the firmware's identity record from internal flash between
+    /// RPCs, trying each supported MCU's offset after the vectors.
+    ///
+    /// The read does not halt the core, so the tag keeps running. `None`
+    /// when no session is attached, a read fails, or no offset holds a
+    /// well-formed record: an image built before identity records, for
+    /// example.
+    pub fn read_identity_record(&self) -> Option<crate::recovery::IdentityRecord> {
+        use crate::recovery::{mcu::ALL_MCUS, parse_identity_record};
+        for mcu in ALL_MCUS {
+            let at = mcu.flash_base + mcu.identity_offset;
+            let mut head = [0u8; 8];
+            if self.read_memory(at, &mut head) != MemAccess::Ok {
+                return None;
+            }
+            if &head[..4] != b"TGID" {
+                continue;
+            }
+            let size = usize::from(u16::from_le_bytes([head[6], head[7]]));
+            let mut record = vec![0u8; size.max(8).next_multiple_of(4)];
+            if self.read_memory(at, &mut record) != MemAccess::Ok {
+                return None;
+            }
+            return parse_identity_record(&record, 0).ok();
+        }
+        None
     }
 
     /// Writes live tag memory or peripheral space between RPCs; see
@@ -579,8 +609,7 @@ impl Tag {
     ///
     /// The transport failure or the firmware's refusal; see [`Tag::last_error`].
     pub fn erase(&self) -> Result<Option<Status>, TagError> {
-        self.lock()
-            .command(&request(req::Payload::Erase(Empty {})))
+        self.lock().command(&request(req::Payload::Erase(Empty {})))
     }
 
     /// Configures the tag with `config` and starts it.
@@ -610,8 +639,7 @@ impl Tag {
     ///
     /// The transport failure or the firmware's refusal; see [`Tag::last_error`].
     pub fn stop(&self) -> Result<Option<Status>, TagError> {
-        self.lock()
-            .command(&request(req::Payload::Stop(Empty {})))
+        self.lock().command(&request(req::Payload::Stop(Empty {})))
     }
 
     /// Stops an acquiring tag and waits until it reports FINISHED or ABORTED.

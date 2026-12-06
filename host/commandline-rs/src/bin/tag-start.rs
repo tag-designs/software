@@ -58,7 +58,7 @@ use tag_tools::{
 };
 use tagcore::Tag;
 use tagcore::configshape::ConfigShape;
-use tagcore::endurance::{self, ActivityLevel, Inputs};
+use tagcore::endurance::{self, ActivityLevel, Inputs, TagStorage};
 use tagcore::proto::{self, Config, Status, TagInfo, TagState, TagType};
 
 /// start a configured tag and print the resulting status
@@ -159,10 +159,16 @@ fn settle(tag: &Tag, timeout_s: u64) -> Result<Status, String> {
 /// run ends before the schedule does.
 ///
 /// The target is the one `info.source_path` names, else the default target
-/// of `cfg`'s tag type. No data, an unknown cell, or no target at all is
+/// of `cfg`'s tag type. `storage` is what the tag's identity record says of
+/// its data log, which the storage estimate uses over the file's figures. No data, an unknown cell, or no target at all is
 /// printed and gives no warning: the estimate informs, and only
 /// `--require-endurance` makes its warning binding.
-fn endurance_report(cli: &Cli, info: Option<&TagInfo>, cfg: &Config) -> Option<String> {
+fn endurance_report(
+    cli: &Cli,
+    info: Option<&TagInfo>,
+    storage: Option<TagStorage>,
+    cfg: &Config,
+) -> Option<String> {
     let tag_type = TagType::try_from(cfg.tag_type).unwrap_or(TagType::TagUnspecified);
     let target = info
         .and_then(|i| endurance::for_source_path(&i.source_path))
@@ -183,7 +189,7 @@ fn endurance_report(cli: &Cli, info: Option<&TagInfo>, cfg: &Config) -> Option<S
         cell: cli.cell.as_deref(),
         activity,
         now_epoch_s: now,
-        tag_layout_version: None,
+        tag_storage: storage,
     };
     let e = match target.estimate(cfg, &inputs) {
         Ok(e) => e,
@@ -265,7 +271,10 @@ fn main() -> ExitCode {
             proto::debug_string(&cfg)
         );
         let info = tag.tag_info().ok();
-        if let Some(warning) = endurance_report(&cli, info.as_ref(), &cfg) {
+        let storage = tag
+            .read_identity_record()
+            .and_then(|r| TagStorage::from_identity(&r));
+        if let Some(warning) = endurance_report(&cli, info.as_ref(), storage, &cfg) {
             if cli.require_endurance {
                 return fail(format!("Start refused (--require-endurance): {warning}"));
             }

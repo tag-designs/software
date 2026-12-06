@@ -387,7 +387,8 @@ figure came from, so the age of each figure stays visible.
    **Built 2026-12-06**; see below.
 4. Generated manual tables. Files for the remaining targets as they are
    qualified. **Tables built 2026-12-06**; see below.
-5. Optionally, tag-reported storage geometry.
+5. Optionally, tag-reported storage geometry. **Built 2026-12-06**, with no
+   firmware change; see below.
 
 When built, this becomes a design document beside the configuration model and
 a decision record.
@@ -439,10 +440,8 @@ The sentences live in `tagcore::endurance` (`Estimate::verdict_text`,
 the plan above in four ways:
 
 - **The data layout version is not checked yet.** `TagInfo` does not carry
-  `TAG_IDENTITY_DATA_LAYOUT_VERSION`; only the identity block read over SWD
-  does. Until a firmware release adds it to `TagInfo`, storage is estimated
-  from the file's version. Adding it is a protocol and firmware change, so it
-  waits for the batched firmware release.
+  `TAG_IDENTITY_DATA_LAYOUT_VERSION`. (Phase 5 checks it from the identity
+  record instead, with no protocol change.)
 - **No "measured on older firmware" comparison.** Firmware strings are not
   ordered reliably, so the footnote always names the firmware the figures
   were measured on, and the reader compares.
@@ -515,3 +514,42 @@ markers. It differs from the plan in two ways:
 
 Files for the remaining targets wait for their qualification; until then
 they keep their `no_data` reasons.
+
+### Built in phase 5
+
+The tag already reports its storage geometry. Every firmware built since
+identity records were introduced carries a `TagIdentityDataFormat` entry in
+its identity record (`embedded/tags/common/core/inc/tag_identity.h`). The
+entry gives the data layout version, the mapping from headers to data, and
+the bytes and samples per page. The record also holds the data headers'
+region and the external flash size. The host reads the record from internal
+flash when it attaches. The read goes over the debug link between RPCs
+(`Tag::read_identity_record`), without halting the core, so it needs no
+proto or firmware change and no new firmware release.
+
+`IdentityRecord::storage_pages` turns the record into the number of pages
+the data log can fill:
+
+- with no external data (BitTag), the headers that fit before the
+  persistent region's end, each one record;
+- with a header per page (PresTag, UIUCTag), the fewer of those headers and
+  the external flash's pages;
+- with checkpoints (IMUTag), the external flash's pages.
+
+On the four qualified targets' 2026-12 builds this gives 14,168, 17,476,
+16,384 and 131,072 pages, which matches every endurance file. Each
+`[[storage.limit]]` now states its `records_per_page`. With a tag attached,
+a limit holds the tag's pages times that figure, and the estimate notes any
+difference from the file. The loader refuses limits that count different
+numbers of pages. `TagStorage` replaces phase 2's unused
+`tag_layout_version`. Tag Monitor and `tag-start` fill it from the attached
+tag, so **the data layout version is now checked**, and storage is withheld
+when it differs. Tag Monitor applies it only when the attached tag's own
+target speaks for the document.
+
+The main gain is BitTag's capacity, which moves with the image size: its
+data headers run from the end of the stored configuration, which follows
+the image, to the end of flash. That is the case a per-target constant could
+not follow. A tag built before identity records, or one whose record has no
+data format, falls back to the file's figures, as before. The live read was
+checked on hardware in Tag Monitor on 2026-12-06.

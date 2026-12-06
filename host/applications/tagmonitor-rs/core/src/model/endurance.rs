@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use tagcore::endurance::{
-    self, ActivityLevel, Budget, Data, Estimate, HOURS_BELOW_DAYS, Inputs, Spread, Target,
-    Withheld, duration_in, range_text,
+    self, ActivityLevel, Budget, Data, Estimate, HOURS_BELOW_DAYS, Inputs, Spread, TagStorage,
+    Target, Withheld, duration_in, range_text,
 };
 use tagcore::proto::{Config, TagInfo, TagType};
 
@@ -102,10 +102,13 @@ pub fn choose_target(
 
 /// The estimate for `config`, a document of `document_type`, at `now`
 /// (seconds since the epoch), with the session's `assumptions`.
+/// `tag_storage` is the attached tag's data log, from its identity record;
+/// it is used only when that tag's own target speaks for the document.
 pub fn summarize(
     config: &Config,
     document_type: TagType,
     attached: Option<&TagInfo>,
+    tag_storage: Option<TagStorage>,
     assumptions: &Assumptions,
     now: i64,
 ) -> Summary {
@@ -123,9 +126,8 @@ pub fn summarize(
                 cell,
                 activity: assumptions.activity,
                 now_epoch_s: now,
-                // TagInfo does not report the data layout version, so the
-                // file's is assumed.
-                tag_layout_version: None,
+                // Another tag's storage says nothing of a typical one.
+                tag_storage: tag_storage.filter(|_| basis == Basis::Attached),
             };
             t.estimate(config, &inputs)
         }
@@ -293,7 +295,7 @@ mod tests {
     fn default_summaries() {
         let a = Assumptions::default();
         let c = ConfigShape::default_config(TagType::Prestag).unwrap();
-        let s = summarize(&c, TagType::Prestag, None, &a, NOW);
+        let s = summarize(&c, TagType::Prestag, None, None, &a, NOW);
         let v = s.view();
         assert_eq!(v["available"], true);
         assert_eq!(v["lines"][1]["text"], "560\u{2013}630 days, an upper bound");
@@ -304,7 +306,7 @@ mod tests {
         assert_eq!(s.start_check(), None);
 
         let c = ConfigShape::default_config(TagType::Bittagng).unwrap();
-        let v = summarize(&c, TagType::Bittagng, None, &a, NOW).view();
+        let v = summarize(&c, TagType::Bittagng, None, None, &a, NOW).view();
         assert_eq!(v["available"], false);
         assert!(
             v["message"]
@@ -324,7 +326,7 @@ mod tests {
             start_epoch: NOW as i32,
             end_epoch: NOW as i32 + 600 * 86_400,
         });
-        let s = summarize(&c, TagType::Prestag, None, &a, NOW);
+        let s = summarize(&c, TagType::Prestag, None, None, &a, NOW);
         assert_eq!(
             s.start_check().as_deref(),
             Some("The battery may be empty after about 560 days; the schedule runs 600 days.")
@@ -334,13 +336,13 @@ mod tests {
         let prestag = endurance::target("PresTag").unwrap();
         assert!(!a.set_cell(prestag, "LiPo12"));
         assert!(a.set_cell(prestag, "MS920SE"));
-        let s = summarize(&c, TagType::Prestag, None, &a, NOW);
+        let s = summarize(&c, TagType::Prestag, None, None, &a, NOW);
         assert_eq!(s.start_check(), None, "{:?}", s.view());
 
         let c = ConfigShape::default_config(TagType::BittagLe).unwrap();
-        let busy = summarize(&c, TagType::BittagLe, None, &a, NOW).view();
+        let busy = summarize(&c, TagType::BittagLe, None, None, &a, NOW).view();
         a.activity = activity_from_percent(10).unwrap();
-        let quiet = summarize(&c, TagType::BittagLe, None, &a, NOW).view();
+        let quiet = summarize(&c, TagType::BittagLe, None, None, &a, NOW).view();
         assert_eq!(busy["activity"]["value"], 20);
         assert_eq!(quiet["activity"]["value"], 10);
         assert_ne!(busy["lines"][0]["text"], quiet["lines"][0]["text"]);
