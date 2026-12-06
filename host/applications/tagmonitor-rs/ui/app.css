@@ -40,12 +40,15 @@
 .strip .value { margin-right: 6px; }
 .strip .value.warn { color: var(--fail); font-weight: 600; }
 /* Each value reserves the width of its longest text, but gives some up
-   before the strip would overflow a narrow window. */
+   before the strip would overflow a narrow window. The tag type and the
+   voltage are short and fixed, and never give any up: a type such as
+   COMPASSTAG or BITPRESTAG and a voltage are always shown whole, down to
+   the window's minimum width; the state, clock and self-test shrink. */
 .strip .value { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.strip .w-type { flex-basis: 86px; }
+.strip .w-type { flex: 0 0 104px; }
 .strip .w-state { flex-basis: 92px; }
 .strip .w-clock { flex-basis: 74px; }
-.strip .w-voltage { flex-basis: 44px; }
+.strip .w-voltage { flex: 0 0 48px; }
 .strip .w-test { flex-basis: 116px; }
 .strip .caption, .strip .link, .strip .approved, .strip .kit-button { flex: none; }
 .strip .kit-spacer { flex: 1; min-width: 0; }
@@ -102,6 +105,8 @@
 .config-panels .kit-form { grid-template-columns: max-content max-content; margin-top: 4px; }
 .config-panels .kit-field.number { width: 80px; text-align: right; }
 .config-panels .kit-field.datetime { width: 170px; }
+.config-panels .panel-note { max-width: 34em; margin-top: 6px; color: var(--text-secondary); white-space: normal; }
+.config-panels .panel-note p { margin: 0 0 6px; }
 .config-panels .unit { margin-left: 4px; color: var(--text-secondary); }
 .config-panels .disabled { opacity: 0.5; }
 

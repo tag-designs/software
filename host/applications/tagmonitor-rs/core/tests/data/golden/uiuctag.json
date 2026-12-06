@@ -1569,9 +1569,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "",
-      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1598,9 +1598,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "",
-      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1685,9 +1685,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610d0eda8d6061a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610d0eda8d6061a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1714,9 +1714,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610d0a79ed6061a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610d0a79ed6061a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1743,9 +1743,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120c08d0eda8d60610ffffffff071a001a00320a250000003f3500002041",
+      "sent_hex": "080b120c08d0eda8d60610ffffffff071a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1772,9 +1772,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1801,9 +1801,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610ffffffff071a001a00320a253333333f3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a253333333f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.7 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -1830,9 +1830,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610ffffffff071a001a00320a25cdcc4c3e3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a25cdcc4c3e3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.2 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
@@ -2144,9 +2144,9 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500002041",
+      "sent_hex": "080b120610ffffffff071a001a00320a250000003f3500000041",
       "ui": [
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=10 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=3 max=12 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below the inactivity threshold before the accelerometer declares inactivity. Counted at its wake-up rate of about 6 Hz, so one sample is about 160 ms (e.g. 3 samples ≈ 0.5 s, 12 samples ≈ 2 s) -- not seconds directly.\"",
         "Activity Wakeup > Activity Detection | double label=\"Wakeup Threshold\" value=0.5 min=0.2 max=0.7 step=0.05 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"Wake-up threshold in g: the change from the reference acceleration that counts as activity\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",

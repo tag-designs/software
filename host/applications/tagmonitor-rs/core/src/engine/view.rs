@@ -20,7 +20,9 @@ use crate::model::menus::{
     EntryText, MenuEntry, MenuItem, Shortcut, command_text, item_text, menu_bar,
 };
 use crate::model::startchecks::CLOCK_TOLERANCE_S;
-use crate::model::tagrules::{describe_base_with_identity, is_downloadable_state};
+use crate::model::tagrules::{
+    describe_base_with_identity, is_downloadable_state, offered_for_new_configuration,
+};
 
 /// The clock offset as the status strip prints it: `%+.2f s` under 1000 s,
 /// else `%+.3g s` (an unset clock is about `-1.45e+09 s`).
@@ -102,6 +104,7 @@ pub(super) fn menus_json() -> Value {
         .collect();
     let tag_types: Vec<&str> = ConfigShape::tag_types()
         .iter()
+        .filter(|t| offered_for_new_configuration(**t))
         .map(|t| t.as_str_name())
         .collect();
     json!({ "menus": menus, "newConfigurationTypes": tag_types })

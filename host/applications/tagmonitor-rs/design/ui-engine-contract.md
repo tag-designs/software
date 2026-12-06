@@ -159,7 +159,7 @@ one tag type's panels.
 
 | `name` | Returns |
 | --- | --- |
-| `menus` | `{menus: [{title, entries: [{kind: "command"\|"item"\|"separator", id, label, tooltip, shortcut}]}], newConfigurationTypes: [...]}`, from the core's menu table |
+| `menus` | `{menus: [{title, entries: [{kind: "command"\|"item"\|"separator", id, label, tooltip, shortcut}]}], newConfigurationTypes: [...]}`, from the core's menu table; the types are every tag type with a default configuration except the classic `BITTAG` (`offered_for_new_configuration` in `core/src/model/tagrules.rs`) |
 | `about` | `{title, text}` |
 | `user_guide_url` | URL |
 | `default_download_name` | the path Download suggests |

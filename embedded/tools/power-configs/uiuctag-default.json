@@ -11,7 +11,7 @@
     "adxl362": {
         "act_thresh_g": 0.5,
         "inact_thresh_g": 1.1,
-        "inactive_sec": 10,
+        "inactive_sec": 8,
         "accel_type": "AdxlType_367"
     }
 }

@@ -2514,11 +2514,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2549,11 +2549,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2654,11 +2654,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610d0eda8d6061a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610d0eda8d6061a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2689,11 +2689,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610d0a79ed6061a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610d0a79ed6061a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2724,11 +2724,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120c08d0eda8d60610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120c08d0eda8d60610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2759,11 +2759,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2794,11 +2794,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000403f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000403f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.75 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2829,11 +2829,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f258fc2f53c2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f258fc2f53c2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.03 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2864,11 +2864,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d0000403f3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d0000403f3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.75 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -2899,11 +2899,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d8fc2f53c3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d8fc2f53c3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.03 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -3004,11 +3004,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",
@@ -3038,11 +3038,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a00320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a00320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | check text=\"In use\" checked=0 enabled=1 tooltip=\"Hibernate between the start and end below. Unchecked, the row is not used.\"",
         "Logging Schedule > Hibernation | datetime label=\"End\" value=0 min=-6857222400 max=253402300799 format=\"M/d/yy h:00 AP\" enabled=0 tooltip=\"Stop hibernating at this date/time (UTC, whole hours). The tag checks once an hour, on the hour, whether to stop hibernating.\"",
@@ -3290,11 +3290,11 @@
         "configtab visible=1 enabled=1"
       ],
       "open": "Opened",
-      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500004040",
+      "sent_hex": "0802120610ffffffff071a001a002004320f250000003f2d3333b33e3500000041",
       "ui": [
         "Activity Wakeup > Activity Detection | double label=\"Active Threshold\" value=0.5 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up active threshold in g\"",
         "Activity Wakeup > Activity Detection | double label=\"Inactive Threshold\" value=0.35 min=0.03 max=2 step=0.03125 decimals=2 prefix=\"\" suffix=\" g\" enabled=1 tooltip=\"ADXL362 wake-up inactive threshold in g\"",
-        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=3 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
+        "Activity Wakeup > Activity Detection | double label=\"Inactivity Samples\" value=8 min=1 max=255 step=1 decimals=0 prefix=\"\" suffix=\" samples\" enabled=1 tooltip=\"Samples below inactive threshold at 6 Hz\"",
         "BitTag Internal Log | radio text=\"Activity Bit Per Second\" checked=0 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Five Minutes\" checked=1 enabled=1",
         "BitTag Internal Log | radio text=\"Activity Count Per Four Minutes\" checked=0 enabled=1",

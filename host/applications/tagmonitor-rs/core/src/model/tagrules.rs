@@ -21,6 +21,19 @@ pub const IMU_DATA_LOG_PAGE_BYTES: i64 = 2048;
 /// sets it yet, so this fixed floor stands in for it.
 pub const REQUIRED_MONITOR_VERSION: f32 = 2.0;
 
+/// Whether New Configuration offers `tag_type`: every type with a default
+/// configuration except the classic BitTag (`BITTAG`).
+///
+/// BitTag LE (`BITTAG_LE`) is the BitTag that is built and released; the
+/// classic firmware (`embedded/tags/BitTag-legacy`) is not, and listing both
+/// invites starting a BitTag from the wrong defaults. Classic BitTags still
+/// work in every other way: a file or tag of that type opens, attaches,
+/// starts and downloads as before, and a file that names no tag type can
+/// still be opened as one.
+pub fn offered_for_new_configuration(tag_type: TagType) -> bool {
+    tag_type != TagType::Bittag
+}
+
 /// Whether a tag in `state` can be downloaded: FINISHED, ABORTED and
 /// EXCEPTION. EXCEPTION is included because the tag is no longer collecting,
 /// and downloading avoids a reset that could erase the evidence.
@@ -127,6 +140,21 @@ pub fn describe_base_with_identity(base: &UsbDev, identity: Option<&str>) -> Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// New Configuration offers BitTag LE and not the classic BitTag, and
+    /// every other type with a default configuration.
+    #[test]
+    fn new_configuration_offers_every_type_but_the_classic_bittag() {
+        use tagcore::configshape::ConfigShape;
+        let offered: Vec<TagType> = ConfigShape::tag_types()
+            .into_iter()
+            .filter(|t| offered_for_new_configuration(*t))
+            .collect();
+        assert!(ConfigShape::tag_types().contains(&TagType::Bittag));
+        assert!(!offered.contains(&TagType::Bittag));
+        assert!(offered.contains(&TagType::BittagLe));
+        assert_eq!(offered.len() + 1, ConfigShape::tag_types().len());
+    }
 
     /// A base that identifies itself, one built from a dirty tree, and one
     /// that predates the identify command.

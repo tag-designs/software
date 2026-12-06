@@ -11,6 +11,6 @@
         "filter": "AAquarter",
         "act_thresh_g": 0.35,
         "inact_thresh_g": 0.35,
-        "inactive_sec": 0.24
+        "inactive_sec": 8
     }
 }

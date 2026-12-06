@@ -11,6 +11,16 @@ which cases changed, how, and why. A difference that `config_probe.rs` reports
 without an entry here is a defect. See [README.md](README.md). Entries before
 2026-12-06 describe qtmonitor's goldens, from which these descend.
 
+## 2026-12-06: BitTag LE and UIUCTag default to 8 inactivity samples
+
+Change: `inactive_sec`, a sample count at about 6 Hz on both tags, defaults
+to 8 (about 1.3 s) in their `default-config.json`, from 3 on BitTag LE and 10
+on UIUCTag. 8 samples is the setting the activity test stand measured at
+about 1.3 uC per bout, against 3.2 uC at 1 sample. 22 cases change, the 13
+`bittag_le.json` and 9 `uiuctag.json` cases that start from the defaults
+(New, and files opened onto them): the Inactivity Samples control's value and
+the bytes Start sends. Nothing else moves.
+
 ## 2026-12-06: the goldens are Tag Monitor's own, written by the Rust build
 
 Change: qtmonitor is retired. The cases, goldens and tables moved from

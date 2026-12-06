@@ -166,50 +166,92 @@ and ends an hour later. Set its start and end inside the logging interval.
 ### Settings by tag type
 
 The Configuration tab is intentionally tag-specific: each tag type shows the
-panels for the settings its firmware accepts, and nothing else.
+panels for the settings its firmware accepts, and nothing else. Every type
+has the **Logging Schedule** panel described above (IMUTag's is a start
+delay instead). The pictures show each type's default configuration, which
+is what **File ▸ New Configuration ▸** gives. Hover over any field for a
+short description.
 
-- **BitTag** exposes the full ADXL362 accelerometer configuration. The
-    schedule defines the active logging interval and optional hibernation
-    periods. The **BitTag Internal Log** panel controls how activity is
-    binned in memory: shorter bins give finer time resolution and use storage
-    faster. The **Accelerometer** panel sets the ADXL362 range, sample rate,
-    filter, and activity detection thresholds. Most experiments tune only the
-    active and inactive thresholds and the inactivity duration; range, rate
-    and filter are usually changed only for specialized deployments.
-- **BitTag LE** uses the same schedule and internal log format as BitTag. Its
-    low-energy firmware fixes the accelerometer's range, rate and filter, so
-    the **Activity Wakeup** panel shows only the fields users are expected to
-    tune: the wake and activity thresholds and the inactivity sample count.
-    Here inactivity is a count at the wake-mode sample rate rather than a
-    duration in seconds.
-- **BitPresTag** combines BitTag-style activity logging with pressure-tag
-    behaviour. Use the schedule for the deployment interval and hibernation
-    windows. Its **Activity Wakeup** panel shows the wake and activity fields
-    that apply to its firmware; as with BitTag LE, the firmware fixes the
-    other accelerometer parameters.
-- **BitTag NG** carries the ADXL367 accelerometer, and **UIUCTag** the
-    ADXL362 (firmware 3.1.0 and later; a UIUCTag built for the ADXL367 shows
-    the same panel). Both use the schedule for the deployment interval and
-    hibernation windows, and their **Activity Wakeup** panel sets two fields:
-    the **Wakeup Threshold**, 0.20 to 0.70 g in steps of 0.05 g, measured as
-    a change from the accelerometer's reference reading, and the **Inactivity
-    Samples**, 3 to 12. Inactivity is counted at the accelerometer's wake rate
-    of about 6 Hz, so one sample is about 160 ms and 12 samples about 2 s. The
-    firmware fixes the range, rate and filter.
-- **PresTag** shows the schedule with one more setting, the sampling
-    **Period** in seconds. PresTag firmware newer than fw-v0.8 adds a
-    **Pressure Sensor** panel; see
-    [PresTag pressure sensor options](#prestag-pressure-sensor-options).
-- **IMUTag**'s schedule is a **Start Delay** in minutes: logging begins that
-    long after Start, and runs until the tag is stopped. The **IMU** panel
-    sets the sample rate and the accelerometer and gyro ranges.
-- **CompassTag** uses the schedule for deployment timing and hibernation
-    windows. It has no separate sensor controls.
+| Tag type | Panels after the schedule |
+| --- | --- |
+| BitTag (`BITTAG_LE`) | BitTag Internal Log, Activity Wakeup |
+| BitPresTag | Activity Wakeup |
+| UIUCTag, BitTag NG | Activity Wakeup (two fields) |
+| PresTag | Period (in the schedule), Pressure Sensor |
+| IMUTag | Start Delay (as the schedule), IMU |
+| CompassTag | none |
+| Classic BitTag (`BITTAG`) | BitTag Internal Log, Accelerometer; see [below](#classic-bittag) |
 
-### PresTag pressure sensor options
+#### BitTag
 
-PresTag firmware newer than fw-v0.8 shows a **Pressure Sensor** panel with two
-checkboxes. Older PresTag firmware does not show it and logs as before.
+The picture at the top of this page shows a BitTag's configuration. The BitTag firmware that is released is the low-energy BitTag, which reports
+its type as `BITTAG_LE`; choose **File ▸ New Configuration ▸ BITTAG_LE** for
+a BitTag. An older, classic BitTag firmware reports `BITTAG`; it is described
+[at the end of this section](#classic-bittag).
+
+**BitTag Internal Log** sets how activity is recorded in the tag's memory:
+
+| Choice | What each record holds |
+| --- | --- |
+| Activity Bit Per Second | One bit a second: whether the tag was active in that second. |
+| Activity Count Per Minute | The number of active seconds in each minute, 0 to 60. |
+| Activity Count Per Four Minutes | The number of active seconds in each four minutes, 0 to 240. |
+| Activity Count Per Five Minutes | The number of active seconds in each five minutes, 0 to 300 (the default). |
+
+Finer time resolution fills the memory sooner: one bit a second uses about
+ten times the memory of a count a minute, and about thirty times that of a
+count every five minutes.
+
+BitTag runs the accelerometer in its wake-up mode and fixes the range, rate
+and filter, so the **Activity Wakeup** panel shows only:
+
+| Field | Range | What it does |
+| --- | --- | --- |
+| Active Threshold | 0.03 to 2 g | Movement above this wakes the tag and counts as activity. |
+| Inactive Threshold | 0.03 to 2 g | Movement must fall below this for the tag to become inactive. |
+| Inactivity Samples | 1 to 255 | How many samples in a row must be below the inactive threshold. Samples are taken about 6 times a second, so 8 samples (the default) is about 1.3 s and 255 about 42 s. This is a count, not seconds. |
+
+#### BitPresTag
+
+![The Configuration tab for a BitPresTag](../images/tagmonitor-config-bitprestag.png)
+
+BitPresTag combines BitTag-style activity logging with pressure logging. It
+has no internal log format choice. Its **Activity Wakeup** panel has the same
+three fields as BitTag's, with the same meanings and ranges.
+
+#### UIUCTag and BitTag NG
+
+![The Configuration tab for a UIUCTag](../images/tagmonitor-config-uiuctag.png)
+
+UIUCTag carries the ADXL362 accelerometer (firmware 3.1.0 and later; a
+UIUCTag built for the ADXL367 shows the same panel), and BitTag NG the
+ADXL367. Both show the same two-field **Activity Wakeup** panel; the firmware
+fixes the range, rate and filter.
+
+| Field | Range | What it does |
+| --- | --- | --- |
+| Wakeup Threshold | 0.20 to 0.70 g, steps of 0.05 g | A change from the accelerometer's reference reading larger than this counts as activity. |
+| Inactivity Samples | 3 to 12 | How many samples in a row must stay within the threshold before the tag counts as inactive. Samples are taken about 6 times a second, so one sample is about 160 ms, 8 samples (UIUCTag's default) about 1.3 s, and 12 samples about 2 s. |
+
+UIUCTag records pressure and temperature once a minute, with the minute's
+activity; there is no period setting.
+
+#### PresTag
+
+![The Configuration tab for a PresTag](../images/tagmonitor-config-prestag.png)
+
+PresTag's schedule has one more field, the **Period**: the time between
+pressure samples in seconds, 1 to 300 (default 60). A shorter period gives
+finer altitude tracks but fills the memory and uses the battery faster.
+
+##### Pressure sensor options {#prestag-pressure-sensor-options}
+
+Tag Monitor shows a **Pressure Sensor** panel with two checkboxes for a
+PresTag running firmware newer than fw-v0.8, and for a new PresTag
+configuration. For a tag with older firmware it hides the panel, since that
+firmware cannot honour the options, and the tag logs as before. With both
+boxes clear, newer firmware also logs exactly as before. The panel carries a
+short summary of each option; the details and battery figures are below.
 
 - **High-resolution pressure** logs the sensor's full pressure reading,
   in steps of 1/4096 hPa instead of 1/16 hPa (about 0.5 m of altitude).
@@ -234,6 +276,55 @@ checkboxes. Older PresTag firmware does not show it and logs as before.
 
     A five-month deployment with low noise at 20 s needs the 11 mAh
     cell. On a 5.5 mAh cell, leave low noise off or use a 30 s period.
+
+#### IMUTag
+
+![The Configuration tab for an IMUTag](../images/tagmonitor-config-imutag.png)
+
+IMUTag's schedule is a single **Start Delay**: logging begins that many
+minutes after **Start**, 0 to 120, rounded up to the next minute, and runs
+until the tag is stopped. The **IMU** panel sets the
+LSM6 motion sensor:
+
+| Field | Choices | What it does |
+| --- | --- | --- |
+| Sample Rate | 100 to 1600 Hz | How often the accelerometer and gyro are sampled. Faster rates fill the memory and use the battery faster. |
+| Accelerometer Range | ±2 to ±16 g | The largest acceleration measured. A larger range is coarser; choose the smallest that covers the motion expected. |
+| Gyro Range | ±125 to ±4000 degrees/s | The largest rotation rate measured, with the same trade-off. |
+
+#### CompassTag
+
+![The Configuration tab for a CompassTag](../images/tagmonitor-config-compasstag.png)
+
+CompassTag has only the **Logging Schedule**: deployment timing and
+hibernation windows. Its sensors are fixed by the firmware.
+
+#### Classic BitTag
+
+Tags running the older, classic BitTag firmware report their type as
+`BITTAG`. That firmware is no longer released, so **New Configuration** does
+not list it, but classic BitTags still work in every other way: attach one,
+or open a `BITTAG` configuration file, and Tag Monitor shows its settings,
+starts it and downloads its data as before. A configuration file that does
+not name a tag type can still be opened as one.
+
+A classic BitTag has the same **BitTag Internal Log** as BitTag, and an
+**Accelerometer** panel in place of Activity Wakeup, exposing the full ADXL362
+configuration.
+
+**Accelerometer** sets the ADXL362:
+
+| Field | Range | What it does |
+| --- | --- | --- |
+| Range | ±2, ±4 or ±8 g | The largest acceleration measured. The thresholds below are limited to between 1/64 of the range and the range itself. |
+| Sample Rate | 12.5 to 400 Hz | How often the accelerometer measures. Faster rates catch shorter movements and use more battery. |
+| Filter | 1/4 or 1/2 of the sample rate | The anti-alias filter's cutoff. |
+| Active Threshold | in g | Movement above this counts as activity. |
+| Inactive Threshold | in g | Movement must fall below this for the tag to become inactive. |
+| Inactivity | 0.02 to 5.1 s | How long movement must stay below the inactive threshold before the tag counts as inactive. |
+
+Most experiments tune only the two thresholds and the inactivity time; range,
+rate and filter are usually changed only for specialized deployments.
 
 ## Downloading and Erasing
 

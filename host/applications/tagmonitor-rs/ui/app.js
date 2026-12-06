@@ -237,7 +237,8 @@
 
   /**
    * One panel: a group, its controls in sub-groups by the `group` the
-   * engine gives (a group named as the panel is the panel itself).
+   * engine gives (a group named as the panel is the panel itself), then
+   * the panel's note, if it has one, as paragraphs.
    * @param {{p: Object}} props The panel from `config.panels`.
    * @returns {Object} A Preact element.
    */
@@ -253,7 +254,9 @@
       const radio = controls.find((k) => k.kind === "radio");
       return html`<${Group} key=${title} title=${title} tooltip=${radio ? radio.tooltip : ""}>${body}<//>`;
     });
-    return html`<${Group} title=${p.title}><div class="groups">${groups}</div><//>`;
+    const note = p.note ? p.note.split("\n\n").map((t) => html`<p>${t}</p>`) : null;
+    return html`<${Group} title=${p.title}><div class="groups">${groups}</div>
+      ${note && html`<div class="panel-note">${note}</div>`}<//>`;
   }
 
   /**
