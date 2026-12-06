@@ -163,6 +163,18 @@ CMake build links it. Until the writer supports the type, Download refuses
 with the writer's own message ("Could not open output: ... does not support
 tag type ..."), before writing anything.
 
+## 7. Run time
+
+The Run Time summary and the Endurance start check read the firmware
+target's `embedded/tags/<target>/endurance.toml` (`tagcore::endurance`;
+[the proposal](../../../../docs/shared/design/proposals/configuration-endurance-estimates.md)).
+Every target the firmware build adds needs one, and every tag type with a
+default configuration needs a target marked `default_for_type`, or
+`cargo test -p tagcore` fails. Until the tag is measured, write a file with a
+`no_data` reason, as `embedded/tags/BitTagNG/endurance.toml` does; Tag
+Monitor then says "No endurance data" for the type. A model's `[effects]`
+must name every field of the new default configuration.
+
 ## Other per-type rules
 
 Only three rules outside the form look at the tag type:
@@ -190,6 +202,8 @@ Only three rules outside the form look at the tag type:
 - [ ] `cargo test --test panels` passes;
 - [ ] `cargo test` passes, `config_probe` included, with the new type's
       golden blessed and read;
+- [ ] `cargo test -p tagcore` passes, with an `endurance.toml` for the new
+      target;
 - [ ] New Configuration ▸ the type shows the expected panels, in the app
       (`TAGMONITOR_NO_ATTACH=1 cargo run -p tagmonitor`);
 - [ ] on a tag of the type, `core/examples/session_check.rs` passes: attach,

@@ -378,6 +378,7 @@ figure came from, so the age of each figure stays visible.
    coverage test, with the other targets marked as having no data. **Built
    2026-12-06**; see below.
 2. Tag Monitor's summary and the Start check. The `tag-start` verdict.
+   **Built 2026-12-06**; see below.
 3. `tag_release_check.py` derives its bounds from the files.
 4. Generated manual tables. Files for the remaining targets as they are
    qualified.
@@ -420,3 +421,27 @@ ways:
 - **PresTag's 20 s low-noise current is 1.467 µA, not 1.474.** The model adds
   the 8.4 µC low-noise increment to the family fit's 15.26 µC; the table
   above used the 15.4 µC measured on the other board.
+
+### Built in phase 2
+
+Tag Monitor's **Run Time** summary sits above the panels
+(`core/src/model/endurance.rs`, drawn by `ui/app.js`); the UI contract gives
+its shape and the `set_endurance` command. The Endurance start check joins
+the clock, self-test and approval checks, and `tag-start` prints the same
+estimate and verdict, with `--cell`, `--activity` and `--require-endurance`.
+The sentences live in `tagcore::endurance` (`Estimate::verdict_text`,
+`Estimate::start_warning`), so the two tools word them alike. It differs from
+the plan above in four ways:
+
+- **The data layout version is not checked yet.** `TagInfo` does not carry
+  `TAG_IDENTITY_DATA_LAYOUT_VERSION`; only the identity block read over SWD
+  does. Until a firmware release adds it to `TagInfo`, storage is estimated
+  from the file's version. Adding it is a protocol and firmware change, so it
+  waits for the batched firmware release.
+- **No "measured on older firmware" comparison.** Firmware strings are not
+  ordered reliably, so the footnote always names the firmware the figures
+  were measured on, and the reader compares.
+- **No change flash.** The "−140 days" note after an edit is not built. The
+  figures update on every edit.
+- **Budgets share a unit.** Both lines are in hours when either is under two
+  days, so IMUTag's 27 h battery and 55 h storage compare at a glance.

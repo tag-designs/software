@@ -438,6 +438,10 @@ hash is recorded regardless.
 5. **Write the result into the release.** The release page is where someone
    decides whether an image may fly, so the answer belongs there and not only
    in a local directory. See *Publishing the qualification* below.
+   Then bring each qualified target's `embedded/tags/<target>/endurance.toml`
+   up to date: set `measured_firmware` to this release, and change any figure
+   the qualification moved, citing its results entry. Tag Monitor and
+   `tag-start` estimate run time from that file.
 6. **Program the field tags** from the same release with `flash_release.py`,
    with `--label` and `--json`.
 7. **Run `tag-test`** on each to confirm the hardware works, then `tag-info

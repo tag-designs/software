@@ -5,9 +5,12 @@
 //!
 //! [`Monitor::view_state`] reads the monitor and never changes it, and does
 //! no I/O, so the loop can compare its result with the last one sent. It
-//! does read the clock once, through `Monitor::is_modified`, which collects
-//! the form's values at the current time to compare them with the loaded
-//! baseline. The JSON's shape is in `design/ui-engine-contract.md`.
+//! does read the clock, through `Monitor::is_modified`, which collects the
+//! form's values at the current time to compare them with the loaded
+//! baseline, and through `Monitor::endurance_summary`, which estimates from
+//! now. The summary carries only text rounded to two figures, so the passing
+//! seconds do not change it from one view to the next. The JSON's shape is in
+//! `design/ui-engine-contract.md`.
 
 use serde_json::{Map, Value, json};
 use tagcore::configshape::ConfigShape;
@@ -198,7 +201,8 @@ impl Monitor {
         })
     }
 
-    /// The Configuration tab: the document and the form's shown panels.
+    /// The Configuration tab: the document, the form's shown panels, and the
+    /// Run Time summary (`null` with no document).
     fn config_json(&self) -> Value {
         let doc = self.editor.document();
         json!({
@@ -207,6 +211,7 @@ impl Monitor {
             "tagType": doc.tag_type().as_str_name(),
             "modified": self.is_modified(),
             "panels": if doc.has_document() { self.editor.form().view() } else { json!([]) },
+            "endurance": self.endurance_summary().map(|s| s.view()),
         })
     }
 

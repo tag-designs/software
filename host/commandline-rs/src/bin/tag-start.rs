@@ -15,8 +15,19 @@
 //! them (no start is sent), or accepted the start but answered no status read
 //! within `--start-timeout` (reported as "not confirmed"); 1 otherwise.
 //!
+//! Before the start it prints the endurance estimate for the configuration
+//! it is about to send (`tagcore::endurance`, as Tag Monitor's Run Time
+//! summary): the current, the battery and storage days, and the verdict
+//! against the schedule, for the tag's own firmware target, else its type's
+//! default target. `--cell` picks the cell (default: the target's own) and
+//! `--activity` the activity level (10, 15 or 20 percent; default 20). When
+//! the estimate ends the run before the schedule does, a warning goes to
+//! stderr; with `--require-endurance` the tool then refuses to start and
+//! exits 1, for scripted programming stations.
+//!
 //! Usage: `tag-start [-d] [-b BUS:DEVICE] [-c|--config FILE [--merge]]
-//! [--set-rtc] [--start-now] [--start-timeout S] [--settle-timeout S]`
+//! [--set-rtc] [--start-now] [--cell ID] [--activity PCT]
+//! [--require-endurance] [--start-timeout S] [--settle-timeout S]`
 //! (both timeouts default to 10 s; status is polled once a second). The
 //! configuration actually sent is printed as protobuf text before the
 //! start. A non-IDLE tag other than RUNNING or CONFIGURED is refused with
@@ -47,7 +58,8 @@ use tag_tools::{
 };
 use tagcore::Tag;
 use tagcore::configshape::ConfigShape;
-use tagcore::proto::{self, Config, Status, TagState, TagType};
+use tagcore::endurance::{self, ActivityLevel, Inputs, Spread, duration_text, range_text};
+use tagcore::proto::{self, Config, Status, TagInfo, TagState, TagType};
 
 /// start a configured tag and print the resulting status
 #[derive(Parser)]
@@ -73,6 +85,21 @@ struct Cli {
     /// Force start_delay to zero so collection begins immediately
     #[arg(long)]
     start_now: bool,
+
+    /// Cell the board is assembled with, by its id in
+    /// embedded/tags/common/cells.toml, for the endurance estimate
+    /// (default: the target's default cell)
+    #[arg(long, value_name = "ID")]
+    cell: Option<String>,
+
+    /// Percent of the time the animal is active, for the endurance estimate
+    #[arg(long, default_value = "20", value_parser = ["10", "15", "20"], value_name = "PCT")]
+    activity: String,
+
+    /// Refuse to start (exit 1) when the endurance estimate ends the run
+    /// before the schedule does
+    #[arg(long)]
+    require_endurance: bool,
 
     /// Seconds to wait for the tag to leave IDLE after the start is accepted.
     /// Start is posted, not performed: the state machine acts on it later, so
@@ -126,6 +153,76 @@ fn settle(tag: &Tag, timeout_s: u64) -> Result<Status, String> {
     Err(format!(
         "tag still reports STATE_UNSPECIFIED after {timeout_s} s; it is not merely settling"
     ))
+}
+
+/// Prints the endurance estimate for `cfg` and returns its warning, if the
+/// run ends before the schedule does.
+///
+/// The target is the one `info.source_path` names, else the default target
+/// of `cfg`'s tag type. No data, an unknown cell, or no target at all is
+/// printed and gives no warning: the estimate informs, and only
+/// `--require-endurance` makes its warning binding.
+fn endurance_report(cli: &Cli, info: Option<&TagInfo>, cfg: &Config) -> Option<String> {
+    let tag_type = TagType::try_from(cfg.tag_type).unwrap_or(TagType::TagUnspecified);
+    let target = info
+        .and_then(|i| endurance::for_source_path(&i.source_path))
+        .or_else(|| endurance::default_for_type(tag_type));
+    let Some(target) = target else {
+        println!(
+            "Endurance: no endurance data for {}",
+            tag_type.as_str_name()
+        );
+        return None;
+    };
+    let activity = ActivityLevel::ALL
+        .into_iter()
+        .find(|a| a.percent().to_string() == cli.activity)
+        .unwrap_or_default();
+    let now = chrono::Utc::now().timestamp();
+    let inputs = Inputs {
+        cell: cli.cell.as_deref(),
+        activity,
+        now_epoch_s: now,
+        tag_layout_version: None,
+    };
+    let e = match target.estimate(cfg, &inputs) {
+        Ok(e) => e,
+        Err(why) => {
+            println!("Endurance: {why}");
+            return None;
+        }
+    };
+    let figure = |r: &Result<Spread, endurance::Withheld>| match r {
+        Ok(days) => duration_text(*days),
+        Err(why) => format!("not estimated ({why})"),
+    };
+    let current = match &e.running_ua {
+        Ok(i) => range_text(i.low, i.high, "uA"),
+        Err(why) => format!("not estimated ({why})"),
+    };
+    let assumed = match e.activity {
+        Some(a) => format!("{}, {}% active", e.cell.name, a.percent()),
+        None => e.cell.name.clone(),
+    };
+    println!("Endurance ({}, {assumed}):", e.target);
+    println!("  current while logging: {current}");
+    println!(
+        "  battery: {} (an upper bound: nominal capacity)",
+        figure(&e.energy_days)
+    );
+    println!(
+        "  storage: {}{}",
+        figure(&e.storage_days),
+        e.storage_limit
+            .as_ref()
+            .map(|l| format!(", {l}"))
+            .unwrap_or_default()
+    );
+    println!("  {}", e.verdict_text().0);
+    for note in &e.notes {
+        println!("  {note}");
+    }
+    e.start_warning()
 }
 
 /// Prints `message` to stderr and returns exit status 1.
@@ -196,6 +293,13 @@ fn main() -> ExitCode {
             "Starting with configuration:\n{}",
             proto::debug_string(&cfg)
         );
+        let info = tag.tag_info().ok();
+        if let Some(warning) = endurance_report(&cli, info.as_ref(), &cfg) {
+            if cli.require_endurance {
+                return fail(format!("Start refused (--require-endurance): {warning}"));
+            }
+            eprintln!("Warning: {warning}");
+        }
         start_attempted = true;
         if let Ok(reply) = tag.start(&cfg) {
             if let Some(s) = reply {

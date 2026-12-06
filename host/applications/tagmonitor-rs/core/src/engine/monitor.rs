@@ -26,6 +26,7 @@ use super::tagthread::{Report, TagCmd, now_ms, now_s};
 use crate::model::commands::{ALL_COMMANDS, Availability, Command, availability, command_name};
 use crate::model::configdocument::{ConfigDocument, DocumentSource, OnAttach, on_attach};
 use crate::model::configeditor::{ConfigEditor, OpenResult};
+use crate::model::endurance::{self, Assumptions, Summary};
 use crate::model::monitormodel::{MonitorEvent, MonitorModel, NO_ANSWER_MS, TEST_TIMEOUT_MS};
 use crate::model::startchecks::{start_check_failures, start_check_message};
 use crate::model::tagrules::{REQUIRED_MONITOR_VERSION, monitor_version_accepted};
@@ -123,6 +124,9 @@ pub(crate) struct Monitor {
     pub(super) prompts: Prompts<PromptKind>,
     /// The recent configuration files, newest first.
     pub(super) recent: Vec<String>,
+    /// The Run Time summary's cell and activity choices, for this session
+    /// only.
+    pub(super) endurance: Assumptions,
     /// The erase progress is shown (its Close only hides it).
     pub(super) erase_shown: bool,
     /// The download progress: records, record count; `None` when hidden.
@@ -170,6 +174,7 @@ impl Monitor {
             attaching: false,
             editor: ConfigEditor::new(),
             prompts: Prompts::default(),
+            endurance: Assumptions::default(),
             recent,
             erase_shown: false,
             download: None,
@@ -284,6 +289,38 @@ impl Monitor {
     /// What the form would send now; `None` with no document.
     fn collect(&self) -> Option<Config> {
         self.editor.collect(now_s())
+    }
+
+    /// The Run Time summary for the document as the form would send it
+    /// now; `None` with no document.
+    pub(super) fn endurance_summary(&self) -> Option<Summary> {
+        let config = self.collect()?;
+        let attached = self.model.attached().then(|| self.model.info());
+        Some(endurance::summarize(
+            &config,
+            self.editor.document().tag_type(),
+            attached,
+            &self.endurance,
+            now_s(),
+        ))
+    }
+
+    /// The Run Time summary's `set_endurance {cell?, activity?}`: a cell
+    /// for the target the summary shows, and the activity level (10, 15 or
+    /// 20). Kept for the session; anything else is ignored.
+    fn set_endurance(&mut self, args: &Value) {
+        if let Some(cell) = args.get("cell").and_then(Value::as_str) {
+            match self.endurance_summary().and_then(|s| s.target) {
+                Some(target) if self.endurance.set_cell(target, cell) => {}
+                _ => debug!("set_endurance: cell {cell} is not one this target takes"),
+            }
+        }
+        if let Some(p) = args.get("activity").and_then(Value::as_u64) {
+            match endurance::activity_from_percent(p) {
+                Some(a) => self.endurance.activity = a,
+                None => debug!("set_endurance: no activity level {p}%"),
+            }
+        }
     }
 
     /// Whether the document has unsaved changes.
@@ -501,6 +538,7 @@ impl Monitor {
                 }
             }
             "answer" => self.answer(args),
+            "set_endurance" => self.set_endurance(args),
             "new_config" => {
                 if let Some(t) = TagType::from_str_name(&text("tagType")) {
                     self.confirm_discard(After::New(t));
@@ -570,13 +608,17 @@ impl Monitor {
         }
     }
 
-    /// The failing start checks' sentences.
+    /// The failing start checks' sentences: the clock, self-test and
+    /// approval checks, then the Endurance check, which fails when the
+    /// estimate ends the run before the schedule does.
     fn start_check_failures(&self) -> Vec<String> {
         let (offset, test) = (self.model.clock_offset_s(), self.model.last_test());
-        start_check_failures(offset, test, self.editor.approved())
+        let mut failures: Vec<String> = start_check_failures(offset, test, self.editor.approved())
             .into_iter()
             .map(|c| start_check_message(c, offset, test))
-            .collect()
+            .collect();
+        failures.extend(self.endurance_summary().and_then(|s| s.start_check()));
+        failures
     }
 
     /// Start: asks first if a check fails.
@@ -933,6 +975,39 @@ mod tests {
             Monitor::new(config, tx, Arc::new(AtomicBool::new(false))),
             rx,
         )
+    }
+
+    /// The Run Time summary follows the document, keeps the session's cell,
+    /// refuses a cell the board does not take, and a schedule longer than
+    /// the battery adds the Endurance start check.
+    #[test]
+    fn run_time_summary_and_endurance_check() {
+        let (mut m, _rx) = monitor();
+        assert_eq!(m.view_state()["config"]["endurance"], Value::Null);
+        m.command("new_config", &json!({ "tagType": "PRESTAG" }));
+        let cell = |m: &Monitor| m.view_state()["config"]["endurance"]["cell"]["value"].clone();
+        assert_eq!(cell(&m), "MS621FE");
+        m.command("set_endurance", &json!({ "cell": "LiPo12" }));
+        assert_eq!(cell(&m), "MS621FE", "PresTag does not take a LiPo");
+        m.command("set_endurance", &json!({ "cell": "MS920SE" }));
+        assert_eq!(cell(&m), "MS920SE");
+        m.command("new_config", &json!({ "tagType": "BITTAG_LE" }));
+        m.command("new_config", &json!({ "tagType": "PRESTAG" }));
+        assert_eq!(cell(&m), "MS920SE", "kept for the session");
+
+        let checks = |m: &Monitor| m.start_check_failures().join(" ");
+        assert!(!checks(&m).contains("schedule runs"), "open-ended passes");
+        m.command("set_endurance", &json!({ "cell": "MS621FE" }));
+        m.command("set_field", &json!({ "id": "run_mode", "value": 1 }));
+        m.command(
+            "set_field",
+            &json!({ "id": "end", "value": now_s() + 900 * 86_400 }),
+        );
+        assert!(
+            checks(&m).contains("The battery may be empty after about"),
+            "{}",
+            checks(&m)
+        );
     }
 
     /// A quit whose detach never comes back exits at the deadline.

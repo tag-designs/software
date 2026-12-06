@@ -24,7 +24,7 @@
 
   const { html, render, Fragment } = Kit;
   const { useLayoutEffect, useRef } = Kit.hooks;
-  const { Button, Group, Progress, LogPane } = Kit.ui;
+  const { Button, Group, Progress, LogPane, Select } = Kit.ui;
   const params = Kit.setupPage("Tag Monitor");
   const engine = Kit.createEngine(!Kit.inApp() && window.MockEngine ? MockEngine.create(params) : null);
 
@@ -215,8 +215,8 @@
   const utcSeconds = (text) => (text ? Math.round(Date.parse(text + ":00Z") / 1000) : null);
 
   /**
-   * The Configuration page: the document's name and the engine's panels,
-   * or a note when there is no document.
+   * The Configuration page: the document's name, the Run Time summary and
+   * the engine's panels, or a note when there is no document.
    * @param {{c: Object}} props The state's `config`.
    * @returns {Object} A Preact element.
    */
@@ -231,8 +231,45 @@
           <span class="kit-selectable">${c.name}</span>
           <span class="kit-text-warn">${c.modified ? "unsaved changes" : ""}</span>
         </div>
+        ${c.endurance && html`<${RunTime} e=${c.endurance}/>`}
         <div class="config-panels">${c.panels.map((p) => html`<${Panel} key=${p.name} p=${p}/>`)}</div>
       </div>`;
+  }
+
+  /**
+   * The Run Time summary: what the configuration implies for battery and
+   * storage life, the binding budget in bold, the verdict against the
+   * schedule, and the cell and activity assumed, which the user may change
+   * for the session (`set_endurance`). Every text is the engine's.
+   * @param {{e: Object}} props The state's `config.endurance`.
+   * @returns {Object} A Preact element.
+   */
+  function RunTime({ e }) {
+    if (!e.available) {
+      return html`<${Group} title="Run Time" class="run-time"><div class="run-time-none">${e.message}</div><//>`;
+    }
+    const choice = (label, tooltip, c, arg) => c && html`<${Fragment}>
+      <span class="kit-form-label">${label}</span>
+      <${Select} title=${tooltip} value=${String(c.value)}
+        options=${c.choices.map((o) => ({ value: String(o.id), text: o.text }))}
+        onChange=${(v) => send("set_endurance", { [arg]: arg === "activity" ? Number(v) : v })}/>
+    <//>`;
+    return html`<${Group} title="Run Time" class="run-time">
+      <div class="run-time-body">
+        <div class="kit-form">${e.lines.map((l) => html`<${Fragment} key=${l.label}>
+          <span class="kit-form-label">${l.label}</span>
+          <span class=${"kit-selectable" + (l.binding ? " binding" : "")}
+            title=${l.binding ? "Runs out first" : ""}>${l.text}</span>
+        <//>`)}</div>
+        <div class="kit-form">
+          ${choice("Cell", "The cell the board is assembled with; remembered until Tag Monitor quits", e.cell, "cell")}
+          ${choice("Activity", "How much of the time the animal is assumed to be active; remembered until Tag Monitor quits", e.activity, "activity")}
+        </div>
+      </div>
+      <div class=${"run-time-verdict" + (e.verdict.warn ? " kit-text-warn" : "")}>${e.verdict.text}</div>
+      ${e.notes.map((n) => html`<div class="run-time-note">${n}</div>`)}
+      <div class="run-time-note">${e.basis} ${e.footnote}</div>
+    <//>`;
   }
 
   /**

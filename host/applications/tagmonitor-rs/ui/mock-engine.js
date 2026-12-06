@@ -91,7 +91,7 @@
     const info = Object.assign({}, INFO, { tagType: tag });
     let nextId = 1;
     // The simulated tag and document.
-    const sim = { form: clone(FORMS[tag]), attached: true, state: "IDLE", document: true, modified: false, approved: false,
+    const sim = { form: clone(FORMS[tag]), endurance: clone(MOCK_ENDURANCE[tag]), attached: true, state: "IDLE", document: true, modified: false, approved: false,
       erase: null, download: null, prompt: null, test: "ALL_PASSED" };
     let timer = null;
 
@@ -130,7 +130,7 @@
         tag: { enabled: a, info, internalCount: a ? "128" : "", externalCount: null,
           downloadEnabled: actions().download.enabled },
         config: { document: sim.document, name, tagType: tag, modified: sim.modified,
-          panels: sim.document ? sim.form : [] },
+          panels: sim.document ? sim.form : [], endurance: sim.document ? sim.endurance : null },
         actions: actions(),
         recent: [{ path: "/Users/me/configs/bittag-1min.json", name: "bittag-1min.json" }],
         erase: sim.erase, download: sim.download, prompt: sim.prompt,
@@ -196,6 +196,11 @@
         case "reset": sim.modified = true; sim.approved = false; break;
         case "new_config": Object.assign(sim, { document: true, modified: false, approved: false }); break;
         case "set_approved": sim.approved = !!args.on; break;
+        // Shows the choice; the figures are the defaults' (only the engine estimates).
+        case "set_endurance":
+          if (args.cell && sim.endurance.cell) sim.endurance.cell.value = args.cell;
+          if (args.activity && sim.endurance.activity) sim.endurance.activity.value = args.activity;
+          break;
         case "set_field":
           // No rules here: the value is kept as sent.
           for (const p of sim.form) for (const k of p.controls) if (k.id === args.id) k.value = args.value;

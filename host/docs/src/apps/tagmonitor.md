@@ -132,13 +132,48 @@ keeps a configuration you opened or created; to work on the tag's own
 instead, choose **Tag ▸ Read Configuration**. While a tag is running, its own
 configuration is shown but cannot be edited.
 
+### Run time
+
+Above the panels, **Run Time** says what the configuration implies for how
+long the tag will log, and updates with every change:
+
+- **Current while logging**: the tag's average current.
+- **Battery**: how long the cell lasts. This uses the cell's nominal capacity,
+    so it is an **upper bound**, subject to the charging protocol and other
+    factors.
+- **Storage**: how long until the tag's memory is full. Hibernation does not
+    count.
+- A sentence comparing the shorter of the two, shown in bold, with the
+    schedule. If the schedule has an end and the tag will stop before it, the
+    sentence is shown as a warning.
+
+Days count from the start of logging. Each figure is a range, from the worst
+board on record to the best, rounded to two figures: treat it as a guide, not
+a promise.
+
+**Cell** is the cell the board is assembled with. A board is built with one of
+the cells its tag type accepts; that is a fact about the hardware, not part of
+the configuration, so it is not saved with it. Choose the right one: on most
+tags it doubles the battery figure. On tags that wake on movement,
+**Activity** is how much of the time the animal is expected to be active,
+which sets how often the tag wakes. Tag Monitor remembers both choices until
+it quits.
+
+The figures come from bench measurements of each tag's firmware. With a tag
+attached, they are for the attached tag's own firmware target; otherwise they
+are typical for the tag type, and the summary says which. A tag type that has
+not been measured says **No endurance data** rather than showing nothing.
+
 ### Start checks
 
 Before it starts a tag, **Start** checks that:
 
 - the tag's clock is within 2 s of this computer's;
 - the tag reports its self-test as ALL_PASSED;
-- **Approved** is ticked in the status strip.
+- **Approved** is ticked in the status strip;
+- the run time lasts the schedule: when the schedule has an end, neither the
+    battery (at the worst end of its range) nor the storage runs out before
+    it. A schedule with no end always passes.
 
 Tick **Approved** once you have reviewed the configuration. Any change to the
 configuration's values clears it: an edit, New, Open, Read Configuration or
@@ -370,7 +405,8 @@ history will help diagnose the issue. **Log Level** (on the tab or in the
 3. Synchronize the tag clock.
 4. Run the self-tests and resolve any reported problem.
 5. On the Configuration tab, set the schedule and any sensor settings for the
-   experiment.
+   experiment, choose the tag's cell under **Run Time**, and check that the
+   run time is long enough.
 6. Review the configuration and tick **Approved**.
 7. Press **Start** to write the configuration and begin logging.
 8. After logging finishes, download the tag's data before erasing or

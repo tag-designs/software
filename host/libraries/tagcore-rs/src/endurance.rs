@@ -1535,6 +1535,159 @@ impl Target {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Text, shared by Tag Monitor and tag-start
+// ---------------------------------------------------------------------------
+
+/// Below this many days a duration is shown in hours.
+pub const HOURS_BELOW_DAYS: f64 = 2.0;
+
+/// `x` to two significant figures: `"430"`, `"9.8"`, `"0.54"`.
+pub fn two_figures(x: f64) -> String {
+    if !x.is_finite() {
+        return "unlimited".into();
+    }
+    if x <= 0.0 {
+        return "0".into();
+    }
+    let magnitude = x.log10().floor() as i32;
+    let step = 10f64.powi(magnitude - 1);
+    let rounded = (x / step).round() * step;
+    let decimals = (1 - magnitude).max(0) as usize;
+    format!("{rounded:.decimals$}")
+}
+
+/// A range as `"430–850"`, or one figure when both ends round alike.
+pub fn range_text(low: f64, high: f64, unit: &str) -> String {
+    let (a, b) = (two_figures(low), two_figures(high));
+    if a == b {
+        format!("{a} {unit}")
+    } else {
+        format!("{a}\u{2013}{b} {unit}")
+    }
+}
+
+/// A span of days as days, or as hours below two days: `"430–850 days"`,
+/// `"14 h"`.
+pub fn duration_text(days: Spread) -> String {
+    duration_in(days, days.low < HOURS_BELOW_DAYS)
+}
+
+/// A span of days in hours (`hours`) or days.
+pub fn duration_in(days: Spread, hours: bool) -> String {
+    if hours {
+        range_text(days.low * 24.0, days.high * 24.0, "h")
+    } else {
+        range_text(days.low, days.high, "days")
+    }
+}
+
+/// One duration, as [`duration_text`] shows it.
+fn one_duration(days: f64) -> String {
+    duration_text(Spread {
+        low: days,
+        value: days,
+        high: days,
+    })
+}
+
+/// What runs out, as the start of a sentence.
+fn runs_out(budget: Budget) -> &'static str {
+    match budget {
+        Budget::Energy => "The battery may be empty",
+        Budget::Storage => "Storage fills",
+    }
+}
+
+impl Estimate {
+    /// The verdict as a sentence, and whether it warns: `"No end is
+    /// scheduled: the run ends when the battery is empty, after 420-630
+    /// days."`, `"Storage fills about 40 days before the scheduled end (400
+    /// days after the start)."`.
+    pub fn verdict_text(&self) -> (String, bool) {
+        let e = self;
+        let span = e.schedule.span_days().map(one_duration);
+        let binding = |b: Budget| match b {
+            Budget::Energy => e.energy_days.as_ref().ok(),
+            Budget::Storage => e.storage_days.as_ref().ok(),
+        };
+        match e.verdict {
+            Verdict::Outlasts => (
+                format!("Lasts the scheduled {}.", span.unwrap_or_default()),
+                false,
+            ),
+            Verdict::EndsEarly {
+                budget,
+                days_before,
+            } => (
+                format!(
+                    "{} about {} before the scheduled end ({} after the start).",
+                    runs_out(budget),
+                    one_duration(days_before),
+                    span.unwrap_or_default()
+                ),
+                true,
+            ),
+            Verdict::OpenEnded => match e.binding.and_then(|b| binding(b).map(|d| (b, d))) {
+                Some((b, days)) => (
+                    format!(
+                        "No end is scheduled: the run ends when {}, after {}.",
+                        if b == Budget::Energy {
+                            "the battery is empty"
+                        } else {
+                            "storage is full"
+                        },
+                        duration_text(*days)
+                    ),
+                    false,
+                ),
+                None => (
+                    "No end is scheduled, and neither budget could be estimated.".into(),
+                    false,
+                ),
+            },
+            Verdict::EmptySchedule => (
+                "The schedule ends before it starts, so the tag will record nothing.".into(),
+                true,
+            ),
+            Verdict::Unknown => (
+                format!(
+                    "Whether the run lasts the scheduled {} is not known.",
+                    span.unwrap_or_default()
+                ),
+                false,
+            ),
+        }
+    }
+}
+
+impl Estimate {
+    /// The start warning's sentence, when the run ends before the schedule
+    /// does on the worst figures: `"Storage fills after about 360 days; the
+    /// schedule runs 400 days."`. `None` when it lasts, when the schedule
+    /// has no end, or when a figure is unknown.
+    pub fn start_warning(&self) -> Option<String> {
+        match self.verdict {
+            Verdict::EndsEarly { budget, .. } => {
+                let days = match budget {
+                    Budget::Energy => self.energy_days.as_ref().ok()?.low,
+                    Budget::Storage => self.storage_days.as_ref().ok()?.low,
+                };
+                Some(format!(
+                    "{} after about {}; the schedule runs {}.",
+                    runs_out(budget),
+                    one_duration(days),
+                    one_duration(self.schedule.span_days()?)
+                ))
+            }
+            Verdict::EmptySchedule => {
+                Some("The schedule ends before it starts: the tag will record nothing.".into())
+            }
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1666,6 +1819,24 @@ mod tests {
 
         let renamed = base.replace("target = \"PresTag\"", "target = \"PresTagX\"");
         assert!(load(&renamed).is_err());
+    }
+
+    /// Two significant figures, at every magnitude the summary shows.
+    #[test]
+    fn figures_round_to_two_significant_digits() {
+        assert_eq!(two_figures(425.6), "430");
+        assert_eq!(two_figures(9.84), "9.8");
+        assert_eq!(two_figures(0.5385), "0.54");
+        assert_eq!(two_figures(99.6), "100");
+        assert_eq!(two_figures(13.65), "14");
+        assert_eq!(
+            duration_text(Spread {
+                low: 0.5,
+                value: 0.6,
+                high: 0.6
+            }),
+            "12\u{2013}14 h"
+        );
     }
 
     /// Effects parse, and refuse unknown words and unexplained "none".

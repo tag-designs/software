@@ -76,7 +76,8 @@ its window opens; every `ready` makes the engine send the whole state again.
     "modified": false,
     "panels": [                       // the shown panels, in page order; see The form
       { "name": "IntervalSchedule", "title": "Logging Schedule", "controls": [ ... ] }
-    ]
+    ],
+    "endurance": { ... }              // the Run Time summary; null with no document
   },
   "actions": {                        // every command: the core availability rule
     "attach": { "visible": true, "enabled": false }, "detach": { ... }, "read": { ... },
@@ -102,7 +103,7 @@ after the answer.
 | --- | --- | --- |
 | `alert` | `title`, `text`, `informative`, `detail`, `style` (`warning`, `error`, `info`) | `ok` |
 | `chooseBase` | `title`, `label`, `items[]` | `ok` with `index`, `cancel` |
-| `startAnyway` | `title`, `text`, `failures[]` (the start checks' sentences) | `start`, `cancel` |
+| `startAnyway` | `title`, `text`, `failures[]` (the start checks' sentences: clock, self-test, approval, then Endurance when the estimate ends the run before the schedule does) | `start`, `cancel` |
 | `confirmErase` | `title`, `text` | `ok`, `cancel` |
 | `unsaved` | `title`, `text`, `informative` | `save` (then a `saveFile`), `discard`, `cancel` |
 | `openFile` | `title`, `start`, `filters` | `ok` with `path`, `cancel` |
@@ -138,6 +139,36 @@ form; `tests/config_probe.rs` checks it against all of qtmonitor's probe
 goldens, and `cargo run -p tagmonitor-core --example form_view -- BITTAG` prints
 one tag type's panels.
 
+## The Run Time summary
+
+`config.endurance` is what the configuration implies for run time
+(`core/src/model/endurance.rs`, from `tagcore::endurance`). It is drawn
+above the panels and is not one of them: it reads the configuration the
+form would send and writes nothing, so the configuration probe does not see
+it.
+
+```jsonc
+{
+  "available": true,                  // false: show only `message`
+  "message": "",                      // "No endurance data for BitTagNG: ..."
+  "basis": "Typical for PRESTAG, from the PresTag target.",
+  "cell": { "value": "MS621FE", "choices": [ { "id": "MS621FE", "text": "MS621FE-FL11E, 5.5 mAh" } ] },
+  "activity": { "value": 20, "choices": [ { "id": 10, "text": "10% of the time" } ] },  // or null
+  "lines": [                          // label, text, and whether it runs out first
+    { "label": "Current while logging", "text": "0.37–0.54 µA", "binding": false },
+    { "label": "Battery", "text": "420–630 days, an upper bound", "binding": true },
+    { "label": "Storage", "text": "730 days, external flash", "binding": false }
+  ],
+  "verdict": { "text": "No end is scheduled: ...", "warn": false },
+  "notes": [ "..." ],                 // assumptions beyond the measurements
+  "footnote": "Days count from the start of logging. ..."
+}
+```
+
+The target is the attached tag's own (its `sourcePath`) when a tag of the
+document's type is attached, else the type's default target. The cell and
+activity choices are kept for the session only, the cell per target.
+
 ## Commands
 
 | `cmd` | `args` | Does |
@@ -149,6 +180,7 @@ one tag type's panels.
 | `new_config` | `{tagType}` | File ▸ New Configuration ▸ type (asks about unsaved changes) |
 | `open_recent` | `{path}` | File ▸ Open Recent ▸ file |
 | `set_approved` | `{on}` | the strip's Approved box |
+| `set_endurance` | `{cell?, activity?}` | the Run Time summary's choices: a cell id the shown target takes, and 10, 15 or 20 (percent active); anything else is ignored |
 | `hide_erase` | -- | the erase sheet's Close (the erase continues) |
 | `cancel_download` | -- | the download sheet's Cancel (stops after the current page; keeps what was written) |
 | `quit` | -- | File ▸ Quit and window close: asks about unsaved changes, detaches, then emits `Exit` |

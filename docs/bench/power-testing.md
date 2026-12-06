@@ -297,5 +297,11 @@ never edited out. Record for every session:
 - the directory holding the session's own evidence: logs, databases, the
   flashed manifest. The write-up points at it; it does not replace it.
 
+A result that changes a figure in the target's `endurance.toml` (a current,
+a charge per record or bout, a capacity) updates that file in the same
+commit, citing the new entry as the figure's `source`. Tag Monitor's run-time
+estimate and the Endurance start check read it; see
+[the proposal](../shared/design/proposals/configuration-endurance-estimates.md).
+
 A release qualification also goes onto the release page. See *Publishing the
 qualification* in [the release procedure](../release/release-procedure.md).
