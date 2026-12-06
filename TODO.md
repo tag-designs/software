@@ -1158,7 +1158,7 @@ tools: [`embedded/tools/activity-stand/`](embedded/tools/activity-stand/README.m
   [working notes](docs/investigations/2026-10-activity-stand.md)): P1-P3, and
   P4 at 25 and 255 inactivity samples, plus 3 samples. Each gives a cost per
   bout for an inactivity count, which BitTag's and UIUCTag's endurance files
-  will model ([proposal](docs/shared/design/proposals/configuration-endurance-estimates.md));
+  will model ([design](docs/shared/design/run-time-estimates.md));
   update them in the same commit.
 - **Merge the edge-log build.** The BitTag edge-log firmware
   (`BITTAG_EDGE_LOG=1`) is only on branch `accel-testing` (`757b1150`,

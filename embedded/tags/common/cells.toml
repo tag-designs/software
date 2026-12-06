@@ -4,7 +4,7 @@
 # Capacities are nominal, as the maker rates them, with no derating: an
 # endurance estimate built on them is an upper bound, subject to the charging
 # protocol, age, pulse load and other factors the model does not know
-# (docs/shared/design/proposals/configuration-endurance-estimates.md).
+# (docs/shared/design/run-time-estimates.md).
 #
 # Read by tagcore-rs (src/endurance.rs), which embeds this file at build time.
 # `id` is what endurance files name; `name` is what a user is shown.

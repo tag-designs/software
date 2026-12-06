@@ -1,7 +1,7 @@
 # Endurance file for the BitPresTag target: none of its figures are modelled yet,
 # so Tag Monitor says so rather than showing nothing. Replace this with a
 # model when the target is measured; see
-# docs/shared/design/proposals/configuration-endurance-estimates.md.
+# docs/shared/design/run-time-estimates.md.
 
 schema = 1
 target = "BitPresTag"

@@ -27,6 +27,9 @@ results, so the configuration path is checked without a tag.
 The reasons, and the alternatives rejected, are in
 [decision 0032](../../decisions/0032-host-config-shape-and-fixed-panels.md).
 
+What a configuration implies for run time is estimated separately, from the
+same shape: see [Run-Time Estimates](run-time-estimates.md).
+
 ## The Config message
 
 `Config` holds the tag type, a schedule (`active_interval`, up to two

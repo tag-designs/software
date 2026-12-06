@@ -39,8 +39,7 @@
 //! A model's `[[manual]]` rows are representative settings for the user
 //! manual: [`Target::manual_table`] renders them, and a unit test keeps the
 //! tables in `host/docs/src/apps/tagmonitor.md` equal to the rendering. The
-//! design is
-//! `docs/shared/design/proposals/configuration-endurance-estimates.md`.
+//! design is `docs/shared/design/run-time-estimates.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;

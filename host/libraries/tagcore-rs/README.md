@@ -22,7 +22,7 @@ is not wired into the CMake build.
 | `proto.rs` | `tag.pb.h`, `json_util` | prost types generated from `proto/` at build time, with reflection; JSON in and out as the C++ prints and parses it |
 | `textformat.rs` | `TextFormat`, `DebugString()` | Protobuf text format laid out as the C++ prints it |
 | `configshape.rs` — `ConfigShape` | `configshape.*` | Which Config fields each tag type supports, from the embedded `default-config.json` files, and the `--merge` overlay |
-| `endurance.rs` — `Target`, `Estimate` | -- (Rust only) | What a configuration implies for battery and storage life, from each target's embedded `embedded/tags/<target>/endurance.toml` and `embedded/tags/common/cells.toml`; see [the proposal](../../../docs/shared/design/proposals/configuration-endurance-estimates.md) |
+| `endurance.rs` — `Target`, `Estimate` | -- (Rust only) | What a configuration implies for battery and storage life, from each target's embedded `embedded/tags/<target>/endurance.toml` and `embedded/tags/common/cells.toml`; see [the design](../../../docs/shared/design/run-time-estimates.md) |
 | `recovery/` | `recovery/` (deleted but for `CaptureSource`) | SWD capture and recovery without booting the firmware: capture, SRAM loader calls, external flash, rescue erase; see [the design](design/swd-recovery.md) |
 
 `TagMonitor` and `LinkAdapt` are each one type whose methods are spread over
