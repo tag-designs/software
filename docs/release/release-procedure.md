@@ -629,8 +629,8 @@ The signed DMG is also kept in `<build-dir>/signed-release/`.
 
 Expect four app lines, `tagprogram.app`, `tagmonitor.app`,
 `tagcalibrate.app` and `tagview.app`, all built by cargo (the check fails if
-one is missing), then eleven tool lines: the command line tools in
-`tag_tools/bin`, the nine Rust ones (`HOST_RUST_SHIPPED_TOOLS` in
+one is missing), then twelve tool lines: the command line tools in
+`tag_tools/bin`, the ten Rust ones (`HOST_RUST_SHIPPED_TOOLS` in
 `cmake/HostRust.cmake`) and the two C++ ones, `dataprocessing` and
 `tag-txt-import` (`host_cli_install_targets`), all plain executables
 ([decision 0031](../decisions/0031-host-dataprocessing-plain-executable-without-qt.md)).
