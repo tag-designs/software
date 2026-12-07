@@ -190,11 +190,28 @@ flashed removes the need to rely on that.
   A cross-family mismatch -- an STM32U3 image onto an STM32L4 board -- erases
   and writes before failing to start, so the wrong board loses its contents and
   needs reflashing. A same-family mismatch flashes and runs, silently.
-- **Have the host tools and the Joulescope interpreter in place.** The script
-  resets the tag with `<repo>/build-host/bin/tag-reset`, so build the host tools
-  into `build-host/` first, and it measures with `--measure-python`, which
-  defaults to `~/opt/joulescope-mcp/.venv/bin/python`; pass an interpreter that
-  can import `pyjoulescope_driver` if yours is elsewhere.
+- **Have the host tools in place.** `--bin-dir` (default `$TAG_BIN_DIR`, then
+  `<repo>/build-host/bin`) must hold the released command-line tools -- copy
+  `tag_tools/bin` out of the release's DMG -- so that the run bound comes from
+  the `tag-endurance` that ships. **For IMUTag it must also hold
+  `tag-attach-cycle`**, which the attach storms run and which is a developer
+  tool, not shipped: build it (`cmake --build <host-build> --target
+  rust_tools`, then `Release/bin/internal/tag-attach-cycle`) from a commit with
+  the same host code as the release, and copy it beside the released tools.
+  Without it every storm set fails with "tag-attach-cycle did not run"
+  (fw-v0.9, 2026-12-06).
+- **Start the Joulescope server first** and leave it running for the session:
+  every measurement goes through it (`--use-server`). Without it every reading
+  is `NO READING` and the check fails at once (fw-v0.9, 2026-12-06). See
+  [power testing](../bench/power-testing.md), section 2.
+
+  ```sh
+  <python-with-pyjoulescope> embedded/tools/joulescope_server.py --start &
+  embedded/tools/joulescope_server.py --status   # range mode not 0
+  ```
+
+  `--measure-python` (default `~/opt/joulescope-mcp/.venv/bin/python`) must be
+  an interpreter that can import `pyjoulescope_driver`.
 - **Set `--config` for the target.** It defaults to
   `power-configs/imutag-400.json`, and `--target` to `IMUTagNandBmp581`. The
   thresholds below are sized for that configuration.
@@ -432,9 +449,13 @@ hash is recorded regardless.
 4. **Qualify, once per target that will fly.** Attach a board of that type,
    flash it from the release with `flash_release.py`, then
    `tag_release_check.py --skip-build --target <Tag> --bin-dir <tools>`
-   (CompassTag with `--config` and bounds, as above). Keep the
-   output directory and write the
-   release tag and image SHA-256 into it.
+   (CompassTag with `--config` and bounds, as above), with the Joulescope
+   server running and, for IMUTag, `tag-attach-cycle` in `<tools>` (*Before
+   starting*, above). Measure the outgoing image for 120 s before flashing
+   (*Publishing the qualification*, below). A target that flies in more than
+   one configuration, such as PresTag with high resolution or low noise, is
+   qualified once per configuration with `--config`. Keep the output directory
+   and write the release tag and image SHA-256 into it.
 5. **Write the result into the release.** The release page is where someone
    decides whether an image may fly, so the answer belongs there and not only
    in a local directory. See *Publishing the qualification* below.

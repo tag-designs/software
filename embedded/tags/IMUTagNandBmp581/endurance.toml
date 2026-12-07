@@ -12,7 +12,7 @@ target = "IMUTagNandBmp581"
 tag_type = "IMUTAG"
 default_for_type = true
 data_layout_version = 1          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
-measured_firmware = "eb0ba0d3"
+measured_firmware = "fw-v0.9"      # qualified 2026-12-06: 578.5 uA at 400 Hz, 3.693 V
 supply_v = 3.7
 
 cells = ["LiPo12", "LiPo20"]

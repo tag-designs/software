@@ -15,7 +15,7 @@ target = "PresTag"
 tag_type = "PRESTAG"
 default_for_type = true
 data_layout_version = 1          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
-measured_firmware = "fw-v0.8"    # newest firmware the numbers were taken on
+measured_firmware = "fw-v0.9"    # newest firmware the numbers were taken on; qualified 2026-12-06: 0.36, 0.88 and 1.30 uA (60 s; 20 s high res; 20 s high res + low noise)
 supply_v = 2.5
 
 cells = ["MS621FE", "MS920SE"]
