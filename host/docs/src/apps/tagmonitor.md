@@ -309,7 +309,7 @@ activity; there is no period setting. Its run time, at each activity level
 | Default | 15% | 0.89–0.91 µA | 250–260 days | 500–510 days | 360 days, external flash |
 | Default | 20% | 0.92–0.94 µA | 240–250 days | 490–500 days | 360 days, external flash |
 
-Measured on 3.1.0 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+Measured on fw-v0.9 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
 
 <!-- /endurance-table -->
 
@@ -360,7 +360,7 @@ Run time at representative settings, from the figures the **Run Time** summary u
 | 30 s, low noise | 0.90–0.95 µA | 240–250 days | 480–510 days | 360 days, external flash |
 | 20 s, low noise | 1.3 µA | 170–180 days | 340–350 days | 240 days, external flash |
 
-Measured on fw-v0.8 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+Measured on fw-v0.9 at 2.5 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
 
 <!-- /endurance-table -->
 
@@ -392,7 +392,7 @@ summary uses:
 | 800 Hz | 770 µA | 16 h | 26 h | 6.8 h, 2 Gbit NAND |
 | 1600 Hz | 990 µA | 12 h | 20 h | 3.4 h, 2 Gbit NAND |
 
-Measured on eb0ba0d3 at 3.7 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
+Measured on fw-v0.9 at 3.7 V. Battery figures use the cell's nominal capacity, so they are an upper bound. Figures count from the start of logging, with no hibernation.
 
 <!-- /endurance-table -->
 

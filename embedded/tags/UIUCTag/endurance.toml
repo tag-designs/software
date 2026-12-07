@@ -11,7 +11,7 @@ target = "UIUCTag"
 tag_type = "UIUCTAG"
 default_for_type = true
 data_layout_version = 2          # TAG_IDENTITY_DATA_LAYOUT_VERSION it describes
-measured_firmware = "3.1.0"
+measured_firmware = "fw-v0.9"      # UIUCTag 3.1.0; qualified 2026-12-06: 0.82 uA still
 supply_v = 2.5
 
 cells = ["MS621FE", "MS920SE"]
