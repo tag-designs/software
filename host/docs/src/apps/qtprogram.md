@@ -47,8 +47,9 @@ Monitor, and records the result in a CSV file.
   used. With several, Tag Programmer asks which; **Station ▸ Choose Base…**
   switches to another at any time.
 - The first time Tag Programmer opens, it asks whether to **attach
-  automatically**. Connecting to a tag restarts it, which ends a deployment
-  that is running. On a programming bench, answer **Yes**. You can change this
+  automatically**. Connecting to a tag restarts it. A running deployment
+  carries on until it is stopped or reaches a stop condition; only an IMUTag's
+  collection pauses and restarts. On a programming bench, answer **Yes**. You can change this
   later under **Station ▸ Attach Automatically**.
 - The first time, it also asks where to keep the **record**: a CSV file with
   one line for every tag programmed. The default is

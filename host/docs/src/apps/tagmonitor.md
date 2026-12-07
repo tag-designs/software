@@ -13,8 +13,12 @@ logging, download finished data, and inspect error messages.
   have. Elsewhere install it once, for example
   `sudo apt install libwebkit2gtk-4.1-0` on Ubuntu or Debian. Windows 10 and
   11 and macOS need nothing extra.
-- Tag Monitor attaches to a tag as soon as it opens. **Attaching restarts the
-  tag, which ends a deployment that is running.**
+- Tag Monitor attaches to a tag as soon as it opens. Attaching restarts the
+  tag, but **a running deployment carries on**: tags keep collecting until
+  they are stopped or reach a stop condition. An IMUTag is the partial
+  exception: the attach pauses its collection, which then restarts, so its log
+  has a gap there that begins a new
+  [timing segment](../reference/sqlite-logs.md#imutag-timing-segments).
 - Tag Monitor talks to the tag through the base, and a base answers only one
   program at a time. Close any other program using the base first.
 

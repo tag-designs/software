@@ -247,7 +247,7 @@ A `CheckStatus` is `{level, text}`; all start Pending with empty text. `set()` e
 
 Before `begin`, `MainWindow::start` (lines 334-350) asks once, if the setting `resetsAcknowledged` is missing:
 - Question box "Attach Automatically?", buttons Yes/No, default No.
-- Text: "Tag Programmer can connect to each tag as soon as it finds the base, so its state and identity are shown without pressing Attach.\n\nConnecting resets the tag, which ends a deployment that is running. Attach automatically from now on? (Station > Attach Automatically changes this.)"
+- Text: "Tag Programmer can connect to each tag as soon as it finds the base, so its state and identity are shown without pressing Attach.\n\nConnecting resets the tag. A running deployment carries on, though an IMUTag's collection pauses and restarts. Attach automatically from now on? (Station > Attach Automatically changes this.)"
 - The answer is saved.
 
 **Programmer check** (lines 159-182):
