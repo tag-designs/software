@@ -22,8 +22,9 @@ applied by Tag View without being asked.
   `sudo apt install libwebkit2gtk-4.1-0` on Ubuntu or Debian. Windows 10 and
   11 and macOS need nothing extra.
 - Connect the tag to its base, and the base to the computer. Tag Calibrator
-  attaches to the tag as soon as it opens. Attaching restarts the tag, which
-  ends a deployment that is running.
+  attaches to the tag as soon as it opens. Attaching restarts the tag, but a
+  running deployment carries on until it is stopped or reaches a stop
+  condition; only an IMUTag's collection pauses and restarts.
 - Only an IDLE tag is calibrated. A tag that is running a deployment or holds
   data is refused with **Tag not in idle state**; finish with it in Tag
   Monitor first.

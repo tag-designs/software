@@ -239,8 +239,9 @@
   async function promptAutoAttach(p) {
     const on = await Kit.confirm("Attach Automatically?",
       "Tag Programmer can connect to each tag as soon as it finds the base, so its state and identity " +
-      "are shown without pressing Attach.\n\nConnecting resets the tag, which ends a deployment that is " +
-      "running. Attach automatically from now on? (Station > Attach Automatically changes this.)",
+      "are shown without pressing Attach.\n\nConnecting resets the tag. A running deployment carries on, " +
+      "though an IMUTag's collection pauses and restarts. Attach automatically from now on? " +
+      "(Station > Attach Automatically changes this.)",
       null,
       [{ label: "No", value: false, default: true, enter: true, cancel: true }, { label: "Yes", value: true }]);
     answer(p.id, on ? "ok" : "cancel");
