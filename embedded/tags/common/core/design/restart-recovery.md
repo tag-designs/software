@@ -70,6 +70,16 @@ Verified 2026-11-05 on a never-flashed U375 breakout: `OPTR` went from
 `0x1FEFF0AA` to `0x1BEFF0AA` (only `nSWBOOT0` changed). The image booted
 after a power cycle, and a second programming left `OPTR` unchanged.
 
+The host makes the same change too. The image can only make it once its
+startup has reached voltage range 1, and on 2026-12-07 a new IMUTag started
+by the programmer's jump hung in `__early_init` waiting for range 1, so the
+fix never ran and every reset started the ROM bootloader. `tagprobe::program`
+(Tag Programmer, `tag-flash`) now sets the option bytes itself after
+programming a U375 that still needs them, from a reset halt in range 1, and
+lets the option-byte load start the image. See
+`host/libraries/tagprobe-rs/design/architecture.md`. The routine here stays
+as a second line for images programmed by any other route.
+
 ## Reattach versus failure
 
 Recovery resumes an active run when the boot is a reattach:
