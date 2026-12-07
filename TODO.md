@@ -461,19 +461,29 @@ configuration's own page, the state-marker overflow and reset markers, PresTag
 F2/F3 and the L4 monitor's remaining checks -- and qualify once, rather than
 landing and measuring them one at a time. Host tool fixes are not held back.
 
-- **Monitor version 0x21 for the mailbox images rides in the batch (decided
-  2026-11-04).** IMUTag (`handlersU3.c`) and the L4 mailbox images publish
-  `DEBUGVERSION_MAILBOX` (0x21); DebugMonitor images keep `DEBUGVERSION`
-  (0x20) and are unchanged (see `docs/shared/monitor-interface.md`, Monitor
-  versions). Hosts up to v4.0.1 refuse a 0x21 IMUTag, so the host release that
-  accepts it must ship first.
+- **Find why a new U375 stays in range 2 when started by the programmer's
+  jump (found 2026-12-07).** On a new IMUTag (`00303143433650090031002F`),
+  fw-v0.9 started by `tagprobe::program`'s jump hung in `__early_init`:
+  ChibiOS wrote `PWR_VOSR = R1EN | BOOSTEN` and waited for `R1RDY |
+  BOOSTRDY`, but the register stayed at `0x01020102` (booster ready, still
+  range 2). From a clean reset halt the same write reaches `0x01010101` at
+  once. So it depends on the state the programming step leaves behind,
+  probably the flash algorithm's clocks or power settings. It stopped
+  `tagFixBootOptionBytes()` from ever running. `tagprobe` now sets the option
+  bytes itself (2e82de15), so programming no longer depends on it, but every
+  boot runs the same startup. Reproduce by programming a never-flashed U375
+  with the option-byte step disabled, halt without reset, and compare
+  `PWR_VOSR`, `RCC_CFGR4`, `RCC_CR` and `RCC_ICSCR1` with a cold boot.
 
-- **STM32U375 boot option bytes ride in the batch (verified 2026-11-05).**
-  Every U375 image sets `nSWBOOT0 = 0`, `nBOOT0 = 1` at its first start on a
-  new board and resets once (`tagFixBootOptionBytes()` in
-  `common/core/src/main.c`; see
-  [Restart Recovery](embedded/tags/common/core/design/restart-recovery.md#stm32u375-boot-option-bytes)).
-  Qualification should include one never-flashed board.
+- **ChibiOS's U3 startup timeouts can never fire.** `halRegWaitAllSet32X()`
+  in `hal_lld.c` times its waits with the DWT cycle counter, but
+  `DEMCR.TRCENA` is 0 that early, so `CYCCNT` reads 0 and never advances
+  (seen 2026-12-07). A wait that does not complete, such as the range-1 wait
+  above, spins for ever instead of taking the failure path, which itself only
+  halts. Either set `TRCENA` (and `DWT_CTRL.CYCCNTENA`) before the clock
+  setup, in the board's `__early_init` or a tag-local override, or bound the
+  waits another way. It is in `ChibiOS/`, so fix it locally rather than
+  editing the submodule.
 
 - **Give the stored configuration its own page (part 2).** Part 1 of
   [the proposal](embedded/tags/design/proposals/stored-config-write-is-unchecked.md) landed
