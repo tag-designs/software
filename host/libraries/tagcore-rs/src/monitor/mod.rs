@@ -321,6 +321,11 @@ pub struct TagMonitor {
     /// True when this session set RCC_AHB1ENR.DMA1EN on an STM32L4, so
     /// [`detach`](TagMonitor::detach) clears it again.
     l4_dma_clock_set: bool,
+    /// True when the last [`attach`](TagMonitor::attach) found a blank board
+    /// (see [`TagMonitor::found_no_firmware`]). Cleared at
+    /// the start of every attach, not by detach, so it outlives the failed
+    /// attach that set it.
+    no_firmware: bool,
 }
 
 /// Same as [`TagMonitor::new`].
@@ -358,6 +363,7 @@ impl TagMonitor {
             target_family: TargetFamily::Unknown,
             target_idcode: 0,
             monitor_stats: TagMonitorStats::default(),
+            no_firmware: false,
             l4_dma_clock_set: false,
             transport: Transport::DebugMonitor,
         }
@@ -371,6 +377,17 @@ impl TagMonitor {
     /// True while the probe is open.
     pub fn is_attached(&self) -> bool {
         self.link.is_attached()
+    }
+
+    /// True when the last [`attach`](Self::attach) failed because the tag
+    /// has no firmware: the first word of flash read erased, so it is a
+    /// blank board. On an STM32L4 this is checked when FLASH_SR.PEMPTY is
+    /// set; on an STM32U3, while the core is halted at its reset vector.
+    ///
+    /// Retrying the attach cannot help; programming the tag can. False after
+    /// a successful attach and after a failure for any other reason.
+    pub fn found_no_firmware(&self) -> bool {
+        self.no_firmware
     }
 
     /// The family detected at attach; [`TargetFamily::Unknown`] when
@@ -433,6 +450,21 @@ impl TagMonitor {
         self.clear_session();
         self.target_family = TargetFamily::Unknown;
         self.target_idcode = 0;
+    }
+
+    /// True when the first word of main flash reads erased, so the tag holds
+    /// no image: a blank board.
+    ///
+    /// Both families keep main flash at `0x0800_0000`, with an image's vector
+    /// table (its initial stack pointer first) at its start, and erased
+    /// flash reads all ones on both. False if the read fails (logged): the
+    /// caller then goes on as if an image were present.
+    fn flash_is_blank(&mut self) -> bool {
+        /// Start of main flash on the STM32L4 and STM32U3.
+        const FLASH_BASE: u32 = 0x0800_0000;
+        /// What a word of erased flash reads as.
+        const ERASED_WORD: u32 = 0xFFFF_FFFF;
+        self.read_word(FLASH_BASE) == Some(ERASED_WORD)
     }
 
     /// Reads one little-endian word of target memory through the
@@ -619,6 +651,7 @@ impl TagMonitor {
             return false;
         }
         self.clear_all();
+        self.no_firmware = false;
 
         if !self.link.attach(usbdev) {
             error!("Attach failed");

@@ -1106,8 +1106,10 @@ impl Station {
     /// On success it sets the Tag row, reads the status, detects the tag type,
     /// starts the status poll and re-checks the firmware. If nothing was
     /// attached it retries `tries - 1` more times, [`ATTACH_RETRY`] apart (the
-    /// ST-LINK may still be held after the connect check). When the tries run
-    /// out, or the link opened but the firmware does not answer `TagInfo`, it
+    /// ST-LINK may still be held after the connect check), unless the attach
+    /// found a blank board ([`Tag::found_no_firmware`]), which no retry can
+    /// change. When the tries run out, the board is blank, or the link
+    /// opened but the firmware does not answer `TagInfo`, it
     /// detaches and takes the tag for a blank board or one in its bootloader:
     /// the Tag row warns and asks for the tag type.
     fn attach_tag(&mut self, tries: u32) {
@@ -1123,7 +1125,9 @@ impl Station {
             self.check_firmware();
             return;
         }
-        if tries > 1 && !self.attached() {
+        // A blank board is known at the first try; retrying would only
+        // reset it again and log the same thing.
+        if tries > 1 && !self.attached() && !self.tag.found_no_firmware() {
             self.attach_retry = Some((Instant::now() + ATTACH_RETRY, tries - 1));
             return;
         }
