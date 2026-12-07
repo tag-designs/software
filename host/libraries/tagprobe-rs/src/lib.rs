@@ -27,7 +27,9 @@
 //! - [`connect_check`], [`program`], [`erase_all`] and [`read_memory`] all
 //!   hold the tag in reset to attach. A running log is ended, and the tag
 //!   reboots its firmware afterwards. [`program`] also rewrites internal
-//!   flash, and [`erase_all`] empties it.
+//!   flash, and [`erase_all`] empties it. On an STM32U375 that still boots
+//!   from its BOOT0 pin, [`program`] also writes the boot option bytes,
+//!   once per board.
 //!
 //! # Threading
 //!
@@ -115,6 +117,68 @@ const L4_FLASH_SR: u64 = 0x4002_2010;
 const L4_FLASH_SR_PEMPTY: u32 = 1 << 17;
 /// Start of internal flash, where every tag image's vector table sits.
 const FLASH_BASE: u64 = 0x0800_0000;
+
+/// STM32U3 `FLASH_NSKEYR`: the non-secure flash control unlock keys go here.
+const U3_FLASH_KEYR: u64 = 0x4002_2008;
+/// STM32U3 `FLASH_OPTKEYR`: the option-byte unlock keys go here.
+const U3_FLASH_OPTKEYR: u64 = 0x4002_2010;
+/// STM32U3 `FLASH_NSSR`: busy and error flags of a flash operation.
+const U3_FLASH_SR: u64 = 0x4002_2020;
+/// STM32U3 `FLASH_NSCR`: the lock bits and operation start bits.
+const U3_FLASH_CR: u64 = 0x4002_2028;
+/// STM32U3 `FLASH_OPTR`: the user option bytes, including the boot selection.
+const U3_FLASH_OPTR: u64 = 0x4002_2040;
+/// STM32U3 `FLASH_BOOT0R`: the non-secure boot address used when BOOT0 is 0.
+const U3_FLASH_BOOT0R: u64 = 0x4002_2044;
+/// STM32U3 `RCC_AHB1ENR2`, whose `PWREN` (bit 2) clocks the power controller.
+const U3_RCC_AHB1ENR2: u64 = 0x4003_0C94;
+/// STM32U3 `RCC_CFGR4`: the EPOD booster's clock source and divider.
+const U3_RCC_CFGR4: u64 = 0x4003_0C28;
+/// STM32U3 `PWR_VOSR`: core voltage range and booster selection and ready bits.
+const U3_PWR_VOSR: u64 = 0x4003_080C;
+
+/// First key of the flash control unlock sequence (RM0487).
+const U3_FLASH_KEY1: u32 = 0x4567_0123;
+/// Second key of the flash control unlock sequence.
+const U3_FLASH_KEY2: u32 = 0xCDEF_89AB;
+/// First key of the option-byte unlock sequence.
+const U3_OPT_KEY1: u32 = 0x0819_2A3B;
+/// Second key of the option-byte unlock sequence.
+const U3_OPT_KEY2: u32 = 0x4C5D_6E7F;
+/// `FLASH_NSCR.LOCK`: the control register is locked.
+const U3_CR_LOCK: u32 = 1 << 31;
+/// `FLASH_NSCR.OPTLOCK`: the option bytes are locked.
+const U3_CR_OPTLOCK: u32 = 1 << 30;
+/// `FLASH_NSCR.OBL_LAUNCH`: load the option bytes, which resets the part.
+const U3_CR_OBL_LAUNCH: u32 = 1 << 27;
+/// `FLASH_NSCR.OPTSTRT`: program the option bytes written to `FLASH_OPTR`.
+const U3_CR_OPTSTRT: u32 = 1 << 17;
+/// `FLASH_NSSR.BSY`: a flash operation is in progress.
+const U3_SR_BSY: u32 = 1 << 16;
+/// `FLASH_NSSR.EOP` and the error flags (OPERR, PROGERR, WRPERR, PGAERR,
+/// SIZERR, PGSERR, OPTWERR), all write-1-to-clear.
+const U3_SR_EOP_AND_ERRORS: u32 = 0x0000_20FB;
+/// The `FLASH_NSSR` error flags alone; the firmware's `TAG_OB_SR_ERRORS`.
+const U3_SR_ERRORS: u32 = 0x0000_20FA;
+/// `FLASH_OPTR.TZEN`: TrustZone enabled.
+const U3_OPTR_TZEN: u32 = 1 << 31;
+/// `FLASH_OPTR.nBOOT0`: the BOOT0 value used when `nSWBOOT0` is 0.
+const U3_OPTR_NBOOT0: u32 = 1 << 27;
+/// `FLASH_OPTR.nSWBOOT0`: 1 takes BOOT0 from the pin, 0 from `nBOOT0`.
+const U3_OPTR_NSWBOOT0: u32 = 1 << 26;
+/// `FLASH_OPTR.RDP`: the read protection level.
+const U3_OPTR_RDP: u32 = 0xFF;
+/// `FLASH_OPTR.RDP` at level 0, no protection.
+const U3_RDP_LEVEL0: u32 = 0xAA;
+/// `FLASH_BOOT0R.ADD`: the boot address field, in its register position.
+const U3_BOOT0R_ADD: u32 = 0xFFFF_FF80;
+/// `PWR_VOSR` value selecting range 1 with the booster (`R1EN | BOOSTEN`).
+const U3_VOSR_RANGE1_BOOST: u32 = 0x0000_0101;
+/// `PWR_VOSR` ready bits for range 1 and the booster (`R1RDY | BOOSTRDY`).
+const U3_VOSR_RANGE1_BOOST_READY: u32 = 0x0101_0000;
+/// How long a flash operation or a voltage change may take before it is
+/// given up.
+const U3_WAIT: Duration = Duration::from_millis(500);
 
 /// Which probe-rs driver drives a base.
 ///
@@ -424,8 +488,8 @@ pub enum Erase {
 /// loop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Progress {
-    /// An operation started: "Reading back", "Erasing", "Programming" or
-    /// "Verifying".
+    /// An operation started: "Reading back", "Erasing", "Programming",
+    /// "Verifying", or on a new STM32U375 "Setting boot option bytes".
     Step(&'static str),
     /// Bytes done of a total, for the step under way.
     ///
@@ -453,10 +517,14 @@ fn operation_name(op: ProgressOperation) -> &'static str {
 }
 
 /// Erases as `erase` says, programs and verifies `elf` in one session, clears
-/// FLASH_SR.PEMPTY on an STM32L4 if it is set, and starts the image with a
-/// debugger jump to its vector table (STM32_Programmer_CLI's `-g
-/// 0x08000000`). One session, so no reset falls between the erase and the
-/// program.
+/// FLASH_SR.PEMPTY on an STM32L4 if it is set, sets the boot option bytes of
+/// an STM32U375 that still boots from the BOOT0 pin, and starts the image.
+/// One session, so no reset falls between the erase and the program.
+///
+/// The image is normally started with a debugger jump to its vector table
+/// (STM32_Programmer_CLI's `-g 0x08000000`). On a U375 whose option bytes
+/// were just set it starts instead from the option-byte load's reset, which
+/// also makes its first boot after programming a cold boot.
 ///
 /// The counterpart of qtprogram's STM32_Programmer_CLI program call. `chip`
 /// comes from [`chip_for`]; `on_progress` is called synchronously with
@@ -464,15 +532,15 @@ fn operation_name(op: ProgressOperation) -> &'static str {
 /// the session; a full L432 image takes seconds, longer through
 /// [`Driver::FieldSafe`].
 ///
-/// The tag is held in reset to attach, so whatever it was doing ends. The
-/// image is started by setting SP and PC from the vector table and resuming
-/// the core, not by a reset, so the first boot after programming is not a
-/// cold boot; the tag's next reset boots it normally.
+/// The tag is held in reset to attach, so whatever it was doing ends. When
+/// the image is started by the jump, the first boot after programming is not
+/// a cold boot; the tag's next reset boots it normally.
 ///
 /// # Errors
 ///
 /// A message if the attach fails, the range erase fails, programming or
-/// verification fails, PEMPTY will not clear, or the core cannot be started.
+/// verification fails, PEMPTY will not clear, the boot option bytes cannot
+/// be set, or the core cannot be started.
 /// A failure after the erase leaves the tag with partly erased or programmed
 /// flash, which another program call repairs.
 pub fn program(
@@ -525,6 +593,11 @@ pub fn program(
     }
     let mut core = session.core(0).map_err(|e| e.to_string())?;
     clear_l4_pempty(&mut core)?;
+    // A new STM32U375 boots from the BOOT0 pin until its option bytes are
+    // set; setting them ends with a reset that boots the image.
+    if set_u3_boot_option_bytes(&mut core, &mut on_progress)? {
+        return Ok(());
+    }
     // Start as `-g 0x08000000` does: SP and PC from the vector table.
     let sp = core.read_word_32(FLASH_BASE).map_err(|e| e.to_string())?;
     let pc = core
@@ -569,6 +642,213 @@ fn clear_l4_pempty(core: &mut probe_rs::Core<'_>) -> Result<(), String> {
         return Err("FLASH_SR.PEMPTY is still set; the tag would boot its ROM bootloader".into());
     }
     Ok(())
+}
+
+/// What to do about an STM32U3's boot option bytes, decided from `FLASH_OPTR`
+/// and `FLASH_BOOT0R`; see [`boot_option_plan`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BootOptionPlan {
+    /// `nSWBOOT0 = 0`, `nBOOT0 = 1`: the part boots from flash already.
+    AlreadySet,
+    /// Write this `FLASH_OPTR` value: `nSWBOOT0` cleared, `nBOOT0` set, every
+    /// other bit kept.
+    Write(u32),
+    /// The part is in a state this code will not change, for the reason
+    /// given.
+    Refuse(&'static str),
+}
+
+/// Decides whether an STM32U3's boot option bytes need writing, with the
+/// guards of the firmware's `tagFixBootOptionBytes()`.
+///
+/// A factory-fresh STM32U375 reads `FLASH_OPTR = 0x1FEFF0AA`: `nSWBOOT0 = 1`,
+/// so its boot follows the BOOT0 pin, and a programmed tag can start the ROM
+/// bootloader after a reset. The fix clears `nSWBOOT0` and sets `nBOOT0`,
+/// and is only made with TrustZone off, RDP at level 0 and `BOOT0R`
+/// selecting `0x08000000`; any other state is refused.
+fn boot_option_plan(optr: u32, boot0r: u32) -> BootOptionPlan {
+    if optr & (U3_OPTR_NSWBOOT0 | U3_OPTR_NBOOT0) == U3_OPTR_NBOOT0 {
+        return BootOptionPlan::AlreadySet;
+    }
+    if optr & U3_OPTR_TZEN != 0 {
+        return BootOptionPlan::Refuse("TrustZone is enabled");
+    }
+    if optr & U3_OPTR_RDP != U3_RDP_LEVEL0 {
+        return BootOptionPlan::Refuse("read protection is not at level 0");
+    }
+    if boot0r & U3_BOOT0R_ADD != FLASH_BASE as u32 {
+        return BootOptionPlan::Refuse("BOOT0R does not select flash at 0x08000000");
+    }
+    BootOptionPlan::Write((optr & !U3_OPTR_NSWBOOT0) | U3_OPTR_NBOOT0)
+}
+
+/// Polls a 32-bit register until `done` holds for its value or [`U3_WAIT`]
+/// passes; returns the last value read and whether `done` held.
+///
+/// # Errors
+///
+/// A message if a read fails.
+fn poll_word(
+    core: &mut probe_rs::Core<'_>,
+    addr: u64,
+    done: impl Fn(u32) -> bool,
+) -> Result<(u32, bool), String> {
+    let start = std::time::Instant::now();
+    loop {
+        let value = core.read_word_32(addr).map_err(|e| e.to_string())?;
+        if done(value) {
+            return Ok((value, true));
+        }
+        if start.elapsed() > U3_WAIT {
+            return Ok((value, false));
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// On an STM32U3 whose boot still follows the BOOT0 pin, sets `nSWBOOT0 = 0`,
+/// `nBOOT0 = 1` and reloads the option bytes, so the tag boots its image
+/// from flash. Returns true when it did: the load's reset has then started
+/// the image. Returns false, changing nothing, on any other part or when
+/// the bits are already set.
+///
+/// Every U375 image makes the same change itself at its first start
+/// (`tagFixBootOptionBytes()`), but only once its startup has switched the
+/// core to voltage range 1, which flash and option-byte programming need.
+/// Started by the debugger jump straight after programming, that switch can
+/// fail and leave the image waiting for ever before `main()`, on a board
+/// whose every reset then starts the ROM bootloader. Doing it here does not
+/// depend on the image's startup.
+///
+/// The sequence, from a reset halt so the power and flash controllers are
+/// in their reset state: clock the power controller, select range 1 with
+/// the EPOD booster (clocked from MSIS, as the firmware's flash writer does)
+/// and wait for both ready flags; unlock flash and the option bytes, write
+/// `FLASH_OPTR`, start the option-byte program and wait for it; check the
+/// error flags; launch the option-byte load, which resets the part; then
+/// read `FLASH_OPTR` back and resume the core should it be halted.
+///
+/// # Errors
+///
+/// A message, after which the tag may not boot its image after a reset, if
+/// the option bytes are in a state [`boot_option_plan`] refuses, range 1 is
+/// not reached, flash will not unlock, the option-byte program reports an
+/// error (flash and option bytes are locked again first) or does not
+/// finish, or the value read back after the load is not the one written.
+///
+/// # Warning
+///
+/// Removing power during the option-byte program can corrupt the option
+/// bytes, as with any option-byte change. It takes milliseconds and happens
+/// once per board.
+fn set_u3_boot_option_bytes(
+    core: &mut probe_rs::Core<'_>,
+    on_progress: &mut impl FnMut(Progress),
+) -> Result<bool, String> {
+    let u3 = core
+        .read_word_32(u64::from(U3_DBGMCU_IDCODE))
+        .is_ok_and(|id| (id & 0xfff) as u16 == DEV_U375);
+    if !u3 {
+        return Ok(false);
+    }
+    let read = |core: &mut probe_rs::Core<'_>, addr: u64| {
+        core.read_word_32(addr).map_err(|e| e.to_string())
+    };
+    let write = |core: &mut probe_rs::Core<'_>, addr: u64, value: u32| {
+        core.write_word_32(addr, value).map_err(|e| e.to_string())
+    };
+    let optr = read(core, U3_FLASH_OPTR)?;
+    let boot0r = read(core, U3_FLASH_BOOT0R)?;
+    let wanted = match boot_option_plan(optr, boot0r) {
+        BootOptionPlan::AlreadySet => return Ok(false),
+        BootOptionPlan::Refuse(why) => {
+            return Err(format!(
+                "Cannot set the boot option bytes (FLASH_OPTR=0x{optr:08x}): {why}. \
+                 The tag may start its ROM bootloader instead of the image after a reset"
+            ));
+        }
+        BootOptionPlan::Write(value) => value,
+    };
+    on_progress(Progress::Step("Setting boot option bytes"));
+
+    core.reset_and_halt(U3_WAIT)
+        .map_err(|e| format!("Cannot halt the tag at reset: {e}"))?;
+
+    // Voltage range 1 with the booster, as the firmware's flash writer
+    // selects before programming.
+    let enr = read(core, U3_RCC_AHB1ENR2)?;
+    write(core, U3_RCC_AHB1ENR2, enr | (1 << 2))?;
+    let cfgr4 = read(core, U3_RCC_CFGR4)?;
+    write(core, U3_RCC_CFGR4, (cfgr4 & !0xF003) | 0x1)?;
+    write(core, U3_PWR_VOSR, U3_VOSR_RANGE1_BOOST)?;
+    let (vosr, ready) = poll_word(core, U3_PWR_VOSR, |v| {
+        v & U3_VOSR_RANGE1_BOOST_READY == U3_VOSR_RANGE1_BOOST_READY
+    })?;
+    if !ready {
+        return Err(format!(
+            "Cannot set the boot option bytes: voltage range 1 was not reached (PWR_VOSR=0x{vosr:08x})"
+        ));
+    }
+
+    let (_, idle) = poll_word(core, U3_FLASH_SR, |v| v & U3_SR_BSY == 0)?;
+    if !idle {
+        return Err("Cannot set the boot option bytes: flash stays busy".into());
+    }
+    // A key written while already unlocked locks the register until reset,
+    // so unlock only what is locked.
+    if read(core, U3_FLASH_CR)? & U3_CR_LOCK != 0 {
+        write(core, U3_FLASH_KEYR, U3_FLASH_KEY1)?;
+        write(core, U3_FLASH_KEYR, U3_FLASH_KEY2)?;
+    }
+    if read(core, U3_FLASH_CR)? & U3_CR_OPTLOCK != 0 {
+        write(core, U3_FLASH_OPTKEYR, U3_OPT_KEY1)?;
+        write(core, U3_FLASH_OPTKEYR, U3_OPT_KEY2)?;
+    }
+    let cr = read(core, U3_FLASH_CR)?;
+    if cr & (U3_CR_LOCK | U3_CR_OPTLOCK) != 0 {
+        return Err(format!(
+            "Cannot set the boot option bytes: flash will not unlock (FLASH_NSCR=0x{cr:08x})"
+        ));
+    }
+
+    write(core, U3_FLASH_SR, U3_SR_EOP_AND_ERRORS)?;
+    write(core, U3_FLASH_OPTR, wanted)?;
+    write(core, U3_FLASH_CR, cr | U3_CR_OPTSTRT)?;
+    let (sr, done) = poll_word(core, U3_FLASH_SR, |v| v & U3_SR_BSY == 0)?;
+    if !done || sr & U3_SR_ERRORS != 0 {
+        let cr = read(core, U3_FLASH_CR)?;
+        write(core, U3_FLASH_CR, cr | U3_CR_OPTLOCK | U3_CR_LOCK)?;
+        return Err(format!(
+            "Cannot set the boot option bytes: the option-byte program {} (FLASH_NSSR=0x{sr:08x})",
+            if done { "failed" } else { "did not finish" }
+        ));
+    }
+
+    // The load resets the part; the write that starts it may not complete
+    // cleanly as seen from the probe, so its result is not checked.
+    let cr = read(core, U3_FLASH_CR)?;
+    let _ = core.write_word_32(U3_FLASH_CR, cr | U3_CR_OBL_LAUNCH);
+    std::thread::sleep(Duration::from_millis(100));
+
+    let mut after = None;
+    for _ in 0..10 {
+        if let Ok(v) = core.read_word_32(U3_FLASH_OPTR) {
+            after = Some(v);
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    if core.core_halted().unwrap_or(false) {
+        core.run()
+            .map_err(|e| format!("Cannot start the image: {e}"))?;
+    }
+    match after {
+        Some(v) if v == wanted => Ok(true),
+        Some(v) => Err(format!(
+            "The boot option bytes read 0x{v:08x} after loading, not 0x{wanted:08x}"
+        )),
+        None => Err("Cannot read the boot option bytes back after loading them".into()),
+    }
 }
 
 /// Reads the part's internal flash size from its flash size register, for
@@ -663,6 +943,39 @@ mod tests {
         assert_eq!(chip_for(DEV_L432, Some(0x40000)), Ok("STM32L432KC"));
         assert_eq!(chip_for(DEV_U375, Some(0x100000)), Ok("STM32U375RG"));
         assert!(chip_for(0x123, None).is_err());
+    }
+
+    /// Checks the STM32U3 boot option-byte decision: the factory value is
+    /// fixed by clearing nSWBOOT0 alone, a fixed part is left alone, and
+    /// TrustZone, read protection or a boot address away from flash refuse.
+    #[test]
+    fn boot_option_plan_follows_the_firmware_guards() {
+        let flash = 0x0800_007F;
+        assert_eq!(
+            boot_option_plan(0x1FEF_F0AA, flash),
+            BootOptionPlan::Write(0x1BEF_F0AA)
+        );
+        assert_eq!(
+            boot_option_plan(0x1BEF_F0AA, flash),
+            BootOptionPlan::AlreadySet
+        );
+        // nSWBOOT0 = 0 but nBOOT0 = 0: boots the bootloader; set nBOOT0.
+        assert_eq!(
+            boot_option_plan(0x13EF_F0AA, flash),
+            BootOptionPlan::Write(0x1BEF_F0AA)
+        );
+        assert!(matches!(
+            boot_option_plan(0x9FEF_F0AA, flash),
+            BootOptionPlan::Refuse(_)
+        ));
+        assert!(matches!(
+            boot_option_plan(0x1FEF_F0BB, flash),
+            BootOptionPlan::Refuse(_)
+        ));
+        assert!(matches!(
+            boot_option_plan(0x1FEF_F0AA, 0x0BF9_007F),
+            BootOptionPlan::Refuse(_)
+        ));
     }
 
     /// Checks that any identity string selects the stock driver and none

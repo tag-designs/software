@@ -24,8 +24,8 @@ use log::{debug, error, log, warn};
 use super::abi::{DEBUGVERSION_MAILBOX, command_word, info, op, operation_name, protocol};
 use super::cortex_m::*;
 use super::{
-    STM32L4_DBGMCU_CR, STM32L4_DBGMCU_CR_DBG_SLEEP, STM32L4_DBGMCU_IDCODE,
-    STM32L4_RCC_AHB1ENR, STM32L4_RCC_AHB1ENR_DMA1EN, TagMonitor, TargetFamily, ms,
+    STM32L4_DBGMCU_CR, STM32L4_DBGMCU_CR_DBG_SLEEP, STM32L4_DBGMCU_IDCODE, STM32L4_RCC_AHB1ENR,
+    STM32L4_RCC_AHB1ENR_DMA1EN, TagMonitor, TargetFamily, ms,
 };
 
 // The flash empty check is an STM32L4 feature. On the STM32U3 FLASH_SR is at
@@ -443,8 +443,12 @@ impl TagMonitor {
     /// The L4 attach sequence proper; the caller closes the probe on
     /// failure.
     ///
-    /// Resets into the monitor, warns if FLASH_SR.PEMPTY will send the part
-    /// to the ROM bootloader, then reads the monitor version. If that first
+    /// Resets into the monitor and checks FLASH_SR.PEMPTY. When it is set
+    /// and the first flash word is erased, the board is blank: it logs one
+    /// error, sets [`TagMonitor::found_no_firmware`] and returns false
+    /// without trying the monitor. When it is set over a present image, it
+    /// reports that the part may boot the ROM bootloader and carries on.
+    /// It then reads the monitor version. If that first
     /// call fails it pulses nRST, resets into the monitor again and retries
     /// once, so one missed first request (the C++ logs the same warning)
     /// does not fail the attach. The first attempt's link and call failures
@@ -475,6 +479,19 @@ impl TagMonitor {
             && let Some(flash_sr) = self.link.read_debug32(L4_FLASH_SR)
             && flash_sr & L4_FLASH_SR_PEMPTY != 0
         {
+            // An erased initial stack pointer means there is no image at
+            // all: a blank board. No monitor can answer, so stop here rather
+            // than time out on every call; the caller learns why from
+            // `found_no_firmware`. With an image present, PEMPTY may be
+            // stale, so carry on and let the calls decide.
+            if self.flash_is_blank() {
+                error!(
+                    "This tag's flash is empty (FLASH_SR.PEMPTY set, FLASH_SR=0x{flash_sr:x}): \
+                     a blank board, which runs no firmware until it is programmed"
+                );
+                self.no_firmware = true;
+                return false;
+            }
             error!(
                 "FLASH_SR.PEMPTY is set (FLASH_SR=0x{flash_sr:x}): the tag boots the ROM \
                          bootloader, not the firmware. Power-cycle the tag, or reload its option \
@@ -661,11 +678,9 @@ impl TagMonitor {
         if !std::mem::take(&mut self.l4_dma_clock_set) {
             return;
         }
-        let cleared = self
-            .read_word(STM32L4_RCC_AHB1ENR)
-            .is_some_and(|enr| {
-                self.write_word(STM32L4_RCC_AHB1ENR, enr & !STM32L4_RCC_AHB1ENR_DMA1EN)
-            });
+        let cleared = self.read_word(STM32L4_RCC_AHB1ENR).is_some_and(|enr| {
+            self.write_word(STM32L4_RCC_AHB1ENR, enr & !STM32L4_RCC_AHB1ENR_DMA1EN)
+        });
         if !cleared {
             warn!("could not clear RCC_AHB1ENR.DMA1EN; it stays on until the tag resets");
         }

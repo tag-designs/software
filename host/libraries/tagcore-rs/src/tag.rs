@@ -401,6 +401,13 @@ impl Tag {
         self.lock().monitor.is_attached()
     }
 
+    /// True when the last [`attach`](Self::attach) failed because the tag is
+    /// a blank board; see [`TagMonitor::found_no_firmware`]. Retrying the
+    /// attach cannot help.
+    pub fn found_no_firmware(&self) -> bool {
+        self.lock().monitor.found_no_firmware()
+    }
+
     /// The MCU family detected at attach; `Unknown` when detached.
     pub fn target_family(&self) -> TargetFamily {
         self.lock().monitor.target_family()

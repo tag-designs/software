@@ -129,12 +129,28 @@ the part does not have.
    the rule of `embedded/tools/flash_release.py`. With PEMPTY set after a mass
    erase, the L432 boots its ROM bootloader instead of the image until it is
    powered off. The step fails rather than leave it set.
-5. Loads SP and PC from the vector table at `0x08000000` and resumes the core,
-   as STM32_Programmer_CLI's `-g 0x08000000` did. The new image is running
-   when the call returns.
+5. On an STM32U375 whose `FLASH_OPTR` still has `nSWBOOT0 = 1` (or
+   `nBOOT0 = 0`), as every new part does, sets `nSWBOOT0 = 0`, `nBOOT0 = 1`.
+   Otherwise each reset follows the BOOT0 pin and can start the ROM
+   bootloader. The guards are the firmware's `tagFixBootOptionBytes()`:
+   TrustZone off, RDP at level 0 and `BOOT0R` at `0x08000000`, or the step
+   fails. From a reset halt it clocks the power controller, selects voltage
+   range 1 with the EPOD booster (MSIS, undivided) and waits for both ready
+   flags. Option-byte programming, like flash programming, needs range 1;
+   in range 2 it fails with `PGSERR`. It then unlocks, writes `FLASH_OPTR`,
+   starts the option-byte program and checks the error flags, and launches
+   the option-byte load. The load resets the part, which boots the image,
+   and `FLASH_OPTR` is read back. The image has the same fix at its first
+   start, but only after its startup reaches range 1. Started by the jump
+   straight after programming, a new board was seen to hang before `main()`
+   waiting for range 1, so the fix never ran (2026-12-07). Doing it here
+   does not depend on the image.
+6. Otherwise loads SP and PC from the vector table at `0x08000000` and
+   resumes the core, as STM32_Programmer_CLI's `-g 0x08000000` did. The new
+   image is running when the call returns.
 
 Progress reaches the caller as `Progress::Step` (erasing, programming,
-verifying) and `Progress::Bytes { done, total }`. The callback runs on the
+verifying, and on a new STM32U375 "Setting boot option bytes") and `Progress::Bytes { done, total }`. The callback runs on the
 caller's thread, inside probe-rs's flashing loop. It must not block.
 
 `read_memory` opens a session under reset, reads with the core held at its

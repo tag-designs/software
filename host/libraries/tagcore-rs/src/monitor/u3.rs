@@ -286,7 +286,9 @@ impl TagMonitor {
     ///
     /// 1. Arm VC_CORERESET (with the DebugMonitor bits cleared) and release
     ///    nRST, so the core halts at its reset vector; wait up to 100 polls
-    ///    for S_HALT.
+    ///    for S_HALT. If the first flash word reads erased, the board is
+    ///    blank: log one error, set [`TagMonitor::found_no_firmware`] and
+    ///    stop.
     /// 2. While halted, zero the shared block, write
     ///    [`MONITOR_REQUEST_MAGIC`] to `request` and clear any stale kick
     ///    IRQ, so the firmware sees the request before its first
@@ -329,6 +331,17 @@ impl TagMonitor {
             error!(
                 "U3 monitor attach failed: target did not halt at reset vector dhcsr=0x{dhcsr:x}"
             );
+            return false;
+        }
+
+        // With no image there is no firmware to answer the request; stop
+        // now rather than wait out the mailbox timeout. The caller learns
+        // why from `found_no_firmware`.
+        if self.flash_is_blank() {
+            error!(
+                "This tag's flash is empty: a blank board, which runs no firmware until it is programmed"
+            );
+            self.no_firmware = true;
             return false;
         }
 

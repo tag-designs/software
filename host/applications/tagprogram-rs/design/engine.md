@@ -224,8 +224,15 @@ the base, so this needs consent. `begin_checks` then:
 check_base ──► Base ok ──► (auto attach) ──► attach
 attach ──► worker: connect_check ──► SWD ok, Supply ──► attach_tag(10)
 attach_tag ──► Tag ok, TagInfo, Status, detect target ──► status poll
-           └─► no answer ──► retry every 200 ms ──► "No firmware answers" (blank board)
+           ├─► blank flash ──► "No firmware answers" at once (no retry)
+           └─► no answer ──► retry every 200 ms ──► "No firmware answers"
 ```
+
+The monitor attach knows a blank board on its first try: the first flash
+word reads erased (`Tag::found_no_firmware`), checked on an L432 when PEMPTY
+is set and on a U375 while the core is halted at its reset vector. The
+station then skips its retries, each of which would reset the board again and
+log the same failures.
 
 The base is re-found by its saved ST-LINK serial every time, because a
 replugged base has a new USB address. With one base on USB, no serial is
