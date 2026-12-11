@@ -362,7 +362,7 @@ timing uncertainty explicitly.
 | `Millisecond` | Millisecond rounded from the 1/1024-second subsecond ticks. |
 | `SubsecondTicks` | Raw subsecond tick field. |
 | `SubsecondHz` | Tick frequency for `SubsecondTicks` (1024). |
-| `Flags` | Raw header flags: `0x0400` `RESYNC` starts a new timing segment; `0x0800` `RESYNC_STORAGE_SKIP` means the previous segment ended with a storage skip; `0x1000` `RESTART_RECOVERY` means the segment follows monitor reset recovery. |
+| `Flags` | Raw header flags: `0x0400` `RESYNC` starts a new timing segment; `0x0800` `RESYNC_STORAGE_SKIP` means the previous segment ended with a storage skip; `0x1000` `RESTART_RECOVERY` means the segment follows a reset of the running tag. |
 | `Temperature` | Pressure-sensor temperature in degrees C from the page header. |
 
 `ImuSegment` has one row for collection start and one for each resync. It
@@ -392,16 +392,23 @@ can introduce page-to-page jitter.
 
 New segments begin at collection start and after explicit resync boundaries.
 Those boundaries preserve useful context when continuity may have been
-disrupted. Examples include recovery after a monitor/debug connection resets a
-running tag, or recovery after storage readback finds an erased, invalid, or
-unreadable page while restoring log cursors. A storage skip can also mark a
+disrupted. Examples include recovery after anything resets a running tag --
+attaching Tag Monitor or a debugger, or a brief loss of battery power -- or
+recovery after storage readback finds an erased, invalid, or unreadable page
+while restoring log cursors. A storage skip can also mark a
 resync when firmware had to skip external storage after a write failure.
 
 `ImuSegment.Event` records why the segment began, such as `COLLECTION_START`,
 `RESYNC`, `RESYNC_STORAGE_SKIP`, or `RESTART_RECOVERY`. `ImuEvent` stores the
-same discontinuities as viewer markers: `RESTART_RECOVERY` is a resync caused by
-monitor reset recovery, while `RESYNC_STORAGE_SKIP` indicates a storage
-discontinuity. When a resync anchor would place the
+same discontinuities as viewer markers: `RESTART_RECOVERY` is a resync after
+the tag reset while collecting, while `RESYNC_STORAGE_SKIP` indicates a storage
+discontinuity.
+
+`RESTART_RECOVERY` does not say what caused the reset. An attach resets the
+tag, so the last segment of a downloaded log often starts with it, but so does
+a brownout, such as a battery contact that opens for a moment when the tag is
+handled. Several restart recoveries at times when nobody attached to the tag
+point at its power supply. When a resync anchor would place the
 new segment before samples already written for the previous segment, the
 downloader keeps elapsed timestamps monotonic by starting the new segment no
 earlier than the next expected sample boundary.
