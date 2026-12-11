@@ -29,8 +29,10 @@
  *            @c stlink.c calls via @c base_board.h;
  *          - tag reset keeps stlink.c's active-high default, driving the
  *            NPN on the tag's RST pad (see @c base_board.h);
- *          - two LEDs on TIM2: green (PA2, channel 3) blinks while an SWD
- *            session is open, as on the breakout; red (PA3, channel 4) shows
+ *          - two LEDs on TIM2: green (PA2, channel 3) is steady while a host
+ *            has configured the base over USB and flashes briefly every 2 s
+ *            when the base is powered without that, so a user can see the
+ *            base is ready before starting a tool; red (PA3, channel 4) shows
  *            the charger's CSO output on PA1.
  *
  *          The base reports a fixed 1.80 V target voltage. PA0 carries a
@@ -48,7 +50,6 @@
 
 extern SerialUSBDriver SDU1;
 extern const SerialUSBConfig serusbcfg;
-extern bool stlink_open;
 
 /**
  * @brief   Target voltage reported by STLINK_GET_TARGET_VOLTAGE, in 10 mV.
@@ -104,11 +105,17 @@ uint8_t bulkbuf[64]; ///< One ST-LINK command from the host.
  */
 #define STATUS_PERIOD_MS 50U
 
-/** @brief Green on-time while a session is open, in status periods (250 ms). */
-#define LED_GREEN_ON_PERIODS 5U
+/**
+ * @brief   Green on-time while powered but not configured by a host, in
+ *          status periods (100 ms).
+ */
+#define LED_GREEN_ON_PERIODS 2U
 
-/** @brief Green blink period while a session is open, in status periods (1 s). */
-#define LED_GREEN_CYCLE_PERIODS 20U
+/**
+ * @brief   Green blink period while powered but not configured by a host, in
+ *          status periods (2 s).
+ */
+#define LED_GREEN_CYCLE_PERIODS 40U
 
 /** @brief Red blink half-period on a charger fault, in status periods (100 ms). */
 #define LED_RED_FAULT_PERIODS 2U
@@ -136,12 +143,29 @@ typedef enum {
 
 static bool en1v8_on = false; ///< True while EN1V8 is set; main thread only.
 
-static THD_WORKING_AREA(waStatus, 256); ///< Status (LED) thread stack.
+#if defined(USEEPRINTF) && USEEPRINTF
+/**
+ * @def     STATUS_STACK_SIZE
+ * @brief   Status thread stack, in bytes.
+ * @details A logging build calls debug_printf() from the status thread, which
+ *          puts a 160-byte line buffer and chvsnprintf() on this stack.
+ */
+#define STATUS_STACK_SIZE 768
+#else
+#define STATUS_STACK_SIZE 256
+#endif
+
+static THD_WORKING_AREA(waStatus, STATUS_STACK_SIZE); ///< Status (LED) thread stack.
 
 /**
  * @brief   TIM2 PWM configuration for both LED carriers.
  * @details PA2 and PA3 are TIM2 channels 3 and 4 on AF1 in the generated
- *          board file. Channels 1 and 2 are unused.
+ *          board file. Channels 1 and 2 are unused. Both LEDs are wired
+ *          from 3.3 V into their pins, so they light when the pin is low:
+ *          the channels are active-low, which makes a disabled channel hold
+ *          its pin high (LED off) and a lit LED's pulse pull it low.
+ *          Until the status thread starts TIM2, about 1.5 s after reset,
+ *          the timer outputs are low and both LEDs are lit.
  */
 static const PWMConfig led_pwm_config = {
   LED_PWM_FREQUENCY_HZ,
@@ -150,8 +174,8 @@ static const PWMConfig led_pwm_config = {
   {
     {PWM_OUTPUT_DISABLED, NULL},
     {PWM_OUTPUT_DISABLED, NULL},
-    {PWM_OUTPUT_ACTIVE_HIGH, NULL},
-    {PWM_OUTPUT_ACTIVE_HIGH, NULL}
+    {PWM_OUTPUT_ACTIVE_LOW, NULL},
+    {PWM_OUTPUT_ACTIVE_LOW, NULL}
   },
   0,
   0,
@@ -199,11 +223,13 @@ static void ledSet(pwmchannel_t channel, uint32_t duty, bool on)
  *          toggle. A real change of state inside a window also shows both
  *          levels, so the caller confirms a fault over two windows.
  *
+ * @param[out] low_out  Low samples seen in the window, 0 to CSO_SAMPLES.
+ *
  * @return  The state seen in this window.
  *
  * @warning Sleeps for CSO_SAMPLES system ticks.
  */
-static charge_state_t csoSample(void)
+static charge_state_t csoSample(unsigned *low_out)
 {
   unsigned low = 0;
   for (unsigned i = 0; i < CSO_SAMPLES; i++)
@@ -212,6 +238,7 @@ static charge_state_t csoSample(void)
       low++;
     chThdSleep(1);
   }
+  *low_out = low;
   if (low == 0)
     return CHARGE_IDLE;
   if (low == CSO_SAMPLES)
@@ -219,11 +246,114 @@ static charge_state_t csoSample(void)
   return CHARGE_FAULT;
 }
 
+#if defined(USEEPRINTF) && USEEPRINTF
+/**
+ * @def     CSO_LOG_SUMMARY_PERIODS
+ * @brief   Status periods between charger summary lines (60 s).
+ */
+#define CSO_LOG_SUMMARY_PERIODS 1200U
+
+/**
+ * @def     CSO_LOG_CHANGES_PER_SUMMARY
+ * @brief   Most state-change lines written per summary period.
+ * @details Bounds the log if CSO cycles quickly, for example a charger that
+ *          completes and restarts with no cell on BAT. Changes past the limit
+ *          are still counted in the summary line.
+ */
+#define CSO_LOG_CHANGES_PER_SUMMARY 20U
+
+/**
+ * @brief   Short name of a charger state for the log.
+ * @param[in] state   Decoded charger state.
+ * @return  "CHARGING", "IDLE" or "FAULT".
+ */
+static const char *chargeStateName(charge_state_t state)
+{
+  switch (state)
+  {
+  case CHARGE_ACTIVE:
+    return "CHARGING";
+  case CHARGE_FAULT:
+    return "FAULT";
+  default:
+    return "IDLE";
+  }
+}
+
+/**
+ * @brief   Logs the charger's CSO state on the base's USB serial port.
+ *
+ * @details Called once per status period with that period's decoded window.
+ *          Writes a line whenever the window's state differs from the last
+ *          one, with the number of low samples in the window and how long the
+ *          previous state lasted, and a summary every
+ *          CSO_LOG_SUMMARY_PERIODS: the periods spent in each state and the
+ *          number of changes, including any not written. Times are seconds
+ *          since the status thread started, counted in status periods, so
+ *          they wrap after about 49 days. Compiled only
+ *          into logging builds (see "The Base Error Log" in
+ *          embedded/bases/README.md).
+ *
+ * @param[in] tick    Status periods since the thread started.
+ * @param[in] state   This period's decoded state.
+ * @param[in] low     Low samples in this period's window, 0 to CSO_SAMPLES.
+ *
+ * @note    debug_printf() drops a line when no program has the port open, so
+ *          the log only covers time while it is being read.
+ */
+static void csoLog(unsigned tick, charge_state_t state, unsigned low)
+{
+  static charge_state_t last = CHARGE_IDLE;
+  static unsigned last_change_tick = 0;
+  static unsigned periods[3];
+  static unsigned changes = 0;
+  static unsigned written = 0;
+  unsigned ms = tick * STATUS_PERIOD_MS;
+
+  if (tick == 1U)
+  {
+    last = state;
+    debug_printf("%u.%03us CSO start %s (low %u/%u)\r\n",
+                 ms / 1000U, ms % 1000U, chargeStateName(state), low,
+                 CSO_SAMPLES);
+  }
+  else if (state != last)
+  {
+    changes++;
+    if (written < CSO_LOG_CHANGES_PER_SUMMARY)
+    {
+      unsigned held = (tick - last_change_tick) * STATUS_PERIOD_MS;
+      written++;
+      debug_printf("%u.%03us CSO %s -> %s (low %u/%u) after %u ms\r\n",
+                   ms / 1000U, ms % 1000U, chargeStateName(last),
+                   chargeStateName(state), low, CSO_SAMPLES, held);
+    }
+    last = state;
+    last_change_tick = tick;
+  }
+
+  periods[state]++;
+  if ((tick % CSO_LOG_SUMMARY_PERIODS) == 0U)
+  {
+    debug_printf("%us CSO summary: charging %u idle %u fault %u periods, "
+                 "%u changes (%u not shown), now %s\r\n",
+                 ms / 1000U, periods[CHARGE_ACTIVE], periods[CHARGE_IDLE],
+                 periods[CHARGE_FAULT], changes, changes - written,
+                 chargeStateName(state));
+    periods[CHARGE_ACTIVE] = periods[CHARGE_IDLE] = periods[CHARGE_FAULT] = 0;
+    changes = written = 0;
+  }
+}
+#endif
+
 /**
  * @brief   Drives both LEDs.
  *
- * @details Every STATUS_PERIOD_MS: the green LED blinks (250 ms on, 750 ms
- *          off) while @c stlink_open is true and is off otherwise. The red LED
+ * @details Every STATUS_PERIOD_MS: the green LED is on steadily while a host
+ *          has configured the base's USB device (USB_ACTIVE), so the base is
+ *          ready for the tools, and gives a short flash every 2 s while the
+ *          base is powered but not configured: a power-only cable or charger,
+ *          a host that has not enumerated it, or a suspended bus. The red LED
  *          is on while charging, off when idle, and blinks at 2.5 Hz once two
  *          consecutive CSO windows show the fault toggle.
  *
@@ -245,11 +375,17 @@ static THD_FUNCTION(statusThread, arg)
   {
     tick++;
 
-    bool green = stlink_open &&
-                 (tick % LED_GREEN_CYCLE_PERIODS) < LED_GREEN_ON_PERIODS;
+    bool green = (usbGetDriverStateI(&USBD1) == USB_ACTIVE) ||
+                 ((tick % LED_GREEN_CYCLE_PERIODS) < LED_GREEN_ON_PERIODS);
     ledSet(LED_GREEN_CHANNEL, LED_GREEN_PWM_DUTY_PERCENT, green);
 
-    charge_state_t charge = csoSample();
+    unsigned low;
+    charge_state_t charge = csoSample(&low);
+#if defined(USEEPRINTF) && USEEPRINTF
+    csoLog(tick, charge, low);
+#else
+    (void)low;
+#endif
     fault_windows = (charge == CHARGE_FAULT) ? fault_windows + 1 : 0;
     bool red;
     if (fault_windows >= 2)
