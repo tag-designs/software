@@ -200,13 +200,26 @@ differs in three ways:
   its input (through R5, 1 MOhm) floats when nothing drives `TAG_3V3`, so the
   reading says nothing reliable. It is not used, and the base reports a fixed
   1.80 V target voltage, as the breakout does.
-- **Two LEDs and a charger status.** Green (PA2, TIM2 channel 3) blinks 250 ms
-  in every second while an SWD session is open. Red (PA3, TIM2 channel 4)
-  shows the charger's CSO output on PA1: on while charging, off when charging
-  is complete or there is no cell, and blinking at 2.5 Hz on a charger fault,
-  which the XC6808A signals by toggling CSO at about 1 kHz. A status thread
-  samples CSO 40 times, a tick (100 us) apart, every 50 ms; a fault must show
-  in two windows in a row.
+- **Two LEDs and a charger status.** Both LEDs are wired from 3.3 V into
+  their pins, so the PWM channels are active-low. Green (PA2, TIM2 channel 3)
+  shows the USB connection: steady while a host has configured the base, so
+  the tools can use it, and a short flash every 2 s when the base is powered
+  without that (a power-only cable or charger, a host that has not enumerated
+  it, or a suspended bus). Red (PA3, TIM2 channel 4) shows the charger's CSO
+  output on PA1: on while charging, off when charging is complete or there is
+  no cell, and blinking at 2.5 Hz on a charger fault, which the XC6808A
+  signals by toggling CSO at about 1 kHz. A status thread samples CSO 40
+  times, a tick (100 us) apart, every 50 ms; a fault must show in two windows
+  in a row. A logging build (see [The Base Error Log](#the-base-error-log))
+  also writes each change of charger state, and a summary every minute, to
+  the base's serial port.
+- **The charger restarts only when USB power returns.** The XC6808ANC28R-G
+  has no temperature monitor, so it cannot see a cell being removed or
+  inserted. Taking the tag out lets the charger complete at once with nothing
+  attached, and after a completion it charges again only when the cell falls
+  to 3.9 V. A partly charged cell above 3.9 V put back in the base is
+  therefore not charged, and the red LED stays off. To charge a tag, put it
+  in the base and then plug in (or replug) the base's USB.
 
 It is not yet passed `DISTRIBUTE`: the board has not been built, and the
 target joins the distributed set after bench bring-up.

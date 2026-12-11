@@ -1204,11 +1204,18 @@ Directory: [`embedded/bases/`](embedded/bases/).
   active-high default. Reflashed by DFU the same day: `tag-info` attaches
   normally, `tag-flash` programmed IMUTagNandBmp581 (a645ab74) onto the blank
   tag, and `tag-test` RUN_ALL passed (UUID `00303143433650090057002F`).
-  Commit the fix; still to do in the other switch positions. With a tag: `tag-info`,
-  `tag-flash` and `tag-test` per the flashing protocol in `AGENTS.md`, in each
-  SW1/SW2 position. Charge a cell and watch the red LED go out at completion.
-  Then pass it `DISTRIBUTE`, commit its board's generated files, and confirm
-  `base-flash` handles it.
+  Fix committed as 01399c78. **2026-12-11, charging:** both LEDs were lit
+  permanently; they are wired from 3.3 V into their pins, so the PWM channels
+  are now active-low. Green now shows the USB connection (steady when a host
+  has configured the base, a short flash every 2 s when powered without one)
+  rather than an SWD session. A logging build logs every CSO change. With an
+  IMUTag in the base before USB was plugged in, the XC6808 charged for 21 min
+  49 s from a cell measured at 3.94 V and completed cleanly. The charger
+  restarts only when USB power returns: a tag put into a powered base above
+  3.9 V is not charged (see the base README). Still to do with a tag:
+  `tag-info`, `tag-flash` and `tag-test` per the flashing protocol in
+  `AGENTS.md` in the other SW1/SW2 positions. Then pass it `DISTRIBUTE`,
+  commit its board's generated files, and confirm `base-flash` handles it.
 - **LiPo Base: the TAG_3V3 sense input floats.** On `tagbase-lipo-v1` the
   TLV9001 follower reads `TAG_3V3` through R5 (1 MOhm) with nothing pulling the
   node down, so with no tag, or SW2 on the battery side with no cell, PA0
