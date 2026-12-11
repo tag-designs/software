@@ -10,8 +10,9 @@ An introduction for people who will deploy IMUTags and analyze the data they
 produce. Covers what the tag is, what it records and how well, how you use it,
 and what it cannot yet do.
 
-Status: 2026-10-04. Every figure here comes from breakout hardware; the
-integrated `imutag-smps` board has not yet been fabricated.
+Status: 2026-12-10. The figures here were measured on breakout hardware; the
+integrated `imutag-smps` board, now built, has matched them where it has been
+measured.
 
 ---
 
@@ -74,13 +75,15 @@ does.
 
 ### Current status
 
-The firmware runs on breakout hardware: the tag's processor, sensors and flash
+The firmware was developed on breakout hardware: the tag's processor, sensors and flash
 on a daughter card, powered through a separate breakout carrying the same
 TPS62840 regulator the final board uses. On that hardware it has been through
 release checks and a full sweep of every sample rate, each with a verified
 download, and those measurements are the figures in this overview. The
-integrated `imutag-smps` board has passed design checks but **has not yet been
-fabricated**, so no figure here comes from it.
+integrated `imutag-smps` board has since been built. One was qualified with
+firmware fw-v0.9 in December 2026: it drew 578.5 uA recording at 400 Hz from
+3.693 V, against 579 uA on the breakout, and 6.55 uA idle, within the range
+section 3.5 gives. The full sweep of sample rates has not been repeated on it.
 
 ---
 
@@ -510,8 +513,9 @@ this sensor set.
   but the correction is not applied.
 - **Flash read robustness.** Handling of unreadable pages during download is
   still being worked on, so a damaged page currently has no graceful path.
-- **The board itself.** `imutag-smps` has not been fabricated; every figure
-  here comes from breakout hardware.
+- **Measurements on the board itself.** `imutag-smps` has been built and
+  qualified at 400 Hz, but the other sample rates were measured only on
+  breakout hardware.
 
 ---
 
