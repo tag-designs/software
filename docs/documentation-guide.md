@@ -92,6 +92,26 @@ checked against the code).
 
 Everything else lives next to the code it describes.
 
+## What belongs on the project site instead
+
+The project site, <https://tag-designs.github.io/>, published from the
+`tag-designs.github.io` repository, carries what the tags are, the tag
+families for users, and the steps for building and deploying tags. This
+repository's two sites link to those pages rather than repeat them:
+
+- The user guide (`host/docs/`) documents each tool field by field, and the
+  file formats. The steps of a deployment, which use several tools, are on the
+  project site's Use pages.
+- Measured figures stay here, in design documents and endurance files. The
+  project site renders the run-time tables from
+  `host/docs/src/data/endurance-tables.json`, so a change to an endurance file
+  reaches it with no hand edit. Renaming a target that has a table breaks
+  that site's build until its page is changed to match.
+
+The project site's README has the
+[ownership table](https://github.com/tag-designs/tag-designs.github.io#which-site-a-page-belongs-on)
+for all three sites.
+
 ## Commands
 
 ```sh
