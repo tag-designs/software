@@ -25,7 +25,7 @@ states for working with real tags, and are not repeated in full.
 | **The firmware gates requests by state** and answers `PERM` otherwise; the host does not pre-check beyond what its UI needs to enable buttons | chapter 4's table; `monitor_request_allowed()` |
 | **Never start a tag after programming**, and never send SetRtc to a started tag: a PresTag start leaves its RTC write-protected and the SetRtc hangs the firmware | decision 0035; `TODO.md`, Embedded > Tags > Common |
 | **The firmware is the authority on what it does with a field.** A default configuration can omit a field the firmware reads; the host then passes it through | `configuration-model.md` |
-| **Supply voltage per target**: 2.5 V for the L432 tags, 3.7 V for IMUTag; the L432's absolute maximum is 3.6 V, and Tag Programmer's Supply check fails above it | `AGENTS.md` step 0; `station.rs` |
+| **Supply voltage per target**: 2.5 V for the L432 tags, 3.7 V for IMUTag; the L432's absolute maximum is 3.6 V, and Tag Programmer's Supply check fails above it | `AGENTS.md` step 0; `station/attach.rs` |
 
 ## The link
 

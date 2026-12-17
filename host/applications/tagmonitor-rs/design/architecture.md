@@ -81,17 +81,22 @@ qtmonitor's oracles.
 | `tagrules.rs` | Small tag rules: downloadable states, erase progress size, clock offset, version floor, how a base is listed (plus its identity, which qtmonitor lacks) | `core/tagrules.h` |
 | `monitormodel.rs` | What is known about the attached tag, and what each status settles: a self-test's result, a start's success, an erase's end, the tag's debug text as lines | `core/monitormodel.h` |
 | `configdocument.rs` | The configuration document: its values, source (defaults, file, tag), unsaved-changes baseline, approval, and the file format | `core/configdocument.h` |
-| `configform.rs` | The Configuration tab's panels, the Qt widget behaviour they rely on, the panel table, and the panel-table check | `tagconfiguration/*panel*`, `hibernate.*`, `hourtime.h`, `configtab.cpp` (table) |
+| `configform.rs` | The Configuration tab's form: `Panel`, the panel table, and the panel-table check | `configtab.cpp` (table) |
+| `configform/widgets.rs` | The Qt widget behaviour the panels rely on | `hourtime.h`, the Qt widgets |
+| `configform/schedule.rs` | The schedule panel and its hibernation rows | `tagconfiguration/*panel*` (schedule), `hibernate.*` |
+| `configform/sensors.rs` | The ADXL, BitTag log and LSM6 panels | `tagconfiguration/*panel*` (sensors) |
 | `configeditor.rs` | The document and the form together: load with baseline, New, Open, Reset, what Start sends, when the form is editable | `tagconfiguration/configtab.cpp` (logic) |
 
-`configform.rs` is the largest file and the one most likely to need work:
+The form (`configform.rs` and its three child modules) is the largest part
+and the one most likely to need work:
 
-- **Widgets** (`DateEdit`, `DoubleSpin`, `IntSpin`, `RadioGroup`, `qt_round`):
+- **Widgets** (`configform/widgets.rs`: `DateEdit`, `DoubleSpin`, `IntSpin`, `RadioGroup`, `qt_round`):
   small models of `QDateTimeEdit`, `QDoubleSpinBox`, `QSpinBox` and
   `QButtonGroup`. What Start sends depends on their clamping and rounding,
   so they are reproduced, not approximated.
-- **Panels** (`Schedule` with `HibernateRow`, `Adxl`, the BitTag log and LSM6
-  radio groups, gathered in `Panel`): each has `load`, `store`, `controls`
+- **Panels** (`Schedule` with `HibernateRow` in `schedule.rs`; `Adxl` and
+  the BitTag log and LSM6 radio groups in `sensors.rs`; gathered in `Panel`
+  in `configform.rs`): each has `load`, `store`, `controls`
   (what the page and the probe see), `edit` (one user change) and `paths`
   (the Config fields it owns).
 - **The form** (`ConfigForm`): every panel built once, `panels_for_tag`
@@ -193,7 +198,7 @@ Read, New and Quit all pass through the same unsaved-changes question.
 | A menu label, tooltip or order | `model/menus.rs` | `tests/core_check.rs` against `tests/data/menus.txt` |
 | A start check | `model/startchecks.rs` | `tests/oracles.rs`; update `tests/data/start-checks.txt` |
 | What a status means (test, start, erase) | `model/monitormodel.rs` | `tests/core_check.rs` |
-| A configuration panel's rules | `model/configform.rs` | `tests/config_probe.rs`; bless an intended change ([test data](../core/tests/data/README.md)) |
+| A configuration panel's rules | `model/configform/` (the panel's file) | `tests/config_probe.rs`; bless an intended change ([test data](../core/tests/data/README.md)) |
 | A tag type | see [adding a tag type](adding-a-tag-type.md) | `tests/panels.rs`, `tests/config_probe.rs` |
 | A dialog or what follows it | `PromptKind` and `Monitor::answer` (`engine/monitor.rs`), its JSON in `engine/view.rs`, and `showPrompt` in `ui/app.js`; document it in the contract | run the app, or the mock |
 | Something the window shows | `engine/view.rs`, then `ui/app.js`; keep `ui/mock-engine.js` and the contract in step | the mock in a browser |

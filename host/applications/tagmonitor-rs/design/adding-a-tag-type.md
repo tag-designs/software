@@ -94,8 +94,10 @@ edited; a field no panel owns is sent as the document holds it.
 
 ## 4. A new panel, when the tag has new fields
 
-If the tag has fields no panel edits, write a panel for them in
-`core/src/model/configform.rs`, starting from the closest existing panel:
+If the tag has fields no panel edits, write a panel for them under
+`core/src/model/configform/`, starting from the closest existing panel
+(`schedule.rs` for timing, `sensors.rs` for a sensor's settings, or a new
+child module declared in `configform.rs`):
 
 1. Model the panel's state with the widget types (`DoubleSpin`, `IntSpin`,
    `DateEdit`, `RadioGroup`). They keep the Qt widgets' behaviour the panels
@@ -111,8 +113,9 @@ If the tag has fields no panel edits, write a panel for them in
 4. `edit`: what each user change does, including any knock-on effect (as a
    range button re-limits the thresholds). Give each control an `id` no other
    shown panel uses.
-5. `paths`, `title`, a name in `PANEL_NAMES` and an entry in
-   `ConfigForm::new`, at the same index.
+5. `paths`, `title`, the `Panel` dispatch arms, a name in `PANEL_NAMES` and
+   an entry in `ConfigForm::new`, at the same index (all in
+   `configform.rs`).
 
 The page needs no change unless the panel needs a kind of control the
 renderer does not draw (radio, check, number, datetime); then add it to the

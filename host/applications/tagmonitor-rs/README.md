@@ -48,7 +48,8 @@ It follows the structure qtmonitor was given for this purpose
 | `monitormodel.rs` | `monitormodel.h` | The attached tag as known, and what each status settles |
 | `configdocument.rs` | `configdocument.h` | The configuration document, its file format and approval |
 | `menus.rs` | `menus.h` | The menus as data |
-| `configform.rs` | `tagconfiguration/*panel*`, `hibernate`, `hourtime.h` | The panels, and the Qt widget behaviour they rely on |
+| `configform.rs` | `tagconfiguration/configtab.cpp` (table) | The form: the panel table and its check; the panels and the Qt widget models are in `configform/` |
+| `configform/` | `tagconfiguration/*panel*`, `hibernate`, `hourtime.h` | The panels (`schedule.rs`, `sensors.rs`), and the Qt widget behaviour they rely on (`widgets.rs`) |
 | `configeditor.rs` | `tagconfiguration/configtab.cpp` | The document and the form together: load, New, Open, Reset, editable |
 
 ## The engine, shell and page

@@ -73,7 +73,7 @@ session ends with the tag **IDLE** and never starts it.
 | --- | --- |
 | `core/src/model/` | Pure logic over files, each with unit tests: `elf.rs` (a minimal ELF32 reader), `flashplan.rs` (the erase from the image's linker symbols), `identity.rs` (the TGID record), `image.rs` (a `FirmwareImage` with its SHA-256 and manifest check), `catalog.rs` (GitHub releases: list, download, extract, verify, cache), `record.rs` (the CSV), `settings.rs` |
 | `core/src/engine/mod.rs` | `spawn`: the toolkit's channel, the `Station` built on the calling thread, and the toolkit's loop; `Done`, the closure a worker posts; re-exports `Engine`, `Event`, `LOGGER` and `UiLogger` from `tagapp-engine` |
-| `core/src/engine/station.rs` | `Station`: checks, base and tag, firmware, record, prompts (`Prompts<PromptKind>`) and their answers, the `ready` guard, commands, queries; its `EngineState` impl |
+| `core/src/engine/station.rs` | `Station`: checks, prompts (`Prompts<PromptKind>`) and their answers, the `ready` guard, commands, queries; its `EngineState` impl. The base and tag, firmware, record and programming gate are in `station/attach.rs`, `firmware.rs`, `record.rs` and `program.rs` |
 | `core/src/engine/session.rs` | The step machine, as a second `impl Station` |
 | `core/src/engine/view.rs` | The view state from the station, the front prompt's JSON, and the `menus` query's answer |
 | `core/examples/smoke.rs`, `bench.rs` | A headless run that never attaches; qtprogram's `--bench-program`, which programs one tag |
@@ -123,11 +123,12 @@ model; the configuration document (its values, source, unsaved-changes
 baseline, approval, and the file format); the menus as data; the
 **configuration form**; and the editor that joins document and form.
 
-**The form** is the hard part and the largest file (`configform.rs`). What
+**The form** is the hard part and the largest module (`configform.rs`, with
+the widgets and panels in `configform/`). What
 Start sends depends not only on qtmonitor's panels but on how Qt's widgets
 behave: date boxes that clamp to a minimum and re-run the panel's
 whole-hour handlers on every change, spin boxes that round half away from
-zero and re-round their limits when their decimals change. So the file
+zero and re-round their limits when their decimals change. So the module
 models those widgets (`DateEdit`, `DoubleSpin`, `IntSpin`, `RadioGroup`),
 builds each panel from them exactly as the Qt constructor does, and a table
 says which panels each tag type shows. The page draws the form generically

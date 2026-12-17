@@ -37,7 +37,11 @@ document describes what is behind them.
 | File | Holds |
 | --- | --- |
 | `core/src/engine/mod.rs` | `EngineConfig`; `Done`, the engine thread's message (a closure applied to the `Station`); `QUERY_TIMEOUT` (10 s); `spawn`, which makes the toolkit's channel, builds the `Station` on the calling thread and starts the toolkit's loop on it. `Engine`, `Event`, `LOGGER` and `UiLogger` are re-exported from `tagapp-engine` |
-| `core/src/engine/station.rs` | `Station`: checks, base and tag, firmware and catalog, record, commands and queries; `PromptKind` and the prompt queue (`Prompts<PromptKind>`), `answer`, the `ready` guard; its `EngineState` impl |
+| `core/src/engine/station.rs` | `Station` and its types: the checks and their infrastructure (workers, prompts, timers, settings), commands and queries (`UiCommand`, `UiQuery`), start-up; `PromptKind` and the prompt queue (`Prompts<PromptKind>`), `answer`, the `ready` guard; its `EngineState` impl |
+| `core/src/engine/station/attach.rs` | The base and the tag: finding and choosing a base, attaching (SWD check, then the monitor), the status poll and the supply check, the tag row's Next Tag, Stop, Erase and Sync |
+| `core/src/engine/station/firmware.rs` | The release catalog (listing and downloading on workers), choosing a release, file or tag type, loading the image, detecting the tag's type, the Firmware check |
+| `core/src/engine/station/record.rs` | The record file: default path, choosing, opening and creating it, the Record check |
+| `core/src/engine/station/program.rs` | The programming gate (`can_program`), the Program dialog's preview and label checks, the probe's erase plan and chip |
 | `core/src/engine/session.rs` | The program and retest step machine, as more `impl Station` |
 | `core/src/engine/view.rs` | The view-state JSON built from `Station`, including the front prompt's JSON (`prompt_json`); the `menus` query's answer (`menus`) |
 | `core/src/model/` | Toolkit-free model: ELF reading, flash plan, identity record, image, release catalog, record CSV, settings |

@@ -426,7 +426,7 @@ What the form would send is built on the engine thread,
 ```
 
 and `collect` hands it to the form,
-[configform.rs:1510](../../applications/tagmonitor-rs/core/src/model/configform.rs#L1510):
+[configform.rs:375](../../applications/tagmonitor-rs/core/src/model/configform.rs#L375):
 
 ```rust
     /// What Start would send: `base` with `tag_type`, each shown panel's
