@@ -55,6 +55,7 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 use sensorviz_session::{OrientationSample, Preferences, Session, Side};
 use serde_json::{Map, Value, json};
+use tagapp_engine::arg::{self, ArgError};
 use tagapp_engine::{EngineState, Ready};
 
 /// Where the engine starts, and what it tells Help.
@@ -186,19 +187,10 @@ pub struct Viewer {
     ready: Ready,
 }
 
-/// A string argument, or "".
-fn arg_str<'a>(args: &'a Value, key: &str) -> &'a str {
-    args.get(key).and_then(Value::as_str).unwrap_or("")
-}
-
-/// A number argument, if it is one.
+/// An optional number argument, if it is one; required arguments are read
+/// through [`arg`].
 fn arg_f64(args: &Value, key: &str) -> Option<f64> {
     args.get(key).and_then(Value::as_f64)
-}
-
-/// A boolean argument, or false.
-fn arg_bool(args: &Value, key: &str) -> bool {
-    args.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// `#rrggbb` as 0xRRGGBB.
@@ -255,17 +247,32 @@ impl Viewer {
     }
 
     /// Applies one command; see the module's table.
+    ///
+    /// An unknown command, or one whose required argument is missing or of
+    /// the wrong type ([`arg`]), is logged as a warning and dropped.
     pub fn command(&mut self, cmd: &str, args: &Value) {
         let Some(ui) = UiCommand::from_name(cmd) else {
             log::warn!("Unknown command {cmd}");
             return;
         };
+        if let Err(e) = self.run_command(ui, args) {
+            log::warn!("{cmd}: {e}");
+        }
+    }
+
+    /// Runs one named command with its arguments ([`Self::command`]).
+    ///
+    /// # Errors
+    ///
+    /// [`ArgError`] when a required argument is missing or of the wrong
+    /// type; the command has then done nothing.
+    fn run_command(&mut self, ui: UiCommand, args: &Value) -> Result<(), ArgError> {
         match ui {
             UiCommand::Ready => {
                 // A reloaded page sends ready again: it gets the state, but
                 // the startup files are not reopened over what is open now.
                 if !self.ready.ready() {
-                    return;
+                    return Ok(());
                 }
                 if let Some(path) = self.config.initial_log.clone() {
                     self.open(&path);
@@ -274,92 +281,82 @@ impl Viewer {
                     self.load_preferences(&path);
                 }
             }
-            UiCommand::Open => self.open(Path::new(arg_str(args, "path"))),
+            UiCommand::Open => self.open(Path::new(arg::string(args, "path")?)),
             UiCommand::SetVisibleStreams => {
-                let ids: Vec<&str> = args
-                    .get("ids")
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
+                let ids: Vec<&str> = arg::array(args, "ids")?
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect();
                 let _ = self.session.set_visible_streams(&ids);
             }
             UiCommand::SetStreamRange => {
+                let id = arg::string(args, "id")?;
+                // Not numbers when the user typed none: nothing to set.
                 let (Some(lower), Some(upper)) = (arg_f64(args, "lower"), arg_f64(args, "upper"))
                 else {
-                    return;
+                    return Ok(());
                 };
                 if lower >= upper {
                     self.tell("Set Range", "Minimum must be less than maximum.");
-                    return;
+                    return Ok(());
                 }
-                self.session
-                    .set_stream_range(arg_str(args, "id"), lower, upper);
+                self.session.set_stream_range(id, lower, upper);
             }
             UiCommand::ResetZoom => {
                 self.session.reset_zoom();
             }
             UiCommand::SetBreakAtGaps => {
-                self.session.set_break_at_gaps(arg_bool(args, "on"));
+                self.session.set_break_at_gaps(arg::boolean(args, "on")?);
             }
             UiCommand::SetCursorsVisible => {
-                self.session.set_cursors_visible(arg_bool(args, "on"));
+                self.session.set_cursors_visible(arg::boolean(args, "on")?);
             }
             UiCommand::SetUtcOffset => {
-                if let Some(hours) = arg_f64(args, "hours") {
-                    self.session
-                        .set_utc_offset(hours.round().clamp(-12.0, 12.0) as i32);
-                }
+                let hours = arg::number(args, "hours")?;
+                self.session
+                    .set_utc_offset(hours.round().clamp(-12.0, 12.0) as i32);
             }
             UiCommand::SetParameter => {
-                if let Some(value) = arg_f64(args, "value")
-                    && let Err(e) = self.session.set_parameter(arg_str(args, "id"), value)
-                {
-                    log::warn!("{}: {e}", arg_str(args, "id"));
+                let (id, value) = (arg::string(args, "id")?, arg::number(args, "value")?);
+                if let Err(e) = self.session.set_parameter(id, value) {
+                    log::warn!("{id}: {e}");
                 }
             }
             UiCommand::SetTitle => {
-                let _ = self.session.set_title(arg_str(args, "text"));
+                let _ = self.session.set_title(arg::string(args, "text")?);
             }
             UiCommand::SetTitleVisible => {
-                self.session.set_title_visible(arg_bool(args, "on"));
+                self.session.set_title_visible(arg::boolean(args, "on")?);
             }
             UiCommand::SetColors => {
-                let colors: Vec<(String, u32)> = args
-                    .get("colors")
-                    .and_then(Value::as_object)
-                    .map(|m| {
-                        m.iter()
-                            .filter_map(|(id, c)| Some((id.clone(), parse_color(c.as_str()?)?)))
-                            .collect()
-                    })
-                    .unwrap_or_default();
+                let colors: Vec<(String, u32)> = arg::object(args, "colors")?
+                    .iter()
+                    .filter_map(|(id, c)| Some((id.clone(), parse_color(c.as_str()?)?)))
+                    .collect();
                 let refs: Vec<(&str, u32)> =
                     colors.iter().map(|(id, c)| (id.as_str(), *c)).collect();
                 let _ = self.session.set_colors(&refs);
             }
             UiCommand::SetAxisSides => {
-                let sides: Vec<(String, Side)> = args
-                    .get("sides")
-                    .and_then(Value::as_object)
-                    .map(|m| {
-                        m.iter()
-                            .map(|(id, s)| {
-                                let side = if s.as_str() == Some("right") {
-                                    Side::Right
-                                } else {
-                                    Side::Left
-                                };
-                                (id.clone(), side)
-                            })
-                            .collect()
+                let sides: Vec<(String, Side)> = arg::object(args, "sides")?
+                    .iter()
+                    .map(|(id, s)| {
+                        let side = if s.as_str() == Some("right") {
+                            Side::Right
+                        } else {
+                            Side::Left
+                        };
+                        (id.clone(), side)
                     })
-                    .unwrap_or_default();
+                    .collect();
                 let refs: Vec<(&str, Side)> =
                     sides.iter().map(|(id, s)| (id.as_str(), *s)).collect();
                 let _ = self.session.set_axis_sides(&refs);
             }
-            UiCommand::LoadPreferences => self.load_preferences(Path::new(arg_str(args, "path"))),
-            UiCommand::StorePreferences => self.store_preferences(Path::new(arg_str(args, "path"))),
+            UiCommand::LoadPreferences => self.load_preferences(Path::new(arg::string(args, "path")?)),
+            UiCommand::StorePreferences => {
+                self.store_preferences(Path::new(arg::string(args, "path")?))
+            }
             UiCommand::LoadDefaultPreferences => {
                 if self.has_log() {
                     self.session.forget_preferences(&mut self.preferences);
@@ -367,9 +364,9 @@ impl Viewer {
                 }
             }
             UiCommand::SaveFile => {
-                let path = PathBuf::from(arg_str(args, "path"));
+                let path = PathBuf::from(arg::string(args, "path")?);
                 let written = base64::engine::general_purpose::STANDARD
-                    .decode(arg_str(args, "base64"))
+                    .decode(arg::string(args, "base64")?)
                     .map_err(|e| e.to_string())
                     .and_then(|bytes| std::fs::write(&path, bytes).map_err(|e| e.to_string()));
                 match written {
@@ -384,6 +381,7 @@ impl Viewer {
                 }
             }
         }
+        Ok(())
     }
 
     /// File > Load: remembers the open log's display choices for its tag,
@@ -471,9 +469,12 @@ impl Viewer {
                 let time = rows.next().unwrap_or_default();
                 json!({ "time": time, "rows": rows.map(|text| json!({ "text": text })).collect::<Vec<_>>() })
             }
-            UiQuery::Range => match self.session.range_for_dialog(arg_str(args, "id")) {
-                Some((lower, upper)) => json!({ "lower": lower, "upper": upper }),
-                None => Value::Null,
+            UiQuery::Range => match arg::string(args, "id") {
+                Ok(id) => match self.session.range_for_dialog(id) {
+                    Some((lower, upper)) => json!({ "lower": lower, "upper": upper }),
+                    None => Value::Null,
+                },
+                Err(e) => tagapp_engine::query_error(&format!("{name}: {e}")),
             },
             UiQuery::Compass => self.compass_at(arg_f64(args, "t")),
             UiQuery::About => json!({

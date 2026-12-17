@@ -176,7 +176,7 @@ Tag Monitor's handle is the shared engine toolkit's `Engine`
 (`tagapp-engine`, which `engine/mod.rs` re-exports; chapter 11,
 [The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn)).
 `Engine::command`,
-[tagapp-engine lib.rs:176](../../libraries/tagapp-engine-rs/src/lib.rs#L176),
+[tagapp-engine lib.rs:181](../../libraries/tagapp-engine-rs/src/lib.rs#L181),
 is the whole crossing from the main thread to the engine thread:
 
 ```rust
@@ -186,7 +186,7 @@ is the whole crossing from the main thread to the engine thread:
 ```
 
 `send` is the closure `tagapp_engine::channel` built when the engine
-started ([lib.rs:256](../../libraries/tagapp-engine-rs/src/lib.rs#L256)):
+started ([lib.rs:261](../../libraries/tagapp-engine-rs/src/lib.rs#L261)):
 
 ```rust
         send: Arc::new(move |request| ui_tx.send(Msg::Ui(request)).is_ok()),
@@ -202,7 +202,7 @@ started ([lib.rs:256](../../libraries/tagapp-engine-rs/src/lib.rs#L256)):
 
 The engine thread spends its life in the toolkit's loop, which
 `tagapp_engine::spawn` runs with Tag Monitor's `Monitor` as its `state`,
-[tagapp-engine lib.rs:278](../../libraries/tagapp-engine-rs/src/lib.rs#L278):
+[tagapp-engine lib.rs:283](../../libraries/tagapp-engine-rs/src/lib.rs#L283):
 
 ```rust
 fn run_loop<S: EngineState>(mut state: S, inbox: Inbox<S::Msg>) {
@@ -227,9 +227,9 @@ fn run_loop<S: EngineState>(mut state: S, inbox: Inbox<S::Msg>) {
 One message, one state change, then (hop 7) one comparison of the view
 state. The command arm calls `EngineState::command`, which `Monitor`'s
 implementation passes straight on
-([monitor.rs:853](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L853)), so the start arrives in
+([monitor.rs:868](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L868)), so the start arrives in
 `Monitor::command`,
-[monitor.rs:569](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L569):
+[monitor.rs:574](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L574):
 
 ```rust
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
@@ -277,8 +277,8 @@ qtmonitor's `action-states.txt` by `core/tests/oracles.rs`
 ### The start checks
 
 `run_command` maps `Command::Start` to `start_with_checks`
-([monitor.rs:540](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L540)),
-[monitor.rs:573](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L573):
+([monitor.rs:541](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L541)),
+[monitor.rs:578](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L578):
 
 ```rust
     /// The failing start checks' sentences.
@@ -333,7 +333,7 @@ engine's memory, so the checks cost nothing and never block.
 
 When a check fails, `ask` queues a prompt with a fresh id in the toolkit's
 prompt queue
-([monitor.rs:199](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L199))
+([monitor.rs:200](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L200))
 and the command handler returns. Nothing has gone to the tag. The engine
 cannot open a dialog; it describes one in the view state instead,
 [view.rs:232](../../applications/tagmonitor-rs/core/src/engine/view.rs#L232):
@@ -373,10 +373,10 @@ The view state now differs from the last one sent, so the loop emits it
 `answer` sends `command("answer", {id, button: "start"})`, which travels
 hops 1 to 3 exactly as Start did and arrives at `Monitor::answer`. That
 hands the arguments to the toolkit's `Prompts::answer`
-([tagapp-engine lib.rs:431](../../libraries/tagapp-engine-rs/src/lib.rs#L431)), which checks the id against the
+([tagapp-engine lib.rs:436](../../libraries/tagapp-engine-rs/src/lib.rs#L436)), which checks the id against the
 prompt at the front of the queue (an answer to any other id is stale and
 ignored) and pops it; then, for this kind,
-[monitor.rs:618](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L618):
+[monitor.rs:730](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L730):
 
 ```rust
             PromptKind::StartAnyway(failures) => {
@@ -398,7 +398,7 @@ the guide's [Prompts: dialogs as data](../guide/10-application-pattern.md#prompt
 ## Hop 4: the configuration
 
 Both paths end in `start`,
-[monitor.rs:592](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L592):
+[monitor.rs:704](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L704):
 
 ```rust
     /// Sends the form's configuration to start the tag.
@@ -455,7 +455,7 @@ are compared with qtmonitor's by `core/tests/config_probe.rs`.
 > words. Clippy's `large_enum_variant` lint asks for exactly this.
 
 `self.send` is another non-blocking `mpsc` send, to the tag thread's
-channel ([monitor.rs:248](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L248)).
+channel ([monitor.rs:249](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L249)).
 The engine thread is done with the Start until a report comes back. It
 goes back to `recv_timeout` and keeps answering the page.
 
@@ -997,7 +997,7 @@ status read after it.
 ### The model settles the start
 
 The engine applies the two reports in turn,
-[monitor.rs:724](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L724):
+[monitor.rs:739](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L739):
 
 ```rust
             Report::Status(status, voltage, host_ms) => {
@@ -1042,10 +1042,10 @@ through `MonitorModel::apply_status`, which settles the start,
 > pattern test, here an "is one of" check.
 
 `monitor_event`
-([monitor.rs:765](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L765))
+([monitor.rs:780](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L780))
 logs a warning when a start succeeded although the call reported an error,
 and turns `StartFailed` into an alert prompt,
-[monitor.rs:774](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L774):
+[monitor.rs:789](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L789):
 
 ```rust
             MonitorEvent::StartFailed { state, message } => {
@@ -1106,7 +1106,7 @@ Two consequences are worth knowing when reading a log:
 
 After every message the engine loop rebuilds the whole view state and
 compares it with the last one sent,
-[tagapp-engine lib.rs:294](../../libraries/tagapp-engine-rs/src/lib.rs#L294):
+[tagapp-engine lib.rs:299](../../libraries/tagapp-engine-rs/src/lib.rs#L299):
 
 ```rust
         state.fire_timers(Instant::now());
@@ -1121,7 +1121,7 @@ compares it with the last one sent,
 ```
 
 `state.view_state()` is `Monitor`'s, through its `EngineState`
-implementation ([monitor.rs:863](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L863)).
+implementation ([monitor.rs:878](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L878)).
 `view_state` ([view.rs:279](../../applications/tagmonitor-rs/core/src/engine/view.rs#L279))
 builds a `serde_json::Value` with the strip, the tag page, the form, the
 prompt and `actions`, which is the availability rule of hop 3 evaluated
@@ -1223,7 +1223,7 @@ alert is never shown twice however many states carry it.
   none of the three applications shares one (Tag Programmer and Tag
   Calibrator also confine each `Tag` to one thread, chapter 14). (Every
   `debug!` or `warn!` on the path also locks the UI logger's sink for a
-  moment to clone it, [tagapp-engine lib.rs:504](../../libraries/tagapp-engine-rs/src/lib.rs#L504);
+  moment to clone it, [tagapp-engine lib.rs:509](../../libraries/tagapp-engine-rs/src/lib.rs#L509);
   see [chapter 11](11-engine-and-model.md#the-logger).)
 - **No async.** Every function on the path is an ordinary blocking call on
   a thread that is allowed to block. There is no `async`, no executor and

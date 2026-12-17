@@ -19,6 +19,7 @@ use tagcore::proto::{CalibrationConstants, TagInfo, calibration_constants};
 use super::EngineConfig;
 use super::capture::{self, Capture, CaptureSample, Replay};
 use super::tagthread::{Report, Sample, TagCmd};
+use tagapp_engine::arg::{self, ArgError};
 use tagapp_engine::{EngineState, Prompts, Ready, query_error, set_log_level};
 
 tagapp_engine::names! {
@@ -243,16 +244,31 @@ impl Calibrator {
     // ---- Commands -----------------------------------------------------------
 
     /// Applies one UI command.
+    ///
+    /// An unknown command, or one whose required argument is missing or of
+    /// the wrong type ([`arg`]), is logged as a warning and dropped.
     pub fn command(&mut self, cmd: &str, args: &Value) {
         let Some(ui) = UiCommand::from_name(cmd) else {
             warn!("Unknown command {cmd}");
             return;
         };
+        if let Err(e) = self.run_command(ui, args) {
+            warn!("{cmd}: {e}");
+        }
+    }
+
+    /// Runs one named command with its arguments ([`Self::command`]).
+    ///
+    /// # Errors
+    ///
+    /// [`ArgError`] when a required argument is missing or of the wrong
+    /// type; the command has then done nothing.
+    fn run_command(&mut self, ui: UiCommand, args: &Value) -> Result<(), ArgError> {
         match ui {
             UiCommand::Ready => self.ready(),
             UiCommand::Attach => self.attach(),
             UiCommand::Detach => self.detach(),
-            UiCommand::SetStream => self.set_stream(args["on"].as_bool().unwrap_or(false)),
+            UiCommand::SetStream => self.set_stream(arg::boolean(args, "on")?),
             UiCommand::Start => self.start(),
             UiCommand::Stop => self.stop(),
             UiCommand::Clear => self.clear(),
@@ -267,17 +283,12 @@ impl Calibrator {
                     self.ask(PromptKind::SaveCapture);
                 }
             }
-            UiCommand::SetDeclination => {
-                if let Some(d) = args["degrees"].as_f64().filter(|d| d.is_finite()) {
-                    self.declination = d;
-                }
-            }
-            UiCommand::SetBatteryForward => self.battery_forward = args["on"].as_bool().unwrap_or(true),
-            UiCommand::SetLogLevel => set_log_level(args["level"].as_str().unwrap_or("INFO")),
+            UiCommand::SetDeclination => self.declination = arg::number(args, "degrees")?,
+            UiCommand::SetBatteryForward => self.battery_forward = arg::boolean(args, "on")?,
+            UiCommand::SetLogLevel => set_log_level(arg::string(args, "level")?),
             UiCommand::SaveText => {
-                if let (Some(path), Some(text)) = (args["path"].as_str(), args["text"].as_str())
-                    && let Err(e) = std::fs::write(path, text)
-                {
+                let (path, text) = (arg::string(args, "path")?, arg::string(args, "text")?);
+                if let Err(e) = std::fs::write(path, text) {
                     self.alert("Error", &format!("Cannot open file: {e}"), "warning");
                 }
             }
@@ -296,6 +307,7 @@ impl Calibrator {
                 }
             }
         }
+        Ok(())
     }
 
     /// The page is up: the whole view state is sent again, and the first

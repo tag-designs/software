@@ -1500,7 +1500,9 @@ On the JavaScript side every call goes through the UI kit's engine object
 | `set_log_level` | `{level}` | `TRACE`, `DEBUG`, `INFO`, `WARN` or `ERROR` |
 | `save_text` | `{path, text}` | Save Error Log |
 
-An unknown `cmd` is logged as a warning. The page check test
+An unknown `cmd` is logged as a warning, and so is a command whose
+required argument is missing or of the wrong type, which is then dropped
+(chapter 14). The page check test
 (`cargo test -p tagmonitor-core page_check`, chapter 11) compares the
 names the engine accepts with the ones the page's scripts use.
 
