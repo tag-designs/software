@@ -65,9 +65,10 @@ share (the handle, the loop, the prompt queue and the logger, read below);
 | Path | Lines | Holds |
 | --- | --- | --- |
 | `src/lib.rs` | 15 | `pub mod engine; pub mod model;` |
-| `src/engine/mod.rs` | 121 | `EngineConfig`, `spawn`, and the toolkit's `Engine`, `Event`, `UiLogger` and `LOGGER` re-exported |
-| `src/engine/tagthread.rs` | 357 | `TagCmd`, `Report`, the tag thread |
-| `src/engine/monitor.rs` | 966 | `Monitor`: the engine's state, commands, prompts, reports, queries; its `EngineState` impl |
+| `src/engine/mod.rs` | 127 | `EngineConfig`, `spawn`, and the toolkit's `Engine`, `Event`, `StartError`, `UiLogger` and `LOGGER` re-exported |
+| `src/engine/tagthread.rs` | 397 | `TagCmd`, `Report`, the tag thread |
+| `src/engine/monitor.rs` | 1127 | `Monitor`: the engine's state, the `UiCommand` and `UiQuery` names, commands, prompts, reports, queries; its `EngineState` impl |
+| `src/engine/page_check.rs` | 34 | A test: the page's command and query names against the engine's |
 | `src/engine/view.rs` | 338 | `Monitor::view_state` and the `menus` query |
 | `src/engine/download.rs` | 258 | Download Data, through `taglogwriter` |
 | `src/model/commands.rs` | 284 | `Command`, the availability rule |
@@ -204,7 +205,7 @@ thread's `Report`, below: its `EngineState` implementation says
 so its engine thread's channel carries `Msg<Report>`, and a report arrives
 as `Msg::App(report)`.
 
-[engine/tagthread.rs:42-95](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L42):
+[engine/tagthread.rs:49-106](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L49):
 
 ```rust
 /// A command for the tag thread.
@@ -238,8 +239,9 @@ pub(crate) enum Report {
     /// The connected bases, possibly none, each with its identity when
     /// there are several to choose from (see [`identify`]).
     BasesFound(Vec<(UsbDev, Option<String>)>),
-    /// Attached: the tag's identity and configuration.
-    Attached(Box<TagInfo>, Box<Config>),
+    /// Attached: the tag's identity and configuration, and what its
+    /// firmware identity record says of its data log, if it has one.
+    Attached(Box<TagInfo>, Box<Config>, Option<TagStorage>),
     /// Attaching failed; the text says so.
     AttachFailed(String),
     /// Detached.
@@ -260,6 +262,9 @@ pub(crate) enum Report {
     DownloadProgress(i32, i32),
     /// The download ended.
     DownloadFinished(super::download::DownloadResult),
+    /// A command or status read panicked: the message. The tag has been
+    /// dropped, and so detached; the thread carries on with a fresh one.
+    Fault(String),
 }
 ```
 
@@ -286,14 +291,14 @@ silently unconnected.
 > **Rust:** `pub(crate)` makes an item visible throughout this crate but not
 > to its users. Its users (the application's `main` and, through the
 > toolkit, the shell) see only `Engine`, `EngineConfig`, `Event`,
-> `spawn`, `UiLogger` and `LOGGER`; `TagCmd` and `Report` are internal to
+> `spawn`, `StartError`, `UiLogger` and `LOGGER`; `TagCmd` and `Report` are internal to
 > the crate, and the toolkit's `Request` and `Msg`, with no `pub` at all,
 > are private to the toolkit.
 
 The last enum is the engine's output, the toolkit's `Event`, which
 `engine/mod.rs` re-exports
-([mod.rs:51](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L51):
-`pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};`),
+([mod.rs:53](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L53):
+`pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};`),
 [tagapp-engine-rs/src/lib.rs:67-82](../../libraries/tagapp-engine-rs/src/lib.rs#L67):
 
 ```rust
@@ -393,26 +398,28 @@ of them.
 > ignores that: a command sent after the engine has gone is dropped.
 
 `spawn` makes the channel and starts both threads,
-[mod.rs:104-121](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L104):
+[mod.rs:108-127](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L108):
 
 ```rust
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
     let (tag_tx, tag_rx) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let cancel = cancel.clone();
-        std::thread::Builder::new()
-            .name("tagmonitor-tag".into())
-            .spawn(move || tagthread::run(tag_rx, poster, cancel))
-            .expect("tag thread");
+        tagapp_engine::spawn_thread("tagmonitor-tag", move || {
+            tagthread::run(tag_rx, poster, cancel)
+        })?;
     }
     tagapp_engine::spawn(
         "tagmonitor-engine",
         Monitor::new(config, tag_tx, cancel),
         inbox,
-    );
-    engine
+    )?;
+    Ok(engine)
 }
 ```
 
@@ -424,6 +431,37 @@ receiving end, with the sink) that `tagapp_engine::spawn` hands to the
 engine thread. The engine thread gets `tag_tx` inside the `Monitor`. The one
 piece of state the two threads share directly is `cancel`, an atomic flag
 the engine sets to stop a download between pages.
+
+Either thread can fail to start, and `spawn` says so rather than panicking.
+`tagapp_engine::spawn_thread` is `std::thread::Builder` with the error
+mapped to the toolkit's `StartError`,
+[tagapp-engine-rs/src/lib.rs:292-301](../../libraries/tagapp-engine-rs/src/lib.rs#L292):
+
+```rust
+pub fn spawn_thread(name: &str, body: impl FnOnce() + Send + 'static) -> Result<(), StartError> {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(body)
+        .map(drop)
+        .map_err(|source| StartError::Thread {
+            name: name.to_owned(),
+            source,
+        })
+}
+```
+
+`tagapp_engine::spawn` is the same call with the engine loop as its body.
+`StartError` has a second variant, `Library`, for Tag Calibrator and Tag
+View, whose sessions come from a C++ library that can refuse to make one;
+its `Display` text is a sentence for the user, which the shell shows in a
+dialog before it exits (chapter 10).
+
+> **Rust:** `?` after a call that returns `Result` returns the error from
+> the enclosing function at once and otherwise unwraps the value, so
+> `spawn_thread(...)?;` is "start the thread or give up with its error".
+> `.map(drop)` throws away the `JoinHandle` that `spawn` returns (the thread
+> is never joined), turning `Result<JoinHandle<()>, io::Error>` into
+> `Result<(), io::Error>`; `map_err` converts the error.
 
 `channel` also installs the sink as the logger's destination and resets the
 log level to INFO ([lib.rs:246-260](../../libraries/tagapp-engine-rs/src/lib.rs#L246)),
@@ -661,7 +699,7 @@ is the only code that touches the tag, the counterpart of qtmonitor's
 `TagWorker`. It decides nothing: it runs each `TagCmd` in order, polls the
 status every 400 ms while attached, and reports what it learned.
 
-[tagthread.rs:128-141](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L128):
+[tagthread.rs:139-152](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L139):
 
 ```rust
 /// The tag thread's state.
@@ -685,10 +723,10 @@ struct TagThread {
 `post` wraps a report in `Msg::App` and queues it on the engine thread's
 channel, and returns false, which the tag thread ignores, once the engine
 thread has gone. Every report goes through one helper,
-[tagthread.rs:144-147](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L144),
+[tagthread.rs:155-158](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L155),
 whose body is `self.out.post(report);`.
 
-Its loop, [tagthread.rs:330-357](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L330),
+Its loop, [tagthread.rs:370-397](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L370),
 has the engine loop's shape:
 
 ```rust
@@ -706,7 +744,7 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>, cancel: Arc<AtomicB
             .map(|due| due.saturating_duration_since(Instant::now()))
             .unwrap_or(Duration::from_secs(3600));
         match rx.recv_timeout(wait) {
-            Ok(cmd) => t.run(cmd),
+            Ok(cmd) => t.guarded(|t| t.run(cmd)),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
                 if t.tag.is_attached() {
@@ -716,11 +754,49 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>, cancel: Arc<AtomicB
             }
         }
         if t.next_poll.is_some_and(|due| Instant::now() >= due) {
-            t.poll();
+            t.guarded(TagThread::poll);
         }
     }
 }
 ```
+
+Each command and each poll runs through `guarded`, so a panic anywhere
+below it -- in tagcore, the probe library or the SQLite writer -- does not
+end the thread,
+[tagthread.rs:219-240](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L219):
+
+```rust
+    fn guarded(&mut self, work: impl FnOnce(&mut TagThread)) {
+        if let Err(what) = tagapp_engine::catch_panic(|| work(self)) {
+            error!("Internal error on the tag thread: {what}");
+            self.recover();
+            self.report(Report::Fault(what));
+        }
+    }
+
+    // ...
+    fn recover(&mut self) {
+        let old = std::mem::replace(&mut self.tag, Tag::new());
+        if let Err(what) = tagapp_engine::catch_panic(move || drop(old)) {
+            warn!("Releasing the failed tag connection also failed: {what}");
+        }
+        self.next_poll = None;
+        self.stop_sent = None;
+    }
+```
+
+A panic may leave the `Tag` half-way through a call, so `recover` drops it
+(which detaches, as far as it still can) and starts again with a fresh one.
+The engine treats `Report::Fault` as a detach and shows an "Internal Error"
+alert with the panic's message; without `guarded`, the thread would die and
+the window would wait on it until restarted. `catch_panic` is the toolkit's
+wrapper round `std::panic::catch_unwind`
+([chapter 2](02-rust-and-js-field-guide.md#catch_unwind)).
+
+> **Rust:** `t.guarded(TagThread::poll)` passes the method itself as the
+> closure: `TagThread::poll` is a function taking `&mut TagThread`, which
+> is what `guarded` asks for, like passing `&TagThread::poll` with
+> `std::invoke` in C++.
 
 `tagcore::Tag`'s methods all take `&self` (the struct keeps its state behind
 an internal `Mutex`, chapter 5), so the type would allow calls from several
@@ -728,7 +804,7 @@ threads. The application does not do that: one owner means the tag's calls
 happen in the order the engine sent them, a poll never lands in the middle
 of a Start, and nothing else needs to lock.
 
-The poll, [tagthread.rs:163-182](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L163):
+The poll, [tagthread.rs:174-193](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L174):
 
 ```rust
     fn poll(&mut self) {
@@ -756,7 +832,7 @@ The poll, [tagthread.rs:163-182](../../applications/tagmonitor-rs/core/src/engin
 A failed read is skipped silently; the engine notices a silent tag from the
 time since the last good `Status` (the tick above).
 
-The command dispatcher, [tagthread.rs:209-269](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L209)
+The command dispatcher, [tagthread.rs:243-309](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L243)
 (`FindBases` and `Detach` arms elided):
 
 ```rust
@@ -774,7 +850,13 @@ The command dispatcher, [tagthread.rs:209-269](../../applications/tagmonitor-rs/
                     self.stop_sent = None;
                     let info = self.tag.tag_info().unwrap_or_default();
                     let config = self.tag.config().unwrap_or_default();
-                    self.report(Report::Attached(Box::new(info), Box::new(config)));
+                    // Read between RPCs without halting the core; a tag
+                    // built before identity records has none.
+                    let storage = self
+                        .tag
+                        .read_identity_record()
+                        .and_then(|r| TagStorage::from_identity(&r));
+                    self.report(Report::Attached(Box::new(info), Box::new(config), storage));
                     self.poll();
                 }
             }
@@ -822,14 +904,14 @@ tag thread only reports that Start was sent and with what error; the model
 judges success from the states the tag reaches (below). Stop, likewise,
 distinguishes firmware that stops synchronously from firmware that queues
 the stop, and resends a stop an L4 tag accepted and lost
-([tagthread.rs:270-287](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L270),
-`resend_stop` at [:188](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L188)).
+([tagthread.rs:310-326](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L310),
+`resend_stop` at [:199](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L199)).
 After Synchronize Clock and Self-Test the polls pause for 1.5 s
 (`QUIET_AFTER_BUSY`), because debug access to an L4 tag fails in bursts
 while it is busy.
 
 A download runs on the tag thread and blocks only it,
-[tagthread.rs:315-323](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L315):
+[tagthread.rs:355-363](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L355):
 
 ```rust
             TagCmd::Download(path) => {
@@ -979,7 +1061,7 @@ tag type, document and its type, downloading, test pending), which the
 
 The engine uses this one rule twice: to publish `actions` in every view
 state, and to refuse a command that is not available now.
-[monitor.rs:480-517](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L480):
+[monitor.rs:569-603](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L569):
 
 ```rust
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
@@ -997,38 +1079,71 @@ state, and to refuse a command that is not available now.
                 .unwrap_or_default()
                 .to_string()
         };
-        match cmd {
-            "ready" => self.ready(),
-            "set_field" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => self.ready(),
+            UiCommand::SetField => {
                 let id = text("id");
                 if !self.editor.edit(&id, &args["value"]) {
                     debug!("set_field {id}: no such editable control");
                 }
             }
-            "answer" => self.answer(args),
-            "new_config" => {
+            UiCommand::Answer => self.answer(args),
+            UiCommand::SetEndurance => self.set_endurance(args),
+            UiCommand::NewConfig => {
                 if let Some(t) = TagType::from_str_name(&text("tagType")) {
                     self.confirm_discard(After::New(t));
                 }
             }
-            "open_recent" => self.confirm_discard(After::OpenFile(text("path"))),
-            "set_approved" => {
-                let on = args.get("on").and_then(Value::as_bool).unwrap_or(false);
-                self.editor.set_approved(on);
-            }
-            "cancel_download" => self.cancel.store(true, Ordering::Relaxed),
-            "hide_erase" => self.erase_shown = false,
-            "quit" => self.confirm_discard(After::Quit),
+            UiCommand::OpenRecent => self.confirm_discard(After::OpenFile(text("path"))),
             // ...
 ```
 
-(The rest handles `set_log_level`, `save_text`, and warns about an unknown
-name.) The twelve menu commands are found by name in `ALL_COMMANDS` and
-checked against the availability rule *again*, on the engine thread. The
-page greys out what `actions` says is disabled, but a click can be in flight
-when the state changes (a Start clicked as the tag drops out of IDLE); the
-re-check makes the stale click a no-op rather than a fault. The other
-commands are a plain `match` on the string.
+(The rest handle `set_approved`, `cancel_download`, `hide_erase`, `quit`,
+`set_log_level` and `save_text`.) The twelve menu commands are found by name
+in `ALL_COMMANDS` and checked against the availability rule *again*, on the
+engine thread. The page greys out what `actions` says is disabled, but a
+click can be in flight when the state changes (a Start clicked as the tag
+drops out of IDLE); the re-check makes the stale click a no-op rather than a
+fault. The other names are parsed into `UiCommand`, declared at the top of
+`monitor.rs` with the toolkit's `names!` macro,
+[monitor.rs:156-184](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L156):
+
+```rust
+tagapp_engine::names! {
+    /// The commands the page sends; see the UI-engine contract.
+    pub(crate) enum UiCommand {
+        /// The page is listening: resend the state; attach the first time.
+        Ready = "ready",
+        /// One edit of a configuration form control.
+        SetField = "set_field",
+        // ...
+        /// Save Error Log: write the page's text to a file.
+        SaveText = "save_text",
+    }
+}
+```
+
+`names!` generates the enum, `from_name` (the variant for a name, or `None`),
+`name` (the reverse) and `ALL` (every variant). An unknown name is logged as
+a warning and dropped (the let-else, chapter 3); a known one goes to a
+`match` with no default arm, so a name added to the list does not compile
+until it is handled. `UiQuery`
+does the same for `query`. A test, `engine/page_check.rs`, scans the page's
+scripts for every `send("...")` and `query("...")` and compares them with
+`UiCommand::ALL`, `ALL_COMMANDS` and `UiQuery::ALL`, so a name the page
+sends and the engine does not know fails a test rather than only a log line
+(the toolkit's `pagecheck` module,
+[pagecheck.rs](../../libraries/tagapp-engine-rs/src/pagecheck.rs)).
+
+> **Rust:** `names! { ... }` is a call to a `macro_rules!` macro, defined
+> in the toolkit's `lib.rs`. It runs at compile time and works on tokens, as
+> a C preprocessor macro does, but it matches the shape of its input (here,
+> an enum whose variants each carry `= "text"`) and expands to an ordinary
+> `enum` and `impl` block. The `!` marks a macro call, as in `println!`.
 
 > **Rust:** `ALL_COMMANDS.iter().find(...)` yields `Option<&Command>`, and
 > `if let Some(&command) = ...` both tests for a match and copies the
@@ -1325,7 +1440,7 @@ The prompt kinds, their fields and their buttons are tabulated in the
 
 ## Reports: what the tag thread's facts do
 
-[monitor.rs:679-747](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L679)
+[monitor.rs:776-857](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L776)
 applies each report, as `MainWindow`'s `on...` slots did. Its first arms:
 
 ```rust
@@ -1339,7 +1454,7 @@ applies each report, as `MainWindow`'s `on...` slots did. Its first arms:
                 1 => self.send(TagCmd::Attach(bases[0].0.clone())),
                 _ => self.ask(PromptKind::ChooseBase(bases)),
             },
-            Report::Attached(info, config) => {
+            Report::Attached(info, config, storage) => {
                 self.attaching = false;
                 if !monitor_version_accepted(VERSION) {
                     self.alert(
@@ -1352,6 +1467,7 @@ applies each report, as `MainWindow`'s `on...` slots did. Its first arms:
                     return self.send(TagCmd::Detach);
                 }
                 self.shown_info = Some((*info).clone());
+                self.tag_storage = storage;
                 self.model.set_attached(*info);
                 self.next_tick = Some(Instant::now() + TICK);
                 match on_attach(self.editor.document().source()) {
@@ -1369,10 +1485,12 @@ thread reports the bases; with one base the engine sends `Attach`, with
 several it asks the user (the `ChooseBase` prompt) and sends `Attach` from
 `answer`; the tag thread attaches and reports `Attached`; the engine
 decides, by `on_attach`, whether the tag's configuration becomes the
-document.
+document. The last arm, `Report::Fault`, handles a panic on the tag thread
+as a `Detached` report followed by an "Internal Error" alert carrying the
+panic's message.
 
 A `Status` report goes to the model,
-[monitor.rs:724-731](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L724):
+[monitor.rs:823-830](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L823):
 
 ```rust
             Report::Status(status, voltage, host_ms) => {
@@ -1853,6 +1971,8 @@ bench only.
 - Break the rule on purpose: in `commands.rs` change `Command::Sync` to need
   `!input.test_pending` too, run `cargo test -p tagmonitor-core --test oracles`,
   read the diff against `action-states.txt`, and revert.
+- `cargo test -p tagmonitor-core page_check` compares the names the page
+  sends with the ones the engine accepts.
 - `cargo run -p tagmonitor-core --example form_view -- IMUTAG` prints the
   form the Configuration tab draws for an IMUTag; compare with the
   `config.panels` part of the contract.

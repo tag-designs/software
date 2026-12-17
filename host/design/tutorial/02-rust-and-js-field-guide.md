@@ -143,10 +143,10 @@ Explained in: [5, JSON](05-protobuf-and-the-tag-api.md#json-to_json-from_json-an
 the type, e.g. which managed state to fetch or what to parse into.
 
 ```rust
-window.state::<Engine>().command("quit", json!({}));
+match handle.try_state::<Engine>() {
 ```
 
-[tagapp-shell lib.rs:296](../../libraries/tagapp-shell-rs/src/lib.rs#L296);
+[tagapp-shell lib.rs:309](../../libraries/tagapp-shell-rs/src/lib.rs#L309);
 also `select_base::<Cli>(&tag, &cli.base)` at
 [tag-dwnld.rs:385](../../commandline-rs/src/bin/tag-dwnld.rs#L385) and
 `xyz.as_chunks::<3>()` at
@@ -693,15 +693,31 @@ Explained in: [5, TagError](05-protobuf-and-the-tag-api.md#tagerror-an-error-wri
 
 `std::panic::catch_unwind(f)` runs `f` and turns a panic into an `Err`
 holding the panic's payload, like `catch (...)`. `downcast_ref::<T>()` is
-a checked `dynamic_cast` of that payload to recover its message.
+a checked `dynamic_cast` of that payload to recover its message. The
+applications call it in one place, the engine toolkit's `catch_panic`:
 
 ```rust
-let done: Done = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)) {
-    Ok(result) => Box::new(move |s: &mut Station| apply(s, result)),
+pub fn catch_panic<T>(work: impl FnOnce() -> T) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(work)).map_err(|panic| {
+        panic
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_owned())
+            .or_else(|| panic.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_owned())
+    })
+}
 ```
 
-[station.rs:504](../../applications/tagprogram-rs/core/src/engine/station.rs#L504).
-Explained in: [14, One engine thread](14-the-three-applications.md#one-engine-thread-that-owns-the-tag-and-workers-that-return-closures).
+[tagapp-engine lib.rs:363](../../libraries/tagapp-engine-rs/src/lib.rs#L363).
+A panic's payload is a `&str` for `panic!("text")` and a `String` for a
+formatted one, so both are tried. `AssertUnwindSafe` tells the compiler
+the caller accepts that state `work` touched may be left half-updated.
+Its users: Tag Programmer's `spawn_work`
+([station.rs:572](../../applications/tagprogram-rs/core/src/engine/station.rs#L572)),
+and Tag Monitor's and Tag Calibrator's tag threads, through `guarded`
+([tagmonitor tagthread.rs:222](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L222)).
+Explained in: [11, The tag thread](11-engine-and-model.md#the-tag-thread);
+[14, One engine thread](14-the-three-applications.md#one-engine-thread-that-owns-the-tag-and-workers-that-return-closures).
 
 ## Enums and matching
 
@@ -1365,10 +1381,13 @@ and `'static` (it owns its captures, borrowing nothing the spawning
 function could free first).
 
 ```rust
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
 ```
 
-[tagmonitor engine/mod.rs:104](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L104).
+[tagmonitor engine/mod.rs:108](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L108).
 Explained in: [8, The handle, `Send` and not `Sync`](08-bridges-to-cpp-and-python.md#the-handle-send-and-not-sync);
 [11, The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn);
 [14, One engine thread](14-the-three-applications.md#one-engine-thread-that-owns-the-tag-and-workers-that-return-closures).
@@ -1544,14 +1563,13 @@ it in a block under the same name first.
 ```rust
 {
     let cancel = cancel.clone();
-    std::thread::Builder::new()
-        .name("tagmonitor-tag".into())
-        .spawn(move || tagthread::run(tag_rx, poster, cancel))
-        .expect("tag thread");
+    tagapp_engine::spawn_thread("tagmonitor-tag", move || {
+        tagthread::run(tag_rx, poster, cancel)
+    })?;
 }
 ```
 
-[tagmonitor engine/mod.rs:108](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L108).
+[tagmonitor engine/mod.rs:115](../../applications/tagmonitor-rs/core/src/engine/mod.rs#L115).
 Explained in: [7, Writing](07-programming-tags-and-bases.md#writing-and-treating-the-departure-as-success);
 [10, Events, Setup and the sink](10-tauri-shell.md#events-setup-and-the-sink);
 [11, The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn);
@@ -1829,7 +1847,7 @@ occur here:
 | `format!`, `println!`, `eprintln!` | Format to a `String` or stdout/stderr | [tag-dwnld.rs:152](../../commandline-rs/src/bin/tag-dwnld.rs#L152) |
 | `write!`, `writeln!` | Format into a `String` (with `fmt::Write`) or a stream; returns a `Result` | [capture.rs:405](../../libraries/tagcore-rs/src/recovery/capture.rs#L405) |
 | `format_args!` | A pre-parsed message (`fmt::Arguments`) that allocates nothing until formatted | [link/mod.rs:493](../../libraries/tagcore-rs/src/link/mod.rs#L493) |
-| `error!`, `warn!`, `info!`, `debug!` | Log at a fixed level through the `log` facade; they evaluate to `()` | `debug!("{cmd}: not available now")`, [monitor.rs:485](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L485) |
+| `error!`, `warn!`, `info!`, `debug!` | Log at a fixed level through the `log` facade; they evaluate to `()` | `debug!("{cmd}: not available now")`, [monitor.rs:574](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L574) |
 | `log!(level, ...)` | Log at a level chosen at run time | [l4.rs:131](../../libraries/tagcore-rs/src/monitor/l4.rs#L131) |
 | `vec![x; n]` | A `Vec` of `n` copies | [monitor/mod.rs:353](../../libraries/tagcore-rs/src/monitor/mod.rs#L353) |
 | `json!({...})` | A `serde_json::Value` written in JSON syntax, with Rust expressions as values (`None` becomes `null`) | [view.rs:100](../../applications/tagmonitor-rs/core/src/engine/view.rs#L100) |
@@ -1839,7 +1857,8 @@ occur here:
 | `env!`, `option_env!`, `concat!` | Read an environment variable at compile time (`option_env!` gives `None` if unset); join literals | [session.rs:81](../../applications/tagprogram-rs/core/src/engine/session.rs#L81) |
 | `panic!`, `debug_assert!` | Abort the thread; a check that only debug builds run | [configshape.rs:253](../../libraries/tagcore-rs/src/configshape.rs#L253) |
 | `thread_local!` | A per-thread static; see [`thread_local!`](#thread_local) | [link/mod.rs:600](../../libraries/tagcore-rs/src/link/mod.rs#L600) |
-| `tauri::generate_handler![...]`, `tauri::generate_context!()` | The command dispatch table; the configuration and page embedded in the binary | [tagapp-shell lib.rs:299](../../libraries/tagapp-shell-rs/src/lib.rs#L299), [tagmonitor main.rs:36](../../applications/tagmonitor-rs/app/src/main.rs#L36) |
+| `tauri::generate_handler![...]`, `tauri::generate_context!()` | The command dispatch table; the configuration and page embedded in the binary | [tagapp-shell lib.rs:349](../../libraries/tagapp-shell-rs/src/lib.rs#L349), [tagmonitor main.rs:36](../../applications/tagmonitor-rs/app/src/main.rs#L36) |
+| `tagapp_engine::names! { enum ... }` | The project's own `macro_rules!` macro: an enum of the names a page sends, with `from_name`, `name` and `ALL`; see [11, Commands and their availability](11-engine-and-model.md#commands-and-their-availability) | [tagmonitor monitor.rs:156](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L156) |
 
 The `cfg!` constant, as the code writes it,
 [link/mod.rs:80](../../libraries/tagcore-rs/src/link/mod.rs#L80):
@@ -2510,7 +2529,7 @@ Explained in: [12, Hooks: four of them, used sparingly](12-ui-kit-and-pages.md#h
 | `Box<T>` | [`Box<T>`, `*` and `&*`](#boxt--and--and-deref-coercion) |
 | `build.rs`, `cargo:` lines | [`build.rs` and its `cargo:` lines](#buildrs-and-its-cargo-lines) |
 | `CARGO_CFG_TARGET_OS` | [The target in a build script](#the-target-in-a-build-script-cargo_cfg_target_os) |
-| `catch_unwind`, `downcast_ref` | [`catch_unwind`](#catch_unwind) |
+| `catch_unwind`, `catch_panic`, `downcast_ref` | [`catch_unwind`](#catch_unwind) |
 | `Cell`, `RefCell`, `Rc` | [Changing state through a shared reference](#changing-state-through-a-shared-reference-cell-refcell-rc) |
 | `cfg!` | [Macros](#macros) |
 | `checked_*`, `saturating_*`, `wrapping_*` | [Overflow](#overflow-saturating_-wrapping_-checked_) |
