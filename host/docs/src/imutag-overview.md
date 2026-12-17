@@ -1,7 +1,7 @@
 ---
 type: readme
 status: current
-summary: Introduction for people deploying IMUTags -- what it records, sample rates and accuracy, deployment length, the configure/download/view tools, and what is missing.
+summary: Introduction for people deploying IMUTags -- what it records, sample rates and accuracy, deployment length, the settings and calibration that shape its data, and what is missing. The common deployment steps are on the project site.
 ---
 
 # The IMUTag: An Overview
@@ -287,100 +287,52 @@ not the deployment.
 
 ## 4. Using the Tag
 
-Three desktop tools cover the whole cycle. All of them talk to the tag through
-the same small wired probe.
+Charging, configuring, harnessing, downloading and viewing an IMUTag follow
+the same steps as every other tag, with the same tools: Tag Monitor, Tag
+Calibrator and Tag View. Those steps are on the project site, under
+[Preparing Tags for Flight](https://tag-designs.github.io/use/field/). This
+section covers only what is particular to an IMUTag's data.
 
-### 4.1 Configuring and arming: Tag Monitor
+### 4.1 Settings
 
-Tag Monitor (`tagmonitor`) is where you inspect a tag and set it up. A status
-strip across the window shows what the tag is doing, its battery voltage and
-its clock. **Configuration**, the tab it opens on, is where you set up a
-recording. **Tag Info** has the rest of the tag's state: how much data it
-holds, and its identity and firmware version. **Error Log** collects messages
-if something goes wrong.
-
-Four settings matter for an IMUTag:
+Four settings in Tag Monitor shape an IMUTag's data:
 
 | Setting | Choices | What it affects |
 | --- | --- | --- |
-| Start delay | seconds between arming and the first sample | Lets you fit the tag before recording starts |
+| Start delay | 0 to 120 minutes between Start and the first sample | Lets you fit the tag before recording starts |
 | Sample rate | 100, 200, 400, 800, 1600 Hz | Resolution, data volume, deployment length |
 | Accelerometer range | +/-2, +/-4, +/-8, +/-16 g | What will clip. Pick by peak, not by precision |
 | Gyroscope range | +/-125 to +/-4000 dps | Same |
 
-Before arming, synchronize the clock -- this is what makes timestamps
-comparable to anything else you record. The same tab has a self-test that
-checks every sensor and the flash, and it is worth running before a deployment.
+Synchronize the clock before starting the tag: it is what makes the timestamps
+comparable to anything else you record. Each field is described in
+[Tag Monitor](apps/tagmonitor.md#imutag).
 
-Magnetometer calibration is a separate step, covered next.
+### 4.2 Magnetometer calibration
 
-### 4.2 Calibrating the magnetometer: Tag Calibrator
-
-The magnetometer is the one channel that needs a per-tag calibration step, for
-the reason given in section 3.3 -- uncalibrated, its offset is half the size of
-the field it is trying to measure. Tag Calibrator (`tagcalibrate`) is the tool
-that fixes it, and it is a once-per-tag job, not a once-per-deployment one.
-
-Attach the tag, tick **Stream**, press **Start**, and turn it through as many orientations as
-you can manage while samples accumulate. The plot shows where those samples
-fall on a sphere; what you are aiming for is even coverage, because the fit is
-only as good as the directions you actually visited.
-
-![Tag Calibrator at the end of a collection: the sample cloud covers the sphere, with the fitted constants and quality metrics beside it](images/tagcalibrate-collection-100.png)
-
-The figures under the plot tell you whether you turned the tag enough.
-**Coverage** counts how many of 100 patches of the sphere you visited and
-**Evenness** how evenly; **Spread** and **Fit Error** say how tightly the
-samples sit on the fitted sphere. If Coverage stays low, keep turning; the
-[Tag Calibrator](apps/tagcalibrate.md#reading-the-results) page explains every
-figure.
-
-The fit produces a magnetic offset, a 3x3 mapping matrix and the field strength
-those imply. **Tag Write** stores them on the tag and **Tag Read** shows what is
-already there. Once written, the constants are copied into every download from
-that tag, and Tag View applies them without being asked.
-
-The **Orientation** tab then shows live compass heading and attitude, which is
-the quickest way to confirm the calibration behaves before you commit a tag to
-a deployment.
-
-Step-by-step instructions are in the application guide, [Tag Calibrator](apps/tagcalibrate.md).
+The magnetometer is the one channel that needs a per-tag calibration, for the
+reason given in section 3.3: uncalibrated, its offset is half the size of the
+field it is trying to measure. Calibrate each tag once, with
+[Tag Calibrator](apps/tagcalibrate.md), before its first deployment; the steps
+are on the project site's
+[Calibration](https://tag-designs.github.io/use/get-tags/calibration/) page.
+The constants are stored on the tag, copied into every download from it, and
+applied by Tag View without being asked.
 
 ### 4.3 Downloading
 
+A download, from Tag Monitor or `tag-dwnld`, produces one SQLite file. It runs
+from start to finish and cannot be resumed part-way, and at full flash it moves
+a few hundred megabytes, so let it finish. The data stays on the tag until you
+erase it, so you can download again if a copy is lost; erase only once the
+file is safely copied.
 
-Either choose **File ▸ Download Data…** in Tag Monitor, or use the command-line tool:
+### 4.4 Viewing
 
-```
-tag-dwnld -o flight042.db3
-```
-
-Both produce the same SQLite file. `-s` will stop a tag that is still recording
-before downloading it. A download runs from start to finish and cannot be
-resumed part-way, so let it finish; at full flash it moves a few hundred
-megabytes over the probe and takes a while.
-
-You can download a tag as many times as you like. The data stays on the tag
-until you explicitly erase it, which is worth doing only once you have the file
-safely copied.
-
-### 4.4 Looking at the data: Tag View
-
-Tag View (`tagview`) opens a downloaded file and plots everything in it. It works out
-what the file contains from the file itself, so there is nothing to configure
-per tag type.
-
-- All channels share one elapsed-time axis, so fast and slow channels line up
-  without resampling.
-- Segment boundaries are drawn as vertical markers, so an interruption is
-  visible rather than hidden inside a continuous-looking trace.
-- It derives acceleration, rotation and magnetic-field magnitudes, and altitude
-  from pressure with a sea-level pressure you can set.
-- Magnetometer calibration is applied automatically.
-- Two cursors give a readout of time and nearby values, and you can zoom
-  between them.
-- By default the derived magnitudes are shown and the raw per-axis components
-  are hidden; you can turn any of them on.
+[Tag View](apps/tagview.md) plots every channel on one elapsed-time axis, marks
+segment boundaries so an interruption is visible, derives acceleration,
+rotation and magnetic-field magnitudes and altitude from pressure, and applies
+the magnetometer calibration.
 
 ---
 
