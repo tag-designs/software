@@ -118,7 +118,7 @@ as `StartError` for the shell to show
 ([chapter 11](11-engine-and-model.md#the-engine-handle-and-spawn)).
 
 The station is handed to the loop through the toolkit's trait,
-[station.rs:380](../../applications/tagprogram-rs/core/src/engine/station.rs#L380)
+[station.rs:397](../../applications/tagprogram-rs/core/src/engine/station.rs#L397)
 (doc comments dropped):
 
 ```rust
@@ -153,7 +153,7 @@ window.
 > leaves `false` (the type's default) in its place: a read-and-clear in one
 > call, so the loop sees each exit once.
 
-The worker launcher, [station.rs:565](../../applications/tagprogram-rs/core/src/engine/station.rs#L565)
+The worker launcher, [station.rs:582](../../applications/tagprogram-rs/core/src/engine/station.rs#L582)
 (doc comment dropped; it warns that `apply` "sees the station as it is when
 the message is handled, not as it was when the work began"):
 
@@ -213,7 +213,7 @@ pub struct Catalog {
 ```
 
 and its refresh hands a clone of the `Arc` to a worker,
-[station.rs:1408](../../applications/tagprogram-rs/core/src/engine/station.rs#L1408):
+[station/attach.rs:489](../../applications/tagprogram-rs/core/src/engine/station/attach.rs#L489):
 
 ```rust
         let catalog = self.catalog.clone();
@@ -240,7 +240,7 @@ the next pass of the loop, after the current view has been published. At
 start-up it opens the record CSV this way, because on macOS the first `open()`
 under Documents blocks until the user answers the system's folder-access
 prompt; deferring it lets the window draw first, with the Record row saying
-what is happening. [station.rs:846](../../applications/tagprogram-rs/core/src/engine/station.rs#L846):
+what is happening. [station.rs:877](../../applications/tagprogram-rs/core/src/engine/station.rs#L877):
 
 ```rust
         self.tx.post(Box::new(move |s: &mut Station| {
@@ -258,7 +258,7 @@ what is happening. [station.rs:846](../../applications/tagprogram-rs/core/src/en
 
 ### The Station
 
-`Station` ([station.rs:215](../../applications/tagprogram-rs/core/src/engine/station.rs#L215))
+`Station` ([station.rs:232](../../applications/tagprogram-rs/core/src/engine/station.rs#L232))
 is qtprogram's `Station` plus the parts of its `MainWindow` that held state.
 Its `impl` is spread over three files: `station.rs` (checks, base, attach,
 polling, firmware choice, record, prompts), `session.rs` (the programming
@@ -281,12 +281,12 @@ The parts worth knowing:
 | `ready: Ready` | the toolkit's `ready` guard |
 | `catalog: Arc<Catalog>` | the release list, shared with workers |
 
-`command` ([station.rs:725](../../applications/tagprogram-rs/core/src/engine/station.rs#L725))
+`command` ([station.rs:756](../../applications/tagprogram-rs/core/src/engine/station.rs#L756))
 parses the command name into a `UiCommand`, declared at the top of
 `station.rs` with the toolkit's `names!` macro as in Tag Monitor
 ([chapter 11](11-engine-and-model.md#commands-and-their-availability)),
 and is then one `match` on it, with two small closures to read arguments
-([station.rs:726](../../applications/tagprogram-rs/core/src/engine/station.rs#L726)):
+([station.rs:757](../../applications/tagprogram-rs/core/src/engine/station.rs#L757)):
 
 ```rust
         let s = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
@@ -298,7 +298,7 @@ command name is logged as a warning: nothing is returned to the page, which matc
 the shell's `command` returning `()` ([chapter 12](12-ui-kit-and-pages.md#kitcreateengine-tauri-or-the-mock)).
 
 The page's first command is `ready`, as in the other two apps. Its arm in
-`command`, [station.rs:733](../../applications/tagprogram-rs/core/src/engine/station.rs#L733):
+`command`, [station.rs:764](../../applications/tagprogram-rs/core/src/engine/station.rs#L764):
 
 ```rust
             UiCommand::Ready => {
@@ -309,7 +309,7 @@ The page's first command is `ready`, as in the other two apps. Its arm in
 ```
 
 and what it starts the first time,
-[station.rs:859](../../applications/tagprogram-rs/core/src/engine/station.rs#L859):
+[station.rs:890](../../applications/tagprogram-rs/core/src/engine/station.rs#L890):
 
 ```rust
     fn begin(&mut self) {
@@ -456,7 +456,7 @@ pub(crate) enum Step {
 
 The waiting steps are driven by a 1 s tick, a deadline kept in the session
 (`tick_at`) and fired by `Station::fire_timers`, which re-arms it before
-running the step ([station.rs:605](../../applications/tagprogram-rs/core/src/engine/station.rs#L605)):
+running the step ([station.rs:622](../../applications/tagprogram-rs/core/src/engine/station.rs#L622)):
 
 ```rust
         if self
@@ -495,7 +495,7 @@ counts ticks against a limit (`STOP_TICKS = 30`, `CONNECT_TICKS = 6`,
 `TEST_TICKS = 120`, [session.rs:58](../../applications/tagprogram-rs/core/src/engine/session.rs#L58)).
 `Station::finish` ends every session and writes the record row. The engine's
 `next_deadline` is the minimum of the four timers,
-[station.rs:572](../../applications/tagprogram-rs/core/src/engine/station.rs#L572):
+[station.rs:589](../../applications/tagprogram-rs/core/src/engine/station.rs#L589):
 
 ```rust
     pub(crate) fn next_deadline(&self) -> Option<Instant> {
@@ -526,7 +526,7 @@ Prompts are Tag Monitor's style: a typed `PromptKind` in the toolkit's
 `Prompts` queue, the page shown the front one, every kind answered by one
 command, `answer {id, button, index?, path?}`. A prompt raised while another
 is up waits its turn.
-[station.rs:173](../../applications/tagprogram-rs/core/src/engine/station.rs#L173)
+[station.rs:190](../../applications/tagprogram-rs/core/src/engine/station.rs#L190)
 (doc comments dropped):
 
 ```rust
@@ -557,7 +557,7 @@ view turns the front prompt into the JSON the page draws, building each
 base's line of text there, and adds the prompt's `id`
 ([view.rs:289](../../applications/tagprogram-rs/core/src/engine/view.rs#L289),
 `prompt_json`). Raising a prompt is one call,
-[station.rs:551](../../applications/tagprogram-rs/core/src/engine/station.rs#L551):
+[station.rs:568](../../applications/tagprogram-rs/core/src/engine/station.rs#L568):
 
 ```rust
     pub(crate) fn ask(&mut self, kind: PromptKind) {
@@ -566,7 +566,7 @@ base's line of text there, and adds the prompt's `id`
 ```
 
 with `alert` and `alert_styled` beside it for the commonest kind. The
-answer, [station.rs:714](../../applications/tagprogram-rs/core/src/engine/station.rs#L714):
+answer, [station.rs:745](../../applications/tagprogram-rs/core/src/engine/station.rs#L745):
 
 ```rust
     fn answer(&mut self, args: &Value) {
@@ -616,7 +616,7 @@ the page always sends one. The buttons are per kind: `ok` and `cancel` for
 the yes-or-no and list kinds, `default`, `open` and `create` for the record
 file, `quit` for `confirmQuit`; any other button cancels. The test
 `prompts_queue_and_stale_answers_are_dropped`
-([station.rs:2120](../../applications/tagprogram-rs/core/src/engine/station.rs#L2120))
+([station.rs:711](../../applications/tagprogram-rs/core/src/engine/station.rs#L711))
 queues two alerts, answers the waiting one's id and checks that nothing was
 taken, answers the front one and checks that the second is now in front,
 then checks that an answer with no `id` is dropped.
@@ -644,7 +644,7 @@ shell's own sink, which ends the application on `Event::Exit`,
 
 Its `quit` asks only when quitting would do harm: while probe-rs is erasing,
 programming and verifying a tag, an exit would leave the tag with a partial
-image. [station.rs:638](../../applications/tagprogram-rs/core/src/engine/station.rs#L638):
+image. [station.rs:655](../../applications/tagprogram-rs/core/src/engine/station.rs#L655):
 
 ```rust
     fn programming(&self) -> bool {

@@ -134,8 +134,8 @@ a group named as its panel is the panel itself. The page sends each edit as
 `set_field {id, value}` and shows what the next state holds: the engine
 clamps, rounds and applies the panels' rules (a range re-limits the
 thresholds, a hibernation row first put in use starts at the logging start),
-exactly as qtmonitor's widgets do. `core/src/model/configform.rs` is the
-form; `tests/config_probe.rs` checks it against all of qtmonitor's probe
+exactly as qtmonitor's widgets do. `core/src/model/configform.rs` and its
+child modules are the form; `tests/config_probe.rs` checks it against all of qtmonitor's probe
 goldens, and `cargo run -p tagmonitor-core --example form_view -- BITTAG` prints
 one tag type's panels.
 

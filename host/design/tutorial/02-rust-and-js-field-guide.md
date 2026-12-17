@@ -608,7 +608,7 @@ the end. Read `opt.map(f)` as `opt ? f(*opt) : nullopt`.
 | `map_or(d, f)` | `f(value)`, or `d` | `.map_or(0, \|f\| f.value & 0xFFFF)`, [capture.rs:574](../../libraries/tagcore-rs/src/recovery/capture.rs#L574) |
 | `is_some_and(p)`, `is_ok_and(p)`, `is_none_or(p)` | Test presence and content in one call | `.is_some_and(\|id\| id & L4_DBGMCU_DEV_ID_MASK == L4_DEV_ID_L43X)`, [l4.rs:474](../../libraries/tagcore-rs/src/monitor/l4.rs#L474) |
 | `transpose()` | `Option<Result<T, E>>` to `Result<Option<T>, E>` | [tag-dwnld.rs:379](../../commandline-rs/src/bin/tag-dwnld.rs#L379) |
-| `copied()`, `cloned()` | `Option<&T>` to `Option<T>` | `panic.downcast_ref::<String>().cloned()`, [station.rs:510](../../applications/tagprogram-rs/core/src/engine/station.rs#L510) |
+| `copied()`, `cloned()` | `Option<&T>` to `Option<T>` | `panic.downcast_ref::<String>().cloned()`, [station.rs:527](../../applications/tagprogram-rs/core/src/engine/station.rs#L527) |
 | `bool::then(f)` | `Some(f())` if true, else `None` | `self.cmd_read(&cmd, &mut result).then(\|\| unpack16(&result))`, [stlink.rs:353](../../libraries/tagcore-rs/src/link/stlink.rs#L353) |
 
 A longer chain, from [rescue.rs:118](../../libraries/tagcore-rs/src/recovery/rescue.rs#L118):
@@ -713,7 +713,7 @@ A panic's payload is a `&str` for `panic!("text")` and a `String` for a
 formatted one, so both are tried. `AssertUnwindSafe` tells the compiler
 the caller accepts that state `work` touched may be left half-updated.
 Its users: Tag Programmer's `spawn_work`
-([station.rs:572](../../applications/tagprogram-rs/core/src/engine/station.rs#L572)),
+([station.rs:589](../../applications/tagprogram-rs/core/src/engine/station.rs#L589)),
 and Tag Monitor's and Tag Calibrator's tag threads, through `guarded`
 ([tagmonitor tagthread.rs:222](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L222)).
 Explained in: [11, The tag thread](11-engine-and-model.md#the-tag-thread);
@@ -1457,7 +1457,7 @@ index loops.
 .min()
 ```
 
-[station.rs:573](../../applications/tagprogram-rs/core/src/engine/station.rs#L573)
+[station.rs:590](../../applications/tagprogram-rs/core/src/engine/station.rs#L590)
 (the earliest armed timer, or `None`).
 Explained in: [6, mcu.rs](06-recovery.md#mcurs-one-table-per-part);
 [7, The connect check](07-programming-tags-and-bases.md#the-connect-check-without-probe-rs);
@@ -1591,7 +1591,7 @@ apply: impl FnOnce(&mut Station, T) + Send + 'static,
 ```
 
 [tagprobe lib.rs:484](../../libraries/tagprobe-rs/src/lib.rs#L484),
-[station.rs:500](../../applications/tagprogram-rs/core/src/engine/station.rs#L500);
+[station.rs:517](../../applications/tagprogram-rs/core/src/engine/station.rs#L517);
 `F: FnOnce(Setup<'_>) -> Result<Engine, Box<dyn Error>> + Send + 'static`,
 the application's setup closure, at
 [tagapp-shell lib.rs:253](../../libraries/tagapp-shell-rs/src/lib.rs#L253).
@@ -1640,7 +1640,7 @@ loop, for one, ends when its channel reports `Disconnected`.
 std::thread::spawn(move || {
 ```
 
-[station.rs:503](../../applications/tagprogram-rs/core/src/engine/station.rs#L503).
+[station.rs:520](../../applications/tagprogram-rs/core/src/engine/station.rs#L520).
 Explained in: [11, The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn);
 [14, One engine thread](14-the-three-applications.md#one-engine-thread-that-owns-the-tag-and-workers-that-return-closures).
 

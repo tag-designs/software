@@ -76,7 +76,8 @@ share (the handle, the loop, the prompt queue and the logger, read below);
 | `src/model/tagrules.rs` | 158 | Downloadable states, erase size, clock offset, version floor |
 | `src/model/monitormodel.rs` | 345 | `MonitorModel`: what each status settles |
 | `src/model/configdocument.rs` | 222 | The document, its file format, approval |
-| `src/model/configform.rs` | 1598 | The form's panels, with Qt's widgets modelled |
+| `src/model/configform.rs` | 590 | The form: which panels a tag type shows, and the panel-ownership check |
+| `src/model/configform/` | 1180 | The panels (`schedule.rs`, `sensors.rs`) and the Qt widget models (`widgets.rs`) |
 | `src/model/configeditor.rs` | 312 | Document and form together |
 | `src/model/menus.rs` | 195 | The menu bar as data |
 | `tests/`, `examples/` | | See [Testing](#testing-without-tauri-or-a-tag) |
@@ -1616,7 +1617,7 @@ says `view_state` does no I/O and reads the clock once: `modified` (and
 `config.modified`) comes from `Monitor::is_modified`, which collects the
 form at `now_s()`, and the schedule panel sends a start time already in the
 past as "start now"
-([configform.rs:609-617](../../applications/tagmonitor-rs/core/src/model/configform.rs#L609)).
+([configform/schedule.rs:209-217](../../applications/tagmonitor-rs/core/src/model/configform/schedule.rs#L209)).
 So a document whose scheduled start passes while it is open can become
 modified without a message; the change is published at the next pass of
 the loop.
@@ -1629,8 +1630,9 @@ The Configuration tab's logic is three model modules, ports of qtmonitor's
 - `configdocument.rs`: one `Config`, where it came from (`DocumentSource`:
   none, defaults, file, tag), its unsaved-changes baseline, approval, and
   the file format.
-- `configform.rs`: the panels (schedule, BitTag log format, ADXL362/367,
-  LSM6) and which a tag type shows, each loading its fields from a `Config`
+- `configform.rs` and its child modules in `configform/`: the panels
+  (schedule in `schedule.rs`; BitTag log format, ADXL362/367 and LSM6 in
+  `sensors.rs`) and which a tag type shows, each loading its fields from a `Config`
   into *models of Qt's widgets* (`DateEdit`, `DoubleSpin`, `IntSpin`,
   `RadioGroup`) and storing them back. The widgets are modelled because what
   a panel sends depends on how `QDoubleSpinBox` rounds and clamps, and the
@@ -1665,7 +1667,7 @@ The Configuration tab's logic is three model modules, ports of qtmonitor's
 ```
 
 `collect` is "the document's `Config`, with each shown panel's fields
-written over it" ([configform.rs:1512-1519](../../applications/tagmonitor-rs/core/src/model/configform.rs#L1512));
+written over it" ([configform.rs:377-384](../../applications/tagmonitor-rs/core/src/model/configform.rs#L377));
 fields no panel owns pass through untouched. "Modified" is not a flag set by
 edits: it compares what the form would send now with what it would have
 sent just after loading, so an edit undone by hand is not a change.
@@ -1690,7 +1692,7 @@ A form edit from the page is `set_field {id, value}`, which reaches
 ```
 
 `ConfigForm::edit` offers the edit to each shown panel until one takes it
-([configform.rs:1564-1571](../../applications/tagmonitor-rs/core/src/model/configform.rs#L1564));
+([configform.rs:429-436](../../applications/tagmonitor-rs/core/src/model/configform.rs#L429));
 the panel clamps and rounds the value as the Qt widget would and runs the
 handlers qtmonitor connected to it (the schedule's whole-hour rounding, the
 hibernation rows' start-before-end rule). The next view state carries the
@@ -1698,7 +1700,7 @@ corrected value, and the page shows that. The page never validates input;
 it displays what the engine sends back.
 
 Each control is described to the page by `Control::view`
-([configform.rs:376-405](../../applications/tagmonitor-rs/core/src/model/configform.rs#L376)):
+([configform/widgets.rs:355-384](../../applications/tagmonitor-rs/core/src/model/configform/widgets.rs#L355)):
 an object with `id`, `group`, `label`, `tooltip`, `enabled`, a `kind`
 (`radio`, `check`, `number`, `datetime`) and its value, range, step,
 decimals or choices. The page renders a panel from that list without knowing
