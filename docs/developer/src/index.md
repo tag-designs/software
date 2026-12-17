@@ -1,5 +1,12 @@
 # Ultralight Tags Developer Docs
 
+!!! info ""
+    You are in the **software developer** part of [Tag Designs](https://tag-designs.github.io/),
+    for people working on the firmware and host software. The high-level
+    picture is the project site's
+    [System Architecture](https://tag-designs.github.io/design/architecture/).
+
+
 This site is the browser entry point for understanding and navigating the code.
 It is separate from the end-user manuals under `host/docs`, which are packaged
 with the host tools.

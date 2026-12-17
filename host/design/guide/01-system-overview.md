@@ -199,10 +199,10 @@ programs through the `probe-rs` library and needs no external programmer
 
 ## Where this came from
 
-The project site's [software architecture](https://tag-designs.github.io/architecture/software/)
-page describes the original design in 2020 terms (C++ only, and before the
-STM32U375 transport) and is still right about the ideas. The current
+The project site's [System Architecture](https://tag-designs.github.io/design/architecture/)
+page gives the high-level picture for readers new to the project; it replaced
+the original 2020 hardware and software architecture pages. The current
 one-page map of the whole system is
 [`docs/architecture/overview.md`](../../../docs/architecture/overview.md), and
 the tag families are described for users at
-[tag-designs.github.io/tags](https://tag-designs.github.io/tags/).
+[tag-designs.github.io/learn/tags](https://tag-designs.github.io/learn/tags/).

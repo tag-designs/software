@@ -267,7 +267,19 @@ with the firmware and supply the figures were measured on. The tables sit in
 between `endurance-table` markers. They are committed, not generated at docs
 build time, because the manual builds with mkdocs alone.
 `manual_tables_are_current` fails when a table differs from its rendering, or
-when a model with rows has no marker. Regenerate them with:
+when a model with rows has no marker.
+
+The same tables are also committed as data, in
+[`host/docs/src/data/endurance-tables.json`](../../../host/docs/src/data/endurance-tables.json),
+which maps each target with rows to its Markdown table. The user guide
+publishes it as `data/endurance-tables.json`, and the project site
+(tag-designs.github.io) reads it at build time to render the run-time tables on
+its tag family pages, so those pages never hold a hand-copied figure.
+`manual_tables_are_current_as_data` keeps the file current. Renaming a target
+with rows, or removing its rows, breaks the project site's build until its page
+is changed to match.
+
+Regenerate both with:
 
 ```sh
 ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables

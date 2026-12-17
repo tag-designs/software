@@ -59,9 +59,15 @@ extra_css:
 # copy. Do not list documents here. See docs/documentation-guide.md.
 nav:
   - Developer Docs Home: index.md
-  # The umbrella site at the organization root carries the project
-  # overview, the tag families and the high-level system architecture.
-  - Project Home: https://tag-designs.github.io/
+  # Shared across the project's three sites: the project site's sections,
+  # then the other two sites. Keep the same in all three mkdocs.yml files.
+  - Tag Designs:
+      - Project Home: https://tag-designs.github.io/
+      - Learn: https://tag-designs.github.io/learn/
+      - Use: https://tag-designs.github.io/use/
+      - Design: https://tag-designs.github.io/design/
+      - Hardware: https://tag-designs.github.io/hardware/
+      - Software User Guide: https://tag-designs.github.io/software/user/
   - Source Tree:
       # @GENERATED_NAV@
   - API Reference:

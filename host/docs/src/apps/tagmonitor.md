@@ -380,8 +380,8 @@ LSM6 motion sensor:
 | Field | Choices | What it does |
 | --- | --- | --- |
 | Sample Rate | 100 to 1600 Hz | How often the accelerometer and gyro are sampled. Faster rates fill the memory and use the battery faster. |
-| Accelerometer Range | ±2 to ±16 g | The largest acceleration measured. A larger range is coarser; choose the smallest that covers the motion expected. |
-| Gyro Range | ±125 to ±4000 degrees/s | The largest rotation rate measured, with the same trade-off. |
+| Accelerometer Range | ±2 to ±16 g | The largest acceleration measured. Choose it by the largest motion expected: a clipped peak cannot be recovered, while the sensor's own noise is larger than the coarser steps of a wider range, so a wider range costs almost nothing in precision. See the [IMUTag overview](../imutag-overview.md). |
+| Gyro Range | ±125 to ±4000 degrees/s | The largest rotation rate measured, chosen the same way. |
 
 Run time at each sample rate, in hours, from the figures the **Run Time**
 summary uses:

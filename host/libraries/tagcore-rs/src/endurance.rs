@@ -2159,6 +2159,41 @@ mod tests {
         }
     }
 
+    /// The same tables as data, for the project site
+    /// (tag-designs.github.io), whose tag-family pages render them: the
+    /// user guide publishes `data/endurance-tables.json`, mapping each
+    /// target with a manual table to its Markdown. Regenerated, like the
+    /// manual, with
+    /// `ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables`.
+    #[test]
+    fn manual_tables_are_current_as_data() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/src/data/endurance-tables.json"
+        );
+        let tables: std::collections::BTreeMap<String, String> = targets()
+            .filter_map(|t| t.manual_table().map(|table| (t.name.clone(), table)))
+            .collect();
+        let fresh = serde_json::to_string_pretty(&serde_json::json!({
+            "schema": 1,
+            "generated_from": "embedded/tags/*/endurance.toml by tagcore's manual_tables_are_current_as_data test",
+            "tables": tables,
+        }))
+        .unwrap()
+            + "\n";
+        if std::env::var_os("ENDURANCE_MANUAL_BLESS").is_some() {
+            std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
+            std::fs::write(path, &fresh).unwrap();
+        } else {
+            let doc = std::fs::read_to_string(path).unwrap_or_default();
+            assert!(
+                fresh == doc,
+                "{path} is out of step with the endurance files; regenerate with \
+                 ENDURANCE_MANUAL_BLESS=1 cargo test -p tagcore --lib manual_tables"
+            );
+        }
+    }
+
     /// A `[[manual]]` row is refused when it sets a path [effects] does not
     /// list, a value of the wrong type, or activity on a model without it.
     #[test]
