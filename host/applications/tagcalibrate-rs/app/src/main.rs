@@ -21,10 +21,14 @@ use tagcalibrate_core::engine::{self, EngineConfig};
 /// Runs Tag Calibrator: builds the [`EngineConfig`] and spawns the engine
 /// with the shell's event sink.
 ///
+/// If no home directory can be found, or the engine
+/// cannot start, the shell shows why in an error dialog and exits with
+/// status 1.
+///
 /// # Panics
 ///
-/// Panics (with "error while running Tag Calibrator") if Tauri fails to
-/// start or no home directory can be found.
+/// Panics (with "error while running Tag Calibrator") if Tauri itself fails to
+/// start.
 fn main() {
     let app = App {
         name: "Tag Calibrator",

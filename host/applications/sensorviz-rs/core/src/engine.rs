@@ -17,6 +17,11 @@
 //!
 //! # Commands
 //!
+//! The names in these tables are `UiCommand` and `UiQuery`. The page
+//! check (`page_check`, at the end of this file) fails when the page uses a
+//! name the engine does not accept, or the engine accepts one the page never
+//! uses.
+//!
 //! | Command | Arguments | Does |
 //! | --- | --- | --- |
 //! | `ready` | | The first time, opens [`EngineConfig::initial_log`] and loads [`EngineConfig::initial_preferences`], if set; every time (a reloaded page), resends the whole view state |
@@ -69,6 +74,62 @@ pub struct EngineConfig {
 }
 
 pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};
+
+tagapp_engine::names! {
+    /// The commands the page sends; see the UI-engine contract.
+    pub(crate) enum UiCommand {
+        /// The page has loaded, or reloaded.
+        Ready = "ready",
+        /// File > Load.
+        Open = "open",
+        /// View > Visible Streams.
+        SetVisibleStreams = "set_visible_streams",
+        /// View > Ranges: one stream's range.
+        SetStreamRange = "set_stream_range",
+        /// View > Reset Zoom.
+        ResetZoom = "reset_zoom",
+        /// View > Break Lines at Gaps.
+        SetBreakAtGaps = "set_break_at_gaps",
+        /// View > Show Cursors.
+        SetCursorsVisible = "set_cursors_visible",
+        /// Configuration > UTC Offset.
+        SetUtcOffset = "set_utc_offset",
+        /// A transform parameter.
+        SetParameter = "set_parameter",
+        /// The graph title's text.
+        SetTitle = "set_title",
+        /// Whether the graph title shows.
+        SetTitleVisible = "set_title_visible",
+        /// Stream Colors.
+        SetColors = "set_colors",
+        /// Axis Sides.
+        SetAxisSides = "set_axis_sides",
+        /// File > Preferences > Load.
+        LoadPreferences = "load_preferences",
+        /// File > Preferences > Store.
+        StorePreferences = "store_preferences",
+        /// File > Preferences > Load Defaults.
+        LoadDefaultPreferences = "load_default_preferences",
+        /// Write bytes the page made (File > Export PDF).
+        SaveFile = "save_file",
+    }
+}
+
+tagapp_engine::names! {
+    /// The queries the page asks; see the UI-engine contract.
+    pub(crate) enum UiQuery {
+        /// Each drawn trace's envelope over a time span.
+        Envelope = "envelope",
+        /// The hover readout at a time.
+        Hover = "hover",
+        /// Where a stream's range dialog starts.
+        Range = "range",
+        /// The compass panel at a time.
+        Compass = "compass",
+        /// Help > About.
+        About = "about",
+    }
+}
 
 /// How long [`Engine::query`] waits: a large log can take this long to open
 /// ahead of a query.
@@ -195,8 +256,12 @@ impl Viewer {
 
     /// Applies one command; see the module's table.
     pub fn command(&mut self, cmd: &str, args: &Value) {
-        match cmd {
-            "ready" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            log::warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => {
                 // A reloaded page sends ready again: it gets the state, but
                 // the startup files are not reopened over what is open now.
                 if !self.ready.ready() {
@@ -209,8 +274,8 @@ impl Viewer {
                     self.load_preferences(&path);
                 }
             }
-            "open" => self.open(Path::new(arg_str(args, "path"))),
-            "set_visible_streams" => {
+            UiCommand::Open => self.open(Path::new(arg_str(args, "path"))),
+            UiCommand::SetVisibleStreams => {
                 let ids: Vec<&str> = args
                     .get("ids")
                     .and_then(Value::as_array)
@@ -218,11 +283,7 @@ impl Viewer {
                     .unwrap_or_default();
                 let _ = self.session.set_visible_streams(&ids);
             }
-            "set_stream_visible" => {
-                self.session
-                    .set_stream_visible(arg_str(args, "id"), arg_bool(args, "visible"));
-            }
-            "set_stream_range" => {
+            UiCommand::SetStreamRange => {
                 let (Some(lower), Some(upper)) = (arg_f64(args, "lower"), arg_f64(args, "upper"))
                 else {
                     return;
@@ -234,35 +295,35 @@ impl Viewer {
                 self.session
                     .set_stream_range(arg_str(args, "id"), lower, upper);
             }
-            "reset_zoom" => {
+            UiCommand::ResetZoom => {
                 self.session.reset_zoom();
             }
-            "set_break_at_gaps" => {
+            UiCommand::SetBreakAtGaps => {
                 self.session.set_break_at_gaps(arg_bool(args, "on"));
             }
-            "set_cursors_visible" => {
+            UiCommand::SetCursorsVisible => {
                 self.session.set_cursors_visible(arg_bool(args, "on"));
             }
-            "set_utc_offset" => {
+            UiCommand::SetUtcOffset => {
                 if let Some(hours) = arg_f64(args, "hours") {
                     self.session
                         .set_utc_offset(hours.round().clamp(-12.0, 12.0) as i32);
                 }
             }
-            "set_parameter" => {
+            UiCommand::SetParameter => {
                 if let Some(value) = arg_f64(args, "value")
                     && let Err(e) = self.session.set_parameter(arg_str(args, "id"), value)
                 {
                     log::warn!("{}: {e}", arg_str(args, "id"));
                 }
             }
-            "set_title" => {
+            UiCommand::SetTitle => {
                 let _ = self.session.set_title(arg_str(args, "text"));
             }
-            "set_title_visible" => {
+            UiCommand::SetTitleVisible => {
                 self.session.set_title_visible(arg_bool(args, "on"));
             }
-            "set_colors" => {
+            UiCommand::SetColors => {
                 let colors: Vec<(String, u32)> = args
                     .get("colors")
                     .and_then(Value::as_object)
@@ -276,7 +337,7 @@ impl Viewer {
                     colors.iter().map(|(id, c)| (id.as_str(), *c)).collect();
                 let _ = self.session.set_colors(&refs);
             }
-            "set_axis_sides" => {
+            UiCommand::SetAxisSides => {
                 let sides: Vec<(String, Side)> = args
                     .get("sides")
                     .and_then(Value::as_object)
@@ -297,15 +358,15 @@ impl Viewer {
                     sides.iter().map(|(id, s)| (id.as_str(), *s)).collect();
                 let _ = self.session.set_axis_sides(&refs);
             }
-            "load_preferences" => self.load_preferences(Path::new(arg_str(args, "path"))),
-            "store_preferences" => self.store_preferences(Path::new(arg_str(args, "path"))),
-            "load_default_preferences" => {
+            UiCommand::LoadPreferences => self.load_preferences(Path::new(arg_str(args, "path"))),
+            UiCommand::StorePreferences => self.store_preferences(Path::new(arg_str(args, "path"))),
+            UiCommand::LoadDefaultPreferences => {
                 if self.has_log() {
                     self.session.forget_preferences(&mut self.preferences);
                     self.session.apply_preferences(&self.preferences);
                 }
             }
-            "save_file" => {
+            UiCommand::SaveFile => {
                 let path = PathBuf::from(arg_str(args, "path"));
                 let written = base64::engine::general_purpose::STANDARD
                     .decode(arg_str(args, "base64"))
@@ -322,7 +383,6 @@ impl Viewer {
                     ),
                 }
             }
-            other => log::warn!("unknown command {other}"),
         }
     }
 
@@ -399,27 +459,29 @@ impl Viewer {
 
     /// Answers one query; see the module's table.
     pub fn query(&mut self, name: &str, args: &Value) -> Value {
-        match name {
-            "envelope" => self.envelope(args),
-            "hover" => {
+        let Some(q) = UiQuery::from_name(name) else {
+            return tagapp_engine::query_error(&format!("unknown query {name}"));
+        };
+        match q {
+            UiQuery::Envelope => self.envelope(args),
+            UiQuery::Hover => {
                 let t = arg_f64(args, "t").unwrap_or(0.0);
                 let rows = self.session.hover(t).unwrap_or_default();
                 let mut rows = rows.into_iter();
                 let time = rows.next().unwrap_or_default();
                 json!({ "time": time, "rows": rows.map(|text| json!({ "text": text })).collect::<Vec<_>>() })
             }
-            "range" => match self.session.range_for_dialog(arg_str(args, "id")) {
+            UiQuery::Range => match self.session.range_for_dialog(arg_str(args, "id")) {
                 Some((lower, upper)) => json!({ "lower": lower, "upper": upper }),
                 None => Value::Null,
             },
-            "compass" => self.compass_at(arg_f64(args, "t")),
-            "about" => json!({
+            UiQuery::Compass => self.compass_at(arg_f64(args, "t")),
+            UiQuery::About => json!({
                 "title": "Tag View",
                 "version": env!("CARGO_PKG_VERSION"),
                 "userGuide": self.config.user_guide_url,
                 "previewDialog": self.config.preview_dialog,
             }),
-            other => json!({ "error": format!("unknown query {other}") }),
         }
     }
 
@@ -625,5 +687,37 @@ impl EngineState for Viewer {
     /// True once after each `ready`.
     fn take_republish(&mut self) -> bool {
         self.ready.take_republish()
+    }
+}
+
+/// The page and the engine agree on names: every command and query the page
+/// (ui/app.js, ui/plot.js) uses is one the engine accepts, and every name the
+/// engine accepts is used. A name the engine does not know is only logged
+/// when the app runs. Tag View's menus are the page's own, so there are no
+/// menu ids to check. See `tagapp_engine::pagecheck`.
+#[cfg(test)]
+mod page_check {
+    use std::collections::BTreeSet;
+    use std::path::Path;
+
+    use tagapp_engine::pagecheck::{EngineNames, PageNames, check};
+
+    use super::{UiCommand, UiQuery};
+
+    /// Names the engine accepts that the page never uses, and why.
+    const ENGINE_ONLY: &[(&str, &str)] = &[];
+
+    #[test]
+    fn page_and_engine_agree() {
+        let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui");
+        let page = PageNames::scan(&ui).expect("the page's scripts");
+        let engine = EngineNames {
+            commands: UiCommand::ALL.iter().map(|c| c.name()).collect(),
+            queries: UiQuery::ALL.iter().map(|q| q.name()).collect(),
+            menu_ids: BTreeSet::new(),
+            engine_only: ENGINE_ONLY.to_vec(),
+        };
+        let problems = check(&page, &engine);
+        assert!(problems.is_empty(), "\n{}", problems.join("\n"));
     }
 }

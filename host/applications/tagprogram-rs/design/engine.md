@@ -344,7 +344,9 @@ Changes that have already gone wrong once, or that the bench rules forbid:
 - `cargo test -p tagprogram-core` covers the model: ELF, flash plan,
   identity, record CSV, settings and catalog, plus the view-state clock text
   and, in `station.rs`, quitting, the prompt queue and its stale answers,
-  and `ready` starting the station once.
+  and `ready` starting the station once; and, in `engine/page_check.rs`,
+  that every command, query and menu entry the page uses is one the engine
+  accepts, and every name the engine accepts is used.
 - `examples/smoke.rs` runs the engine headless with scratch settings and
   automatic attach off. It finds and identifies the base but never attaches.
 - `examples/bench.rs` is qtprogram's `--bench-program`. It programs or

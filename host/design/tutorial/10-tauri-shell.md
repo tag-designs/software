@@ -83,7 +83,8 @@ Calibrator need; egui and Slint were considered and declined. These
 applications use only a small slice of it:
 
 - two commands, `command` and `query`, and two events, `state` and `log`;
-- the `dialog` and `opener` plugins, which only the page calls;
+- the `dialog` and `opener` plugins, which the page calls (the shell uses
+  the dialog plugin once, to report a failed start);
 - one window, configured in `tauri.conf.json`, and one capability file
   shared by every application;
 - `tauri-build` in the build script, and `generate_context!` to embed the
@@ -219,7 +220,7 @@ fn main() {
             user_guide_url: Some(setup.user_guide_url()),
             auto_attach: std::env::var_os("TAGMONITOR_NO_ATTACH").is_none(),
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }
 ```
@@ -228,8 +229,8 @@ That is the whole application-specific part of the shell. `main` hands
 `tagapp_shell::run` three things:
 
 1. **An `App`**, a plain struct describing the application: its name (for
-   the panic message), the manual page to look for, and two switches the
-   shell acts on. Tag Monitor sets both: keep the process out of App Nap,
+   the start-failure dialog and the panic message), the manual page to look
+   for, and two switches the shell acts on. Tag Monitor sets both: keep the process out of App Nap,
    and send a window close to the engine. Their meaning is under
    [`App`](#what-an-application-tells-the-shell) below.
 2. **`tauri::generate_context!()`**, the compiled-in configuration, page and
@@ -254,7 +255,9 @@ and `exec()`, and nothing else:
 2. **Starts the engine** with `engine::spawn`, passing the *sink* the shell
    supplies, `setup.sink()`: the closure the engine calls for every
    `Event`. `spawn` returns the engine's handle, a `tagapp_engine::Engine`,
-   and the closure returns it to the shell as it is.
+   or a `tagapp_engine::StartError` if a thread or a library session could
+   not start; the closure returns the handle to the shell as it is, or the
+   error through `?`.
 
 What the closure does not do is as telling. It installs no logger (the
 shell installs the toolkit's `LOGGER` before Tauri starts; chapter 11),
@@ -275,9 +278,11 @@ was the same in all four applications, and now happens once, in
 > closure must return `Result<tagapp_engine::Engine, Box<dyn Error>>` (the
 > shell's signature), and `?` converts Tauri's error type into the boxed
 > `dyn Error` on the way out, through the standard `From` conversion every
-> error type gets. The shell passes the error up to Tauri, which fails to
-> start, and the shell's `run` then panics with "error while running Tag
-> Monitor". The closure's final `Ok(...)` is its success value.
+> error type gets. The last line does the same to `spawn`'s `StartError`:
+> `Ok(engine::spawn(...)?)` unwraps the handle and wraps it again in the
+> closure's own `Result` type, which is why it is not simply
+> `engine::spawn(...)`. The shell shows any of these errors in a dialog and
+> exits ([below](#run-the-close-hook-the-command-table-and-run)).
 
 > **Rust:** why `user_guide_url()` is a method and not a public field.
 > Writing `setup.user_guide_url` for a `String` field *moves* the string out
@@ -348,19 +353,21 @@ pub struct App {
 
 ### The engine as the shell sees it
 
-The shell's imports, [lib.rs:44-46](../../libraries/tagapp-shell-rs/src/lib.rs#L44):
+The shell's imports, [lib.rs:48-51](../../libraries/tagapp-shell-rs/src/lib.rs#L48):
 
 ```rust
 use serde_json::{Value, json};
 use tagapp_engine::{Engine, Event};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 ```
 
 `Engine` here is the engine toolkit's handle, `tagapp_engine::Engine`, and
 it is the only engine type the shell knows. Every application's core is
 built on the toolkit ([chapter 14](14-the-three-applications.md#the-engine-toolkit-underneath)),
 re-exports the toolkit's handle as `engine::Engine`, and returns it from
-`engine::spawn`. Each core has its own message type and its own state, but
+`engine::spawn` (inside a `Result`, whose error is the toolkit's
+`StartError`). Each core has its own message type and its own state, but
 the toolkit hides both behind the handle: an `Engine` holds a type-erased
 sender and a query timeout, and its two methods, `command(&self, &str,
 Value)` and `query(&self, &str, Value) -> Value`, are the same whatever
@@ -713,7 +720,7 @@ fails to start.
 
 ### run: building the application
 
-[lib.rs:251-289](../../libraries/tagapp-shell-rs/src/lib.rs#L251):
+[lib.rs:292-338](../../libraries/tagapp-shell-rs/src/lib.rs#L292):
 
 ```rust
 pub fn run<F>(app: App, context: tauri::Context<Wry>, start: F)
@@ -733,7 +740,11 @@ where
     let builder = if app.close_through_engine {
         builder.menu(app_menu).on_menu_event(|handle, event| {
             if event.id() == QUIT_MENU_ID {
-                handle.state::<Engine>().command("quit", json!({}));
+                match handle.try_state::<Engine>() {
+                    Some(engine) => engine.command("quit", json!({})),
+                    // No engine: the start failed and its dialog is up.
+                    None => handle.exit(1),
+                }
             }
         })
     } else {
@@ -747,12 +758,16 @@ where
                 handle: tauri_app.handle().clone(),
                 exiting,
             };
-            let engine = start(Setup {
+            match start(Setup {
                 app: tauri_app,
                 guide_url: user_guide_url(app.guide_page),
                 events,
-            })?;
-            tauri_app.manage(engine);
+            }) {
+                Ok(engine) => {
+                    tauri_app.manage(engine);
+                }
+                Err(error) => refuse_start(tauri_app, app.name, error.as_ref()),
+            }
             Ok(())
         })
 ```
@@ -793,8 +808,9 @@ with a menu supplied, Tauri does not install its default one.
 thread, for a click on any non-predefined menu item, with the `AppHandle`
 and a `MenuEvent`. The handler sends `quit` for the replaced Quit item and
 ignores everything else (there is nothing else that is not predefined). It
-reaches the engine the way the close hook does, through the managed state;
-the state exists by then, since `setup` runs before the first event. When
+reaches the engine the way the close hook does, through the managed state.
+`try_state` returns `None` only when no engine was stored, which happens
+when the start failed (below); Quit then simply exits with status 1. When
 `close_through_engine` is clear (Tag View), the builder is left alone and
 Tauri installs its default menu, whose Quit ends the process directly.
 
@@ -816,16 +832,52 @@ Tauri installs its default menu, whose Quit ends the process directly.
 (2.8.3) gives the page native open and save dialogs
 (`window.__TAURI__.dialog.open` / `.save`); **library: tauri-plugin-opener**
 (2.7.2) opens URLs and files with the system's handler and reveals files in
-the Finder or Explorer. Rust registers them and nothing more; chapter 12
-shows the calls.
+the Finder or Explorer. Rust registers them, and uses the dialog plugin
+itself only to report a failed start (`refuse_start`, below, through the
+plugin's `DialogExt` trait); chapter 12 shows the page's calls.
 
 `.setup(closure)` runs once, on the main thread, after Tauri has built the
 application and before the first event is processed. The shell's closure
 builds the `Events` (the `AppHandle` and the `exiting` flag), finds the user
 guide, calls the application's `start` with them, and stores what it
 returns with `tauri_app.manage(engine)`, so Tauri can hand it to every
-command as `State<'_, Engine>`. If `start` fails, `?` returns its error from
-setup and Tauri fails to start.
+command as `State<'_, Engine>`. If `start` fails -- no configuration or home
+folder, or the engine's `StartError` -- nothing is stored and `refuse_start`
+tells the user,
+[lib.rs:255-274](../../libraries/tagapp-shell-rs/src/lib.rs#L255):
+
+```rust
+fn refuse_start(tauri_app: &tauri::App<Wry>, name: &'static str, error: &dyn Error) {
+    eprintln!("{name} could not start: {error}");
+    let mut text = error.to_string();
+    if !text.ends_with('.') {
+        text.push('.');
+    }
+    let handle = tauri_app.handle().clone();
+    let mut dialog = tauri_app
+        .dialog()
+        .message(text)
+        .title(format!("{name} Cannot Start"))
+        .kind(MessageDialogKind::Error);
+    if let Some(window) = tauri_app.webview_windows().into_values().next() {
+        if let Ok(blank) = "about:blank".parse() {
+            let _ = window.navigate(blank);
+        }
+        dialog = dialog.parent(&window);
+    }
+    dialog.show(move |_| handle.exit(1));
+}
+```
+
+It empties the window (the page would have no engine to talk to), shows the
+error's text in a native error dialog titled, for example, "Tag Monitor
+Cannot Start", and exits with status 1 when the dialog is dismissed.
+`show` does not block: setup still returns `Ok(())`, and the event loop
+runs the dialog. The dialog is attached to the window because, without a
+parent, the dialog plugin's macOS fallback can return at once without
+showing anything, and the application would quit without a word. Setup
+itself never fails, so the panic at the end of `run` is left for Tauri
+failing to start at all.
 
 > **Rust:** two clones of the `exiting` flag exist, `exiting` and
 > `exiting_close`, because two different `move` closures need it: the setup
@@ -833,20 +885,22 @@ setup and Tauri fails to start.
 > reads it). Each closure takes ownership of its own clone. `app` needs no
 > clone: it is `Copy`, so each closure that names it (the setup closure, for
 > `guide_page`; the window hook, for `close_through_engine`) captures its
-> own copy, and `run` still has one for the final panic message.
+> own copy, and `run` still has one for `refuse_start` and the final panic
+> message.
 
 ### run: the close hook, the command table and run
 
-[lib.rs:290-302](../../libraries/tagapp-shell-rs/src/lib.rs#L290):
+[lib.rs:339-352](../../libraries/tagapp-shell-rs/src/lib.rs#L339):
 
 ```rust
         .on_window_event(move |window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
                 && app.close_through_engine
                 && !exiting_close.load(Ordering::Relaxed)
+                && let Some(engine) = window.try_state::<Engine>()
             {
                 api.prevent_close();
-                window.state::<Engine>().command("quit", json!({}));
+                engine.command("quit", json!({}));
             }
         })
         .invoke_handler(tauri::generate_handler![command, query])
@@ -892,18 +946,22 @@ sequenceDiagram
 This is the Qt pattern of overriding `closeEvent`, calling
 `event->ignore()`, and later calling `qApp->quit()` yourself.
 
-> **Rust:** `if let Pattern = value && condition && condition { ... }` is a
+> **Rust:** `if let Pattern = value && condition && ... { ... }` is a
 > *let chain* (stable from Rust 1.88, edition 2024): the body runs only if
 > `event` matches `WindowEvent::CloseRequested` -- binding its `api` field,
-> with `..` ignoring the rest -- and both conditions hold. The whole
-> match-and-test is one expression, where C++ would need a `dynamic_cast` or
-> a `switch` followed by an `if`.
+> with `..` ignoring the rest -- both conditions hold, and the last `let`
+> matches too, binding `engine`. The whole match-and-test is one
+> expression, where C++ would need a `dynamic_cast` or a `switch` followed
+> by nested `if`s.
 
-`window.state::<Engine>()` is the same managed-state lookup that fills a
-command's `State<'_, Engine>`, made explicitly from a window handle.
+`window.try_state::<Engine>()` is the same managed-state lookup that fills a
+command's `State<'_, Engine>`, made explicitly from a window handle. It
+returns an `Option`: `None` when no engine was stored because the start
+failed, in which case the hook leaves the close alone.
+(`state::<Engine>()`, without `try_`, would panic instead.)
 
 > **Rust:** `::<Engine>` is the *turbofish*: an explicit generic argument,
-> like `window.state<Engine>()` in C++, needed here because nothing else
+> like `window.try_state<Engine>()` in C++, needed here because nothing else
 > tells the compiler which type to look up.
 
 `.invoke_handler(tauri::generate_handler![command, query])` is the command
@@ -1046,7 +1104,7 @@ grants, to the window labelled `main`:
 | --- | --- |
 | `core:default` | use events (`listen`) and the default window, path and app APIs. The application's own commands, `command` and `query`, need no entry: Tauri allows an application's commands by default unless its build declares permissions for them, and this one does not |
 | `core:window:allow-set-title` | set the native window title from `state.title`, which carries the document's name |
-| `dialog:default` | show the open and save dialogs (and message dialogs, unused) |
+| `dialog:default` | show the open and save dialogs (and message dialogs, unused by the page) |
 | `opener:default` | open http(s) and mailto URLs, and reveal a file in its folder |
 | `opener:allow-open-url` with `file://**` | open a local `file://` URL: the installed user guide |
 
@@ -1432,6 +1490,7 @@ On the JavaScript side every call goes through the UI kit's engine object
 | `ready` | `{}` | the page is listening: resend the whole state; attach the first time |
 | `answer` | `{id, button, index?, path?}` | answers the shown prompt; a stale `id` is ignored |
 | `set_field` | `{id, value}` | one edit of a form control |
+| `set_endurance` | `{cell?, activity?}` | the Run Time summary's cell and activity (10, 15 or 20 percent) |
 | `new_config` | `{tagType}` | File > New Configuration > type |
 | `open_recent` | `{path}` | File > Open Recent > file |
 | `set_approved` | `{on}` | the Approved box |
@@ -1441,7 +1500,9 @@ On the JavaScript side every call goes through the UI kit's engine object
 | `set_log_level` | `{level}` | `TRACE`, `DEBUG`, `INFO`, `WARN` or `ERROR` |
 | `save_text` | `{path, text}` | Save Error Log |
 
-An unknown `cmd` is logged as a warning.
+An unknown `cmd` is logged as a warning. The page check test
+(`cargo test -p tagmonitor-core page_check`, chapter 11) compares the
+names the engine accepts with the ones the page's scripts use.
 
 **The queries** (`Monitor::query`):
 
@@ -1450,7 +1511,6 @@ An unknown `cmd` is logged as a warning.
 | `menus` | `{menus: [{title, entries: [{kind: "command" \| "item" \| "separator", id, label, tooltip, shortcut}]}], newConfigurationTypes: [...]}` |
 | `about` | `{title, text}` |
 | `user_guide_url` | a URL string, or `null` |
-| `default_download_name` | a path string: `untitled.db3` in the home folder |
 
 **Rust to page, through events** (permission `core:default`):
 

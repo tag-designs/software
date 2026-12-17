@@ -175,6 +175,10 @@ Tag Monitor and Tag Calibrator.
 
 ## Commands (`invoke("command", {cmd, args})`)
 
+The names in these tables are the engine's `UiCommand` and `UiQuery` (declared with `tagapp_engine::names!`, in `engine/station.rs`). The page check, `cargo test -p tagprogram-core page_check`, fails when the page sends a command or asks a query the engine does not accept, when a menu entry is neither, or when the engine accepts a name the page never uses.
+
+`quit` is sent by the shell, not the page, and is listed in the check as engine-only.
+
 | `cmd` | `args` | Does |
 | --- | --- | --- |
 | `ready` | -- | sent when the page has loaded, and again after a reload. The first one runs begin(): first-run prompt, checks, catalog refresh. Every one resends the whole view state, even if unchanged |

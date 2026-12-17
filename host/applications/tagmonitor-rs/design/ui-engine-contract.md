@@ -171,6 +171,8 @@ activity choices are kept for the session only, the cell per target.
 
 ## Commands
 
+The names in these tables are the engine's `UiCommand` and `UiQuery` (declared with `tagapp_engine::names!`, in `engine/monitor.rs`; the twelve menu commands are the model's `Command`). The page check, `cargo test -p tagmonitor-core page_check`, fails when the page sends a command or asks a query the engine does not accept, when a menu entry is neither, or when the engine accepts a name the page never uses.
+
 | `cmd` | `args` | Does |
 | --- | --- | --- |
 | `ready` | -- | the page is listening: resend the state; attach the first time |
@@ -194,7 +196,6 @@ activity choices are kept for the session only, the cell per target.
 | `menus` | `{menus: [{title, entries: [{kind: "command"\|"item"\|"separator", id, label, tooltip, shortcut}]}], newConfigurationTypes: [...]}`, from the core's menu table; the types are every tag type with a default configuration except the classic `BITTAG` (`offered_for_new_configuration` in `core/src/model/tagrules.rs`) |
 | `about` | `{title, text}` |
 | `user_guide_url` | URL |
-| `default_download_name` | the path Download suggests |
 
 The page builds both its menu bar and its popup menu (the menu bar's menus
 as submenus, on right-click over the Tag Info page, the strip and the

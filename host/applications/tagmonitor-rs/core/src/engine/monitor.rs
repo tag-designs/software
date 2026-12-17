@@ -22,7 +22,7 @@ use tagcore::configshape::ConfigShape;
 use tagcore::endurance::TagStorage;
 use tagcore::proto::{Config, TagInfo, TagState, TagType};
 
-use super::download::{self, DEFAULT_DOWNLOAD_NAME, DownloadResult};
+use super::download::{self, DownloadResult};
 use super::tagthread::{Report, TagCmd, now_ms, now_s};
 use crate::model::commands::{ALL_COMMANDS, Availability, Command, availability, command_name};
 use crate::model::configdocument::{ConfigDocument, DocumentSource, OnAttach, on_attach};
@@ -152,6 +152,48 @@ pub(crate) struct Monitor {
 }
 
 use super::EngineConfig;
+
+tagapp_engine::names! {
+    /// The commands the page sends; see the UI-engine contract.
+    pub(crate) enum UiCommand {
+        /// The page is listening: resend the state; attach the first time.
+        Ready = "ready",
+        /// One edit of a configuration form control.
+        SetField = "set_field",
+        /// The answer to the shown prompt.
+        Answer = "answer",
+        /// The Run Time summary's cell or activity choice.
+        SetEndurance = "set_endurance",
+        /// File > New Configuration > a tag type.
+        NewConfig = "new_config",
+        /// File > Open Recent > a file.
+        OpenRecent = "open_recent",
+        /// The strip's Approved box.
+        SetApproved = "set_approved",
+        /// The download sheet's Cancel.
+        CancelDownload = "cancel_download",
+        /// The erase sheet's Close (the erase continues).
+        HideErase = "hide_erase",
+        /// File > Quit or a window close.
+        Quit = "quit",
+        /// The log pane's level.
+        SetLogLevel = "set_log_level",
+        /// Save Error Log: write the page's text to a file.
+        SaveText = "save_text",
+    }
+}
+
+tagapp_engine::names! {
+    /// The queries the page asks; see the UI-engine contract.
+    pub(crate) enum UiQuery {
+        /// The menu bar and the New Configuration types.
+        Menus = "menus",
+        /// Help > About.
+        About = "about",
+        /// Help > User Guide's URL.
+        UserGuideUrl = "user_guide_url",
+    }
+}
 
 impl Monitor {
     /// A monitor with no tag and no document; reads the recent files.
@@ -539,31 +581,35 @@ impl Monitor {
                 .unwrap_or_default()
                 .to_string()
         };
-        match cmd {
-            "ready" => self.ready(),
-            "set_field" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => self.ready(),
+            UiCommand::SetField => {
                 let id = text("id");
                 if !self.editor.edit(&id, &args["value"]) {
                     debug!("set_field {id}: no such editable control");
                 }
             }
-            "answer" => self.answer(args),
-            "set_endurance" => self.set_endurance(args),
-            "new_config" => {
+            UiCommand::Answer => self.answer(args),
+            UiCommand::SetEndurance => self.set_endurance(args),
+            UiCommand::NewConfig => {
                 if let Some(t) = TagType::from_str_name(&text("tagType")) {
                     self.confirm_discard(After::New(t));
                 }
             }
-            "open_recent" => self.confirm_discard(After::OpenFile(text("path"))),
-            "set_approved" => {
+            UiCommand::OpenRecent => self.confirm_discard(After::OpenFile(text("path"))),
+            UiCommand::SetApproved => {
                 let on = args.get("on").and_then(Value::as_bool).unwrap_or(false);
                 self.editor.set_approved(on);
             }
-            "cancel_download" => self.cancel.store(true, Ordering::Relaxed),
-            "hide_erase" => self.erase_shown = false,
-            "quit" => self.confirm_discard(After::Quit),
-            "set_log_level" => set_log_level(&text("level")),
-            "save_text" => {
+            UiCommand::CancelDownload => self.cancel.store(true, Ordering::Relaxed),
+            UiCommand::HideErase => self.erase_shown = false,
+            UiCommand::Quit => self.confirm_discard(After::Quit),
+            UiCommand::SetLogLevel => set_log_level(&text("level")),
+            UiCommand::SaveText => {
                 let path = text("path");
                 if let Err(e) = std::fs::write(&path, text("text")) {
                     self.alert(
@@ -575,7 +621,6 @@ impl Monitor {
                     );
                 }
             }
-            _ => warn!("Unknown command {cmd}"),
         }
     }
 
@@ -890,23 +935,19 @@ impl Monitor {
 
     /// Answers one UI query; see the contract's query table.
     pub(crate) fn query(&self, name: &str, _args: &Value) -> Value {
-        match name {
-            "menus" => super::view::menus_json(),
-            "about" => json!({
+        let Some(q) = UiQuery::from_name(name) else {
+            return query_error(&format!("unknown query {name}"));
+        };
+        match q {
+            UiQuery::Menus => super::view::menus_json(),
+            UiQuery::About => json!({
                 "title": "About Tag Monitor",
                 "text": format!(
                     "Tag Monitor v{VERSION}\n\nAttach to a tag through its USB base, check it, \
                      configure and start it, and download its data."
                 ),
             }),
-            "user_guide_url" => json!(self.config.user_guide_url),
-            "default_download_name" => json!(
-                self.config
-                    .home_dir
-                    .join(DEFAULT_DOWNLOAD_NAME)
-                    .to_string_lossy()
-            ),
-            _ => query_error(&format!("unknown query {name}")),
+            UiQuery::UserGuideUrl => json!(self.config.user_guide_url),
         }
     }
 }

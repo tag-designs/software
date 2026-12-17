@@ -158,7 +158,7 @@ fn command(engine: State<'_, Engine>, cmd: String, args: Value) {
 into an IPC handler: Tauri deserialises the JSON payload's `cmd` and `args`
 keys into the parameters of the same names, and `State<'_, Engine>` is
 injected from the value the shell registered with `tauri_app.manage(engine)` at
-startup ([lib.rs:287](../../libraries/tagapp-shell-rs/src/lib.rs#L287)): Tag Monitor's engine handle
+startup ([lib.rs:333](../../libraries/tagapp-shell-rs/src/lib.rs#L333)): Tag Monitor's engine handle
 itself, the `Engine` that `engine::spawn` returned, which the shell stores
 as it is (chapter 10,
 [The engine as the shell sees it](10-tauri-shell.md#the-engine-as-the-shell-sees-it)).
@@ -229,7 +229,7 @@ state. The command arm calls `EngineState::command`, which `Monitor`'s
 implementation passes straight on
 ([monitor.rs:853](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L853)), so the start arrives in
 `Monitor::command`,
-[monitor.rs:480](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L480):
+[monitor.rs:569](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L569):
 
 ```rust
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
@@ -455,7 +455,7 @@ are compared with qtmonitor's by `core/tests/config_probe.rs`.
 > words. Clippy's `large_enum_variant` lint asks for exactly this.
 
 `self.send` is another non-blocking `mpsc` send, to the tag thread's
-channel ([monitor.rs:194](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L194)).
+channel ([monitor.rs:248](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L248)).
 The engine thread is done with the Start until a report comes back. It
 goes back to `recv_timeout` and keeps answering the page.
 
@@ -464,8 +464,10 @@ goes back to `recv_timeout` and keeps answering the page.
 ### The tag thread
 
 The tag thread's loop,
-[tagthread.rs:338](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L338),
+[tagthread.rs:378](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L378),
 has the same shape as the engine's: wait for a command or the next poll.
+Each runs through `guarded`, which turns a panic into `Report::Fault`
+(chapter 11, [The tag thread](11-engine-and-model.md#the-tag-thread)).
 
 ```rust
     loop {
@@ -474,18 +476,18 @@ has the same shape as the engine's: wait for a command or the next poll.
             .map(|due| due.saturating_duration_since(Instant::now()))
             .unwrap_or(Duration::from_secs(3600));
         match rx.recv_timeout(wait) {
-            Ok(cmd) => t.run(cmd),
+            Ok(cmd) => t.guarded(|t| t.run(cmd)),
             Err(RecvTimeoutError::Timeout) => {}
             // ...
         }
         if t.next_poll.is_some_and(|due| Instant::now() >= due) {
-            t.poll();
+            t.guarded(TagThread::poll);
         }
     }
 ```
 
 The Start arm of `TagThread::run`,
-[tagthread.rs:255](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L255):
+[tagthread.rs:295](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L295):
 
 ```rust
             TagCmd::Start(config) => {
@@ -1158,7 +1160,7 @@ closure the shell gave Tag Monitor's `main` to pass to `engine::spawn`,
 [main.rs:44](../../applications/tagmonitor-rs/app/src/main.rs#L44):
 
 ```rust
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
 ```
 
 It calls the shell's `Events::send`, whose first arm emits the `state`

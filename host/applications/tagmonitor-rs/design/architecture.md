@@ -104,7 +104,7 @@ qtmonitor's oracles.
 | --- | --- | --- |
 | `mod.rs` | `EngineConfig` and `spawn`: the toolkit's channel, the tag thread (given the `Poster` and the cancel flag), the `Monitor`, then the toolkit's engine loop with a 10 s query timeout, or a `StartError` the shell shows if a thread cannot start; `Engine`, `Event`, `LOGGER`, `StartError` and `UiLogger` re-exported from `tagapp-engine` | `session/livetagsession.*`, `mainwindow.cpp` (wiring) |
 | `tagthread.rs` | The tag thread: `TagCmd` in, `Report` out, the status poll, the quiet period after Sync and Self-Test, base identification, recovery from a panic (`Report::Fault`) | `session/livetagsession.cpp` (`TagWorker`) |
-| `monitor.rs` | `Monitor`, the engine thread's state: commands, prompts (a `Prompts<PromptKind>` queue) and their answers (`After` says what continues), reports from the tag thread, the recent-files list, the `ready` guard; its `EngineState` impl | `mainwindow.cpp` (commands and session reports), `configtab.cpp` (document commands) |
+| `monitor.rs` | `Monitor`, the engine thread's state: commands (the page's names as `UiCommand` and `UiQuery`), prompts (a `Prompts<PromptKind>` queue) and their answers (`After` says what continues), reports from the tag thread, the recent-files list, the `ready` guard; its `EngineState` impl | `mainwindow.cpp` (commands and session reports), `configtab.cpp` (document commands) |
 | `view.rs` | The view state JSON: status strip, Tag Info page, form, actions, prompt, progress; and the `menus` query | `mainwindow.cpp` (`render`), `tagstatusstrip.cpp` |
 | `download.rs` | Download Data...: the page loop over the C++ writer, behind the `sqlitelog` feature | `core/downloadjob.cc` |
 
@@ -117,6 +117,7 @@ qtmonitor's oracles.
 | `tests/config_probe.rs` | All 710 configuration probe cases (`test/cases/`) against the goldens (`test/golden/`): bytes sent, document, panels, dialogs, every control |
 | `tests/panels.rs` | The panel table against every tag type's default configuration (qtmonitor's `--check-config-panels`) |
 | unit tests in `src/` | Edit rules the probe cannot reach, rounding, hour arithmetic, base labels, clock text, download names |
+| `src/engine/page_check.rs` | Every command and query `ui/app.js` uses, and every menu entry, is one the engine accepts, and every name the engine accepts is used |
 | `examples/session_check.rs` | A whole tag cycle through the engine, on hardware; changes the tag (see its header) |
 | `examples/form_view.rs` | Prints one tag type's form as the page receives it; the browser mock's sample |
 

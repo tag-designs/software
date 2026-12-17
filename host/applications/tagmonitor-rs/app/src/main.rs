@@ -22,10 +22,14 @@ use tagmonitor_core::engine::{self, EngineConfig};
 /// Runs Tag Monitor: builds the [`EngineConfig`] and spawns the engine with
 /// the shell's event sink. The engine attaches at once, as qtmonitor does.
 ///
+/// If no config or home directory can be found, or the engine
+/// cannot start, the shell shows why in an error dialog and exits with
+/// status 1.
+///
 /// # Panics
 ///
-/// Panics (with "error while running Tag Monitor") if Tauri fails to start
-/// or no config or home directory can be found.
+/// Panics (with "error while running Tag Monitor") if Tauri itself fails to
+/// start.
 fn main() {
     let app = App {
         name: "Tag Monitor",

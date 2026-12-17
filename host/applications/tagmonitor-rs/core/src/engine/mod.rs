@@ -38,6 +38,8 @@
 pub mod download;
 mod monitor;
 mod tagthread;
+#[cfg(test)]
+mod page_check;
 mod view;
 
 use std::path::PathBuf;

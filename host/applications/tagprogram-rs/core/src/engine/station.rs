@@ -55,6 +55,74 @@ use crate::model::image::{FirmwareImage, load_firmware_image};
 use crate::model::record::RecordLog;
 use crate::model::settings::{self as key, Settings};
 
+tagapp_engine::names! {
+    /// The commands the page sends; see the UI-engine contract.
+    pub(crate) enum UiCommand {
+        /// The page has loaded, or reloaded: the first one starts the station; every one resends the view state.
+        Ready = "ready",
+        /// The answer to the front prompt.
+        Answer = "answer",
+        /// A window close or Cmd-Q: quits, or asks first while a tag is being programmed.
+        Quit = "quit",
+        /// An item from the firmware list (a `release:` or `file:` id).
+        ChooseFirmware = "choose_firmware",
+        /// Program a local ELF file.
+        ChooseFile = "choose_file",
+        /// The tag type to program.
+        ChooseTarget = "choose_target",
+        /// Station > Refresh Firmware Releases.
+        RefreshReleases = "refresh_releases",
+        /// The Attach button.
+        Attach = "attach",
+        /// The Next Tag button.
+        NextTag = "next_tag",
+        /// The tag row's Stop button.
+        StopTag = "stop_tag",
+        /// The tag row's Erase button, once the page has confirmed it.
+        EraseTag = "erase_tag",
+        /// The Sync button.
+        SyncClock = "sync_clock",
+        /// Program the attached tag with this label, after the Program dialog.
+        Program = "program",
+        /// Retest the attached tag with this label, after the Retest dialog.
+        Retest = "retest",
+        /// The session's Retry button.
+        RetryConnect = "retry_connect",
+        /// The session's Cancel (or Give Up) button.
+        CancelSession = "cancel_session",
+        /// Station > Attach Automatically.
+        SetAutoAttach = "set_auto_attach",
+        /// Station > Choose Base...
+        ListBases = "list_bases",
+        /// Station > Choose Record File...
+        ChooseRecord = "choose_record",
+        /// The log pane's level.
+        SetLogLevel = "set_log_level",
+        /// Save Error Log: write the page's text to a file.
+        SaveText = "save_text",
+    }
+}
+
+tagapp_engine::names! {
+    /// The queries the page asks; see the UI-engine contract.
+    pub(crate) enum UiQuery {
+        /// What the Program dialog shows, or why it cannot open.
+        ProgramPreview = "program_preview",
+        /// Warnings about the label as typed.
+        LabelNotes = "label_notes",
+        /// The warning when the record holds the label for another tag, or null.
+        LabelConflict = "label_conflict",
+        /// The last label recorded for the attached tag.
+        RetestDefaultLabel = "retest_default_label",
+        /// Help > About.
+        About = "about",
+        /// Help > User Guide's URL.
+        UserGuideUrl = "user_guide_url",
+        /// The menu bar.
+        Menus = "menus",
+    }
+}
+
 /// The STM32L432's absolute maximum VDD, in volts. A higher supply on an
 /// L432 fails the Supply check and so blocks programming (qtprogram's
 /// `kL432MaxVolts`). The U375 boards run from 3.7 V and are not limited.
@@ -657,15 +725,19 @@ impl Station {
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
         let s = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let b = |k: &str| args.get(k).and_then(Value::as_bool).unwrap_or(false);
-        match cmd {
-            "ready" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => {
                 if self.ready.ready() {
                     self.begin();
                 }
             }
-            "answer" => self.answer(args),
-            "quit" => self.quit(),
-            "choose_firmware" => {
+            UiCommand::Answer => self.answer(args),
+            UiCommand::Quit => self.quit(),
+            UiCommand::ChooseFirmware => {
                 let id = s("id");
                 if let Some(tag) = id.strip_prefix("release:") {
                     self.choose_release(tag);
@@ -673,28 +745,27 @@ impl Station {
                     self.choose_file(path);
                 }
             }
-            "choose_file" => self.choose_file(&s("path")),
-            "choose_target" => self.choose_target(&s("name")),
-            "refresh_releases" => self.refresh_catalog(),
-            "attach" => self.attach(),
-            "next_tag" => self.next_tag(),
-            "stop_tag" => self.stop_tag(),
-            "erase_tag" => self.erase_tag(),
-            "sync_clock" => self.sync_clock(),
-            "program" => self.program(&s("label")),
-            "retest" => self.retest(&s("label")),
-            "retry_connect" => self.session_retry_connect(),
-            "cancel_session" => self.session_cancel(),
-            "set_auto_attach" => self.set_auto_attach(b("on")),
-            "list_bases" => self.list_bases(),
-            "choose_record" => self.raise_record_prompt(),
-            "set_log_level" => set_log_level(&s("level")),
-            "save_text" => {
+            UiCommand::ChooseFile => self.choose_file(&s("path")),
+            UiCommand::ChooseTarget => self.choose_target(&s("name")),
+            UiCommand::RefreshReleases => self.refresh_catalog(),
+            UiCommand::Attach => self.attach(),
+            UiCommand::NextTag => self.next_tag(),
+            UiCommand::StopTag => self.stop_tag(),
+            UiCommand::EraseTag => self.erase_tag(),
+            UiCommand::SyncClock => self.sync_clock(),
+            UiCommand::Program => self.program(&s("label")),
+            UiCommand::Retest => self.retest(&s("label")),
+            UiCommand::RetryConnect => self.session_retry_connect(),
+            UiCommand::CancelSession => self.session_cancel(),
+            UiCommand::SetAutoAttach => self.set_auto_attach(b("on")),
+            UiCommand::ListBases => self.list_bases(),
+            UiCommand::ChooseRecord => self.raise_record_prompt(),
+            UiCommand::SetLogLevel => set_log_level(&s("level")),
+            UiCommand::SaveText => {
                 if let Err(e) = std::fs::write(s("path"), s("text")) {
                     self.alert("Error", &format!("Cannot open file: {e}"));
                 }
             }
-            other => warn!("unknown command {other}"),
         }
     }
 
@@ -753,26 +824,28 @@ impl Station {
     /// Runs on the engine thread and changes no state. An unknown name answers
     /// `{ "error": "unknown query" }`.
     pub(crate) fn query(&mut self, name: &str, args: &Value) -> Value {
-        match name {
-            "program_preview" => self.program_preview(),
-            "label_notes" => {
+        let Some(q) = UiQuery::from_name(name) else {
+            return query_error(&format!("unknown query {name}"));
+        };
+        match q {
+            UiQuery::ProgramPreview => self.program_preview(),
+            UiQuery::LabelNotes => {
                 json!(self.label_notes(args.get("label").and_then(Value::as_str).unwrap_or("")))
             }
-            "label_conflict" => {
+            UiQuery::LabelConflict => {
                 let uuid = self.info.as_ref().map(|i| i.uuid.as_str()).unwrap_or("");
                 json!(self.label_conflict(
                     args.get("label").and_then(Value::as_str).unwrap_or(""),
                     uuid
                 ))
             }
-            "retest_default_label" => json!(self.retest_default_label()),
-            "about" => json!({
+            UiQuery::RetestDefaultLabel => json!(self.retest_default_label()),
+            UiQuery::About => json!({
                 "title": "About Tag Programmer",
                 "text": "Tag Programmer v2.0\n\nProgram and test a batch of tags through a USB base, recording each one."
             }),
-            "user_guide_url" => json!(self.cfg.user_guide_url),
-            "menus" => super::view::menus(),
-            _ => query_error("unknown query"),
+            UiQuery::UserGuideUrl => json!(self.cfg.user_guide_url),
+            UiQuery::Menus => super::view::menus(),
         }
     }
 

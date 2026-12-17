@@ -50,6 +50,16 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tagapp_engine::{EngineState, Event, Ready};
 
+tagapp_engine::names! {
+    /// The commands the page sends.
+    enum UiCommand {
+        /// The page has loaded.
+        Ready = "ready",
+        /// Add `n` to the total.
+        Add = "add",
+    }
+}
+
 struct Counter {
     total: i64,
     ready: Ready,
@@ -58,14 +68,17 @@ struct Counter {
 impl EngineState for Counter {
     type Msg = (); // a tag thread's report type, or () without one
     fn command(&mut self, cmd: &str, args: &Value) {
-        match cmd {
-            "ready" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            log::warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => {
                 if self.ready.ready() {
                     // first time only: attach, open the startup file
                 }
             }
-            "add" => self.total += args["n"].as_i64().unwrap_or(0),
-            other => log::warn!("Unknown command {other}"),
+            UiCommand::Add => self.total += args["n"].as_i64().unwrap_or(0),
         }
     }
     fn query(&mut self, name: &str, _args: &Value) -> Value {
@@ -103,6 +116,8 @@ tagapp_engine::spawn("counter-engine", Counter { total: 0, ready: Ready::default
 | `Answer<K>` | The answered prompt's `kind`, its `button` (`cancel` when none was given), `index`, `path` (`None` for an empty one), and `ok()` |
 | `UiLogger`, `LOGGER`, `set_log_level(name)` | The logger to install with `log::set_logger`, and the level the page's menu sets (`TRACE`..`ERROR`; anything else means `INFO`) |
 | `query_error(text)` | `{ "error": text }`, for a query that cannot be answered |
+| `names!` | Declares an enum of the names a page sends (`Ready = "ready"`, ...) with `ALL`, `name()` and `from_name()`. An engine parses each command or query name with `from_name`, warns about or refuses `None`, and matches on the variant, so a listed name cannot go unhandled |
+| `pagecheck` | For each application's page check test: `PageNames::scan(ui_dir)` reads the names the page's scripts use (`send(".."`, `act(".."`, `query(".."`, `case "..":`; not the mocks or vendored `*.min.js`), `menu_ids` reads a `menus` answer's entry ids, and `check` lists every mismatch with the engine's names |
 
 The sink is called on the engine thread for `State` and `Exit`, and on
 whatever thread logged for `Log`, so it must be cheap and must never call
@@ -139,7 +154,8 @@ The crate builds with the host workspace. Its tests cover the prompt queue
 (ids, stale answers, `remove_if`), the `ready` guard, and the loop (a change
 emitted once, a second `ready` resending the same state, a posted message,
 an unknown query, and `Exit`), with no window and no tag. The applications'
-own tests run through it: Tag Calibrator's replay of the reference capture
+own tests run through it: each application's `page_check`, which compares
+the names its page uses with its engine's, Tag Calibrator's replay of the reference capture
 and Tag View's engine tests. Tag Monitor's unit tests drive its `Monitor`,
 and Tag Programmer's its `Station`, directly, without the loop; Tag
 Programmer's `smoke` example runs its engine through the loop with no

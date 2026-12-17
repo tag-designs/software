@@ -66,7 +66,7 @@ to `host/applications/sensorviz`.
 | File | Holds | Follows |
 | --- | --- | --- |
 | `core/src/lib.rs` | The crate's documentation and the `engine` module | |
-| `core/src/engine.rs` | `EngineConfig` and `spawn` (on the toolkit's `channel` and `spawn`; `Engine`, `Event`, `LOGGER` and `UiLogger` re-exported from `tagapp-engine`); `Viewer`: every command and query (its doc comment tables them), the status line, File Info, preference handling, the PDF save, its `ready` guard and `EngineState` impl | `mainwindow.cpp` (menus and slots), `dataloading.cpp`, `sensor_preferences.cpp` |
+| `core/src/engine.rs` | `EngineConfig` and `spawn` (on the toolkit's `channel` and `spawn`; `Engine`, `Event`, `LOGGER` and `UiLogger` re-exported from `tagapp-engine`); `Viewer`: every command and query (its doc comment tables them; the names are `UiCommand` and `UiQuery`, and its `page_check` test compares them with the page's), the status line, File Info, preference handling, the PDF save, its `ready` guard and `EngineState` impl | `mainwindow.cpp` (menus and slots), `dataloading.cpp`, `sensor_preferences.cpp` |
 | `core/tests/engine.rs` | The engine on the committed fixtures: descriptions, File Info and the status line, view commands, preference files, failures as messages, saving the PDF | |
 | `app/src/main.rs` | The Tauri shell: describes Tag View to the shared [`tagapp-shell`](../../../libraries/tagapp-shell-rs/README.md) with no App Nap opt-out and a plain close (no tag, nothing unsaved), and builds the engine's configuration from `tagview [log.db3] [--load-preferences prefs.json]` and `SENSORVIZ_PREVIEW_DIALOG` (for screenshots), spawning the engine with the shell's sink; the shell installs the logger | the other Tauri apps, without the tag |
 | `app/build.rs` | One call to [`tagapp-shell-build`](../../../libraries/tagapp-shell-build-rs/README.md) with `Rpath::Always`: stages `ui/` and the kit, writes the shared capabilities, the rpath to a shared `tagcore_c` | |
@@ -105,7 +105,7 @@ to `host/applications/sensorviz`.
 | To change | Edit | Then check |
 | --- | --- | --- |
 | A display transform, the plot policy, the hover text, the preference format | `applications/sensorviz/core` (C++), so the Qt application changes too; then `sensorviz_c.h` and `sensorviz-session` if the interface or JSON changes | the Qt core's checks and `session_cli`; `sensorviz-session`'s tests; `cargo test -p sensorviz-core` |
-| A command, a query or the status line | `core/src/engine.rs`; keep the doc-comment tables and `ui/mock-engine.js` in step | `core/tests/engine.rs` |
+| A command, a query or the status line | `core/src/engine.rs` (add the name to `UiCommand` or `UiQuery`); keep the doc-comment tables and `ui/mock-engine.js` in step; `page_check` fails until the page and the engine agree | `core/tests/engine.rs` |
 | How the plot looks or behaves | `ui/plot.js` | the page against the mock (`?log=imutag`, `compasstag`, `big`) |
 | A menu or dialog | `ui/app.js` (the structure is the Qt application's) | the mock |
 | Printing | `plot.js`'s export (jsPDF) | File ▸ Export PDF in the app |

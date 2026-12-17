@@ -21,6 +21,56 @@ use super::capture::{self, Capture, CaptureSample, Replay};
 use super::tagthread::{Report, Sample, TagCmd};
 use tagapp_engine::{EngineState, Prompts, Ready, query_error, set_log_level};
 
+tagapp_engine::names! {
+    /// The commands the page sends; see the UI-engine contract.
+    pub(crate) enum UiCommand {
+        /// The page is listening: start the replay or attach the first time; resend the state every time.
+        Ready = "ready",
+        /// Find the bases and attach.
+        Attach = "attach",
+        /// Detach, ending any capture and stream.
+        Detach = "detach",
+        /// The Stream box.
+        SetStream = "set_stream",
+        /// Start collecting samples.
+        Start = "start",
+        /// Stop collecting samples.
+        Stop = "stop",
+        /// Discard the samples, the fit and the capture.
+        Clear = "clear",
+        /// Append the constants to the tag.
+        TagWrite = "tag_write",
+        /// Install the tag's last stored constants.
+        TagRead = "tag_read",
+        /// Ask where, then write the capture.
+        SaveCapture = "save_capture",
+        /// Degrees east, added to the heading.
+        SetDeclination = "set_declination",
+        /// Which end of the tag is forward.
+        SetBatteryForward = "set_battery_forward",
+        /// The log pane's level.
+        SetLogLevel = "set_log_level",
+        /// Save Log: write the page's text to a file.
+        SaveText = "save_text",
+        /// The answer to the shown prompt.
+        Answer = "answer",
+        /// File > Quit or a window close.
+        Quit = "quit",
+    }
+}
+
+tagapp_engine::names! {
+    /// The queries the page asks; see the UI-engine contract.
+    pub(crate) enum UiQuery {
+        /// The menu bar.
+        Menus = "menus",
+        /// Help > About.
+        About = "about",
+        /// Help > User Guide's URL.
+        UserGuideUrl = "user_guide_url",
+    }
+}
+
 /// How often the quality figures are recomputed while collecting from a tag:
 /// qtcalibrate's 200 ms quality timer, one update every two samples.
 const QUALITY_PERIOD: Duration = Duration::from_millis(200);
@@ -194,41 +244,45 @@ impl Calibrator {
 
     /// Applies one UI command.
     pub fn command(&mut self, cmd: &str, args: &Value) {
-        match cmd {
-            "ready" => self.ready(),
-            "attach" => self.attach(),
-            "detach" => self.detach(),
-            "set_stream" => self.set_stream(args["on"].as_bool().unwrap_or(false)),
-            "start" => self.start(),
-            "stop" => self.stop(),
-            "clear" => self.clear(),
-            "tag_write" => self.tag_write(),
-            "tag_read" => {
+        let Some(ui) = UiCommand::from_name(cmd) else {
+            warn!("Unknown command {cmd}");
+            return;
+        };
+        match ui {
+            UiCommand::Ready => self.ready(),
+            UiCommand::Attach => self.attach(),
+            UiCommand::Detach => self.detach(),
+            UiCommand::SetStream => self.set_stream(args["on"].as_bool().unwrap_or(false)),
+            UiCommand::Start => self.start(),
+            UiCommand::Stop => self.stop(),
+            UiCommand::Clear => self.clear(),
+            UiCommand::TagWrite => self.tag_write(),
+            UiCommand::TagRead => {
                 if self.attached && !self.streaming && !self.replaying() {
                     self.send(TagCmd::ReadCalibration);
                 }
             }
-            "save_capture" => {
+            UiCommand::SaveCapture => {
                 if self.capture.ready() {
                     self.ask(PromptKind::SaveCapture);
                 }
             }
-            "set_declination" => {
+            UiCommand::SetDeclination => {
                 if let Some(d) = args["degrees"].as_f64().filter(|d| d.is_finite()) {
                     self.declination = d;
                 }
             }
-            "set_battery_forward" => self.battery_forward = args["on"].as_bool().unwrap_or(true),
-            "set_log_level" => set_log_level(args["level"].as_str().unwrap_or("INFO")),
-            "save_text" => {
+            UiCommand::SetBatteryForward => self.battery_forward = args["on"].as_bool().unwrap_or(true),
+            UiCommand::SetLogLevel => set_log_level(args["level"].as_str().unwrap_or("INFO")),
+            UiCommand::SaveText => {
                 if let (Some(path), Some(text)) = (args["path"].as_str(), args["text"].as_str())
                     && let Err(e) = std::fs::write(path, text)
                 {
                     self.alert("Error", &format!("Cannot open file: {e}"), "warning");
                 }
             }
-            "answer" => self.answer(args),
-            "quit" => {
+            UiCommand::Answer => self.answer(args),
+            UiCommand::Quit => {
                 // Exit only once the tag thread has stopped the stream and
                 // detached: exiting at once left the tag calibrating, and a
                 // calibrating tag refuses everything but Stop, through the
@@ -241,7 +295,6 @@ impl Calibrator {
                     self.exit = true;
                 }
             }
-            other => warn!("Unknown command {other}"),
         }
     }
 
@@ -738,9 +791,12 @@ impl Calibrator {
 
     /// Answers one UI query.
     pub fn query(&self, name: &str, _args: &Value) -> Value {
-        match name {
-            "menus" => super::view::menus(),
-            "about" => json!({
+        let Some(q) = UiQuery::from_name(name) else {
+            return query_error(&format!("unknown query {name}"));
+        };
+        match q {
+            UiQuery::Menus => super::view::menus(),
+            UiQuery::About => json!({
                 "title": "About Tag Calibrator",
                 "text": format!(
                     "{}\n\nCollect magnetometer samples from a tag through its USB base, fit its \
@@ -748,8 +804,7 @@ impl Calibrator {
                     super::view::title()
                 ),
             }),
-            "user_guide_url" => json!(self.config.user_guide_url),
-            other => query_error(&format!("unknown query {other}")),
+            UiQuery::UserGuideUrl => json!(self.config.user_guide_url),
         }
     }
 }

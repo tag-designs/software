@@ -95,13 +95,16 @@ pub(crate) type Done = Box<dyn FnOnce(&mut Station) + Send>;
 The engine itself is the shared toolkit's, as in the other two apps; `Done`
 is the application message it carries, where Tag Monitor's is the tag
 thread's `Report`. `spawn`,
-[mod.rs:131](../../applications/tagprogram-rs/core/src/engine/mod.rs#L131):
+[mod.rs:135](../../applications/tagprogram-rs/core/src/engine/mod.rs#L135):
 
 ```rust
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
-    tagapp_engine::spawn("tagprogram-engine", Station::new(config, poster), inbox);
-    engine
+    tagapp_engine::spawn("tagprogram-engine", Station::new(config, poster), inbox)?;
+    Ok(engine)
 }
 ```
 
@@ -110,9 +113,12 @@ there is no tag thread to start, so the `Poster` goes to the `Station`
 itself, which hands clones of it to its workers. `QUERY_TIMEOUT` is 10 s.
 `Station::new` runs on the caller's thread, loading the settings file and
 the cached release list, and the station then moves into the engine thread.
+The only failure is a thread the operating system will not start, returned
+as `StartError` for the shell to show
+([chapter 11](11-engine-and-model.md#the-engine-handle-and-spawn)).
 
 The station is handed to the loop through the toolkit's trait,
-[station.rs:312](../../applications/tagprogram-rs/core/src/engine/station.rs#L312)
+[station.rs:380](../../applications/tagprogram-rs/core/src/engine/station.rs#L380)
 (doc comments dropped):
 
 ```rust
@@ -147,7 +153,7 @@ window.
 > leaves `false` (the type's default) in its place: a read-and-clear in one
 > call, so the loop sees each exit once.
 
-The worker launcher, [station.rs:497](../../applications/tagprogram-rs/core/src/engine/station.rs#L497)
+The worker launcher, [station.rs:565](../../applications/tagprogram-rs/core/src/engine/station.rs#L565)
 (doc comment dropped; it warns that `apply` "sees the station as it is when
 the message is handled, not as it was when the work began"):
 
@@ -159,16 +165,9 @@ the message is handled, not as it was when the work began"):
     ) {
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            let done: Done = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)) {
+            let done: Done = match tagapp_engine::catch_panic(work) {
                 Ok(result) => Box::new(move |s: &mut Station| apply(s, result)),
-                Err(panic) => {
-                    let what = panic
-                        .downcast_ref::<&str>()
-                        .map(|s| (*s).to_owned())
-                        .or_else(|| panic.downcast_ref::<String>().cloned())
-                        .unwrap_or_else(|| "unknown panic".to_owned());
-                    Box::new(move |s: &mut Station| s.worker_panicked(&what))
-                }
+                Err(what) => Box::new(move |s: &mut Station| s.worker_panicked(&what)),
             };
             tx.post(done);
         });
@@ -188,11 +187,13 @@ posted, and runs later on the engine thread.
 
 > **Rust:** A panic in a worker would normally end only that thread, and
 > `apply` would never run, leaving `worker_busy` set for good.
-> `catch_unwind` turns the panic into an `Err` value (like a `catch (...)`
-> around the call), and `downcast_ref::<&str>()` / `::<String>()` is a
-> checked `dynamic_cast` of the panic's payload to recover its message. The
-> engine then runs `worker_panicked`, which clears the busy flags and ends a
-> running session FAILED.
+> `tagapp_engine::catch_panic` runs `work` inside `std::panic::catch_unwind`,
+> which turns the panic into an `Err` value (like a `catch (...)` around the
+> call), and recovers the panic's message from its payload
+> ([chapter 2](02-rust-and-js-field-guide.md#catch_unwind)). The engine then
+> runs `worker_panicked`, which clears the busy flags and ends a running
+> session FAILED. Tag Monitor's and Tag Calibrator's tag threads use the
+> same function.
 
 The one exception to "nothing needs a lock" is the firmware catalog. The
 station holds `catalog: Arc<Catalog>`, shared with the workers that refresh it
@@ -280,9 +281,12 @@ The parts worth knowing:
 | `ready: Ready` | the toolkit's `ready` guard |
 | `catalog: Arc<Catalog>` | the release list, shared with workers |
 
-`command` ([station.rs:664](../../applications/tagprogram-rs/core/src/engine/station.rs#L664))
-is one `match` on the command name, with two small closures to read
-arguments ([station.rs:665](../../applications/tagprogram-rs/core/src/engine/station.rs#L665)):
+`command` ([station.rs:725](../../applications/tagprogram-rs/core/src/engine/station.rs#L725))
+parses the command name into a `UiCommand`, declared at the top of
+`station.rs` with the toolkit's `names!` macro as in Tag Monitor
+([chapter 11](11-engine-and-model.md#commands-and-their-availability)),
+and is then one `match` on it, with two small closures to read arguments
+([station.rs:726](../../applications/tagprogram-rs/core/src/engine/station.rs#L726)):
 
 ```rust
         let s = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
@@ -290,14 +294,14 @@ arguments ([station.rs:665](../../applications/tagprogram-rs/core/src/engine/sta
 ```
 
 A missing or mistyped argument reads as `""` or `false`, and an unknown
-command is logged as a warning: nothing is returned to the page, which matches
+command name is logged as a warning: nothing is returned to the page, which matches
 the shell's `command` returning `()` ([chapter 12](12-ui-kit-and-pages.md#kitcreateengine-tauri-or-the-mock)).
 
 The page's first command is `ready`, as in the other two apps. Its arm in
-`command`, [station.rs:668](../../applications/tagprogram-rs/core/src/engine/station.rs#L668):
+`command`, [station.rs:733](../../applications/tagprogram-rs/core/src/engine/station.rs#L733):
 
 ```rust
-            "ready" => {
+            UiCommand::Ready => {
                 if self.ready.ready() {
                     self.begin();
                 }
@@ -305,7 +309,7 @@ The page's first command is `ready`, as in the other two apps. Its arm in
 ```
 
 and what it starts the first time,
-[station.rs:793](../../applications/tagprogram-rs/core/src/engine/station.rs#L793):
+[station.rs:859](../../applications/tagprogram-rs/core/src/engine/station.rs#L859):
 
 ```rust
     fn begin(&mut self) {
@@ -635,7 +639,7 @@ shell's own sink, which ends the application on `Event::Exit`,
 [main.rs:52](../../applications/tagprogram-rs/app/src/main.rs#L52):
 
 ```rust
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
 ```
 
 Its `quit` asks only when quitting would do harm: while probe-rs is erasing,
@@ -913,19 +917,23 @@ directory: the model *is* `calibsession::Session`. As in Tag Monitor, the
 plumbing around the two threads (the handle, the channel, the loop, the
 logger) is not in this crate: it is the shared engine toolkit,
 `tagapp-engine`, read in the next section. What is left is `spawn`,
-[tagcalibrate-rs/core/src/engine/mod.rs:83](../../applications/tagcalibrate-rs/core/src/engine/mod.rs#L83):
+[tagcalibrate-rs/core/src/engine/mod.rs:85](../../applications/tagcalibrate-rs/core/src/engine/mod.rs#L85):
 
 ```rust
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
     let (tag_tx, tag_rx) = mpsc::channel();
-    std::thread::Builder::new()
-        .name("tagcalibrate-tag".into())
-        .spawn(move || tagthread::run(tag_rx, poster))
-        .expect("tag thread");
-    let calibrator = Calibrator::new(config, tag_tx).expect("calibration session");
-    tagapp_engine::spawn("tagcalibrate-engine", calibrator, inbox);
-    engine
+    // The session first: if it cannot be made, no tag thread is left behind.
+    let calibrator = Calibrator::new(config, tag_tx).map_err(|e| StartError::Library {
+        what: "The calibration library",
+        source: Box::new(e),
+    })?;
+    tagapp_engine::spawn_thread("tagcalibrate-tag", move || tagthread::run(tag_rx, poster))?;
+    tagapp_engine::spawn("tagcalibrate-engine", calibrator, inbox)?;
+    Ok(engine)
 }
 ```
 
@@ -934,8 +942,8 @@ tag thread to send its reports on, and `inbox`, the engine thread's
 receiving end, which `tagapp_engine::spawn` consumes. The tag thread's own
 inbox (`tag_tx`/`tag_rx`) is still a plain `mpsc` channel, since only this
 application knows what a `TagCmd` is. `QUERY_TIMEOUT` is 10 s. `Engine`,
-`Event`, `LOGGER` and `UiLogger` are re-exported from the toolkit
-(`pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};`), so the
+`Event`, `LOGGER`, `StartError` and `UiLogger` are re-exported from the
+toolkit (`pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};`), so the
 core's own users can name them through `tagcalibrate_core::engine`; the
 application's `main.rs` needs none of them, since the shell takes the
 `Engine`, supplies the sink and installs `LOGGER` itself. Tag Monitor's `spawn` is the same, with a `cancel` flag shared with
@@ -949,12 +957,17 @@ possible because the C++ session handle is declared movable between threads
 ([calibsession-rs/src/lib.rs:232](../../libraries/calibsession-rs/src/lib.rs#L232),
 `unsafe impl Send for Session {}`; chapter 8 explains it). Building it first
 also makes a failure to create the C++ session (an ABI mismatch, or out of
-memory) a panic at start-up rather than a dead engine thread. There is no
-`cancel` flag: nothing here is long enough to cancel.
+memory) a `StartError::Library` at start-up, which the shell shows in a
+dialog ([chapter 10](10-tauri-shell.md#run-building-the-application)),
+rather than a dead engine thread; and because the session is made before
+the tag thread starts, a failure leaves no thread behind. `map_err` wraps
+the library's error with the sentence the user sees ("The calibration
+library could not start ..."). There is no `cancel` flag: nothing here is
+long enough to cancel.
 
 `Calibrator` is handed to the loop through the toolkit's trait, whose
 methods are the calibrator's own,
-[calibrator.rs:741](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L741)
+[calibrator.rs:814](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L814)
 (doc comments dropped):
 
 ```rust
@@ -1089,7 +1102,11 @@ impl<M> Clone for Poster<M> {
 
 The rest is the prompt queue and the `ready` guard, read with the
 calibrator's prompts below, and `UiLogger`, which chapter 11 reads in
-[The logger](11-engine-and-model.md#the-logger). The toolkit's own tests, at the end of
+[The logger](11-engine-and-model.md#the-logger). Chapter 11 also reads the
+failure helpers, `spawn_thread`, `StartError` and `catch_panic`
+([The tag thread](11-engine-and-model.md#the-tag-thread)), and the `names!`
+macro with the `pagecheck` module behind each application's page check
+([Commands and their availability](11-engine-and-model.md#commands-and-their-availability)). The toolkit's own tests, at the end of
 `lib.rs`, drive the loop with a small `Probe` state and no window: two
 `ready`s, a posted message, an unknown query and a `quit`.
 
@@ -1097,7 +1114,7 @@ calibrator's prompts below, and `UiLogger`, which chapter 11 reads in
 
 The tag thread reads the tag's calibration log every 100 ms while streaming,
 as qtcalibrate's sample timer did, and otherwise reads the status every second
-only to keep the tag awake. [tagthread.rs:19](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L19):
+only to keep the tag awake. [tagthread.rs:25](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L25):
 
 ```rust
 /// How often the calibration log is read while streaming: qtcalibrate's
@@ -1105,7 +1122,7 @@ only to keep the tag awake. [tagthread.rs:19](../../applications/tagcalibrate-rs
 pub(crate) const SAMPLE_POLL: Duration = Duration::from_millis(100);
 ```
 
-and [tagthread.rs:34](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L34):
+and [tagthread.rs:40](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L40):
 
 ```rust
 /// One calibration sample: the magnetometer reading, and the accelerometer's
@@ -1113,7 +1130,7 @@ and [tagthread.rs:34](../../applications/tagcalibrate-rs/core/src/engine/tagthre
 pub(crate) type Sample = ([f32; 3], Option<[f32; 3]>);
 ```
 
-The poll, [tagthread.rs:146](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L146):
+The poll, [tagthread.rs:153](../../applications/tagcalibrate-rs/core/src/engine/tagthread.rs#L153):
 
 ```rust
     fn poll(&mut self) {
