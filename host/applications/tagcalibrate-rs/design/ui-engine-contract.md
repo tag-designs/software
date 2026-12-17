@@ -135,6 +135,8 @@ answer whose `id` is not the shown prompt's is ignored.
 
 ## Commands
 
+The names in these tables are the engine's `UiCommand` and `UiQuery` (declared with `tagapp_engine::names!`, in `engine/calibrator.rs`). The page check, `cargo test -p tagcalibrate-core page_check`, fails when the page sends a command or asks a query the engine does not accept, when a menu entry is neither, or when the engine accepts a name the page never uses.
+
 | `cmd` | `args` | Does |
 | --- | --- | --- |
 | `ready` | -- | the page is listening: the first time, start the replay or attach; every time, resend the whole view state |

@@ -25,10 +25,14 @@ use tagprogram_core::engine::{self, EngineConfig};
 /// Runs Tag Programmer: builds the [`EngineConfig`] from the platform
 /// directories and spawns the engine with the shell's event sink.
 ///
+/// If no app data, config or home directory can be determined, or the engine
+/// cannot start, the shell shows why in an error dialog and exits with
+/// status 1.
+///
 /// # Panics
 ///
-/// Panics (with "error while running Tag Programmer") if Tauri fails to
-/// start or no app data, config or home directory can be determined.
+/// Panics (with "error while running Tag Programmer") if Tauri itself fails to
+/// start.
 fn main() {
     let app = App {
         name: "Tag Programmer",

@@ -59,6 +59,8 @@
 
 mod session;
 mod station;
+#[cfg(test)]
+mod page_check;
 mod view;
 
 use std::path::PathBuf;

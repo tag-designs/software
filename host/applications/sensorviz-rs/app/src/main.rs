@@ -39,10 +39,14 @@ fn startup_files() -> (Option<PathBuf>, Option<PathBuf>) {
 /// Runs Tag View: builds the [`EngineConfig`] (with the files named on the
 /// command line) and spawns the engine with the shell's event sink.
 ///
+/// If no home directory can be found, or the engine
+/// cannot start, the shell shows why in an error dialog and exits with
+/// status 1.
+///
 /// # Panics
 ///
-/// Panics (with "error while running Tag View") if Tauri fails to start or
-/// no home directory can be found.
+/// Panics (with "error while running Tag View") if Tauri itself fails to
+/// start.
 fn main() {
     let (initial_log, initial_preferences) = startup_files();
     let app = App {

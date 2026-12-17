@@ -58,6 +58,8 @@
 //! unit of work through [`catch_panic`], so a panic there becomes a report
 //! the engine can act on instead of a thread that silently stops answering.
 
+pub mod pagecheck;
+
 use std::collections::VecDeque;
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -399,6 +401,74 @@ fn run_loop<S: EngineState>(mut state: S, inbox: Inbox<S::Msg>) {
             (inbox.sink)(Event::Exit);
         }
     }
+}
+
+/// Declares an enum of the names a page sends -- an engine's commands or
+/// queries -- with each variant's name, and generates:
+///
+/// - `ALL`, every variant in declaration order;
+/// - `name(self)`, the name the page sends;
+/// - `from_name(&str)`, the variant for a name, or `None` for one the engine
+///   does not know.
+///
+/// An engine parses the name with `from_name`, logs or refuses `None`, and
+/// `match`es on the variant: the match is exhaustive, so a name in the list
+/// cannot go unhandled, and `ALL` is what the application's page check
+/// ([`pagecheck`]) compares with the page. Each variant takes a doc comment.
+///
+/// ```
+/// tagapp_engine::names! {
+///     /// The commands a page sends.
+///     pub enum UiCommand {
+///         /// The page has loaded.
+///         Ready = "ready",
+///         /// Attach to the tag.
+///         Attach = "attach",
+///     }
+/// }
+///
+/// assert_eq!(UiCommand::from_name("attach"), Some(UiCommand::Attach));
+/// assert_eq!(UiCommand::Ready.name(), "ready");
+/// assert_eq!(UiCommand::from_name("nope"), None);
+/// assert_eq!(UiCommand::ALL.len(), 2);
+/// ```
+#[macro_export]
+macro_rules! names {
+    (
+        $(#[$meta:meta])*
+        $vis:vis enum $name:ident {
+            $( $(#[$vmeta:meta])* $variant:ident = $text:literal ),+ $(,)?
+        }
+    ) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        $vis enum $name {
+            $( $(#[$vmeta])* $variant ),+
+        }
+
+        impl $name {
+            /// Every name, in declaration order.
+            #[allow(dead_code)]
+            $vis const ALL: &'static [$name] = &[ $( $name::$variant ),+ ];
+
+            /// The name the page sends for this variant.
+            #[allow(dead_code)]
+            $vis fn name(self) -> &'static str {
+                match self {
+                    $( $name::$variant => $text ),+
+                }
+            }
+
+            /// The variant the page's `name` stands for, or `None` for a
+            /// name this engine does not know.
+            $vis fn from_name(name: &str) -> Option<$name> {
+                match name {
+                    $( $text => Some($name::$variant), )+
+                    _ => None,
+                }
+            }
+        }
+    };
 }
 
 /// `{ "error": text }`, for a query that cannot be answered.

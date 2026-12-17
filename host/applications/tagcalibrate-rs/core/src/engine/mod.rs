@@ -35,6 +35,8 @@
 mod calibrator;
 mod capture;
 mod tagthread;
+#[cfg(test)]
+mod page_check;
 mod view;
 
 use std::path::PathBuf;

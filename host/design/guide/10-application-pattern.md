@@ -147,13 +147,16 @@ records how they moved onto it, Tag Programmer last.
 | --- | --- |
 | `EngineState` | The trait an application's state implements: `command`, `query`, `view_state`, and optionally `message` (its own messages, type `Msg`), `next_deadline` and `fire_timers`, `take_republish` and `take_exit` |
 | `channel(timeout, sink)` | Makes the `Engine` handle, a `Poster` for the application's own messages, and the inbox; installs `sink` as the logger's destination and resets the level to `INFO` |
-| `spawn(name, state, inbox)` | Starts the engine thread: wait until the next deadline, apply the message, fire timers, rebuild the view state and emit it if it changed (or a `ready` asked for it), emit `Exit` if asked |
+| `spawn(name, state, inbox)` | Starts the engine thread: wait until the next deadline, apply the message, fire timers, rebuild the view state and emit it if it changed (or a `ready` asked for it), emit `Exit` if asked. Returns a `StartError` if the thread cannot start |
 | `Engine` | The handle the shell holds: `command`, and `query` with the application's timeout. Not generic: every application's handle is the same type |
 | `Poster<M>` | What a tag thread posts its reports through (Tag Programmer's workers post their results) |
 | `Event` | `State`, `Log`, `Exit` |
 | `Ready` | The `ready` guard: the first `ready` starts the engine (attach, open the startup file), and every `ready` resends the whole view state, so a reloaded page is redrawn at once without attaching or opening anything again |
 | `Prompts<K>` | The prompt queue above, with fresh ids; `answer(args)` returns the parsed answer, or nothing for a stale id |
 | `UiLogger`, `LOGGER`, `set_log_level` | The `log` forwarding and its level |
+| `StartError` | Why an engine could not start (a thread, or a session library that could not make its session); the shell shows it in a dialog and exits |
+| `catch_panic` | Runs one unit of work, turning a panic into an error: a tag thread or worker reports it to the engine instead of dying |
+| `names!`, `pagecheck` | The names a page sends, as an enum the engine matches on, and the test support that compares them with the page's scripts |
 
 An application supplies only its state: Tag Programmer's `Station`
 (messages are `Done` closures from its worker threads, applied to the
@@ -313,6 +316,9 @@ In this order, for any of the four:
   `BUILD_LEGACY_HOST`, since the Qt applications are no longer built by
   default), and the Rust test then fails, which is how
   two implementations are kept honest without duplicating specifications.
+- **The page against the engine:** each core's `page_check` test reads the
+  page's scripts and fails if the page sends a command or asks a query the
+  engine does not accept, or the engine accepts one the page never uses.
 - **Screenshots:** `ui/screenshots.sh` renders the manual's pictures from
   the mock; 30 to 34 screenshots per application were compared pixel for
   pixel across the Preact port.
