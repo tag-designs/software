@@ -66,7 +66,7 @@ use std::time::Duration;
 
 use station::Station;
 
-pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};
+pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};
 
 /// Where the engine keeps its files, and what it tells Help.
 ///
@@ -101,9 +101,10 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 /// Nothing else happens until the UI sends `ready`: the first-run prompt,
 /// the checks and the catalog refresh all wait for it.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if the operating system cannot start a thread.
+/// [`StartError::Thread`] if the operating system cannot start the engine
+/// thread.
 ///
 /// # Examples
 ///
@@ -123,13 +124,17 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 ///     if let Event::Log { level, text } = event {
 ///         eprintln!("{level} {text}");
 ///     }
-/// });
+/// })
+/// .expect("engine");
 /// engine.command("ready", json!({}));
 /// let about = engine.query("about", json!({}));
 /// println!("{}", about["title"]);
 /// ```
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
-    tagapp_engine::spawn("tagprogram-engine", Station::new(config, poster), inbox);
-    engine
+    tagapp_engine::spawn("tagprogram-engine", Station::new(config, poster), inbox)?;
+    Ok(engine)
 }

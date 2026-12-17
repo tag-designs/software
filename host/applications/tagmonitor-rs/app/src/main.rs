@@ -41,6 +41,6 @@ fn main() {
             user_guide_url: Some(setup.user_guide_url()),
             auto_attach: std::env::var_os("TAGMONITOR_NO_ATTACH").is_none(),
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }

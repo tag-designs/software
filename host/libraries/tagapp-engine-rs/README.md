@@ -84,14 +84,17 @@ let (engine, poster, inbox) = tagapp_engine::channel(Duration::from_secs(10), |e
     // in an application, the shell's sink (tagapp_shell::Setup::sink)
 });
 // hand `poster` to the tag thread, if there is one, then:
-tagapp_engine::spawn("counter-engine", Counter { total: 0, ready: Ready::default() }, inbox);
+tagapp_engine::spawn("counter-engine", Counter { total: 0, ready: Ready::default() }, inbox)?;
 ```
 
 | Item | What it is |
 | --- | --- |
 | `EngineState` | The trait the application's state implements. Required: `command`, `query`, `view_state`. Optional, with defaults that do nothing: `message` (one `Msg`), `next_deadline` and `fire_timers`, `take_republish` (return `Ready::take_republish`), `take_exit` |
 | `channel(query_timeout, sink)` | Makes the `Engine`, the `Poster<Msg>` and the `Inbox`. Installs `sink` as the logger's destination at once, so a tag thread started before `spawn` already logs to the page, and resets the level to `INFO` |
-| `spawn(name, state, inbox)` | Starts the engine thread, named `name`, running the loop until every `Engine` and `Poster` is dropped. Panics only if a thread cannot be started |
+| `spawn(name, state, inbox)` | Starts the engine thread, named `name`, running the loop until every `Engine` and `Poster` is dropped. `Err(StartError::Thread)` if the thread cannot be started |
+| `spawn_thread(name, body)` | Starts any other named thread (a tag thread) the same way |
+| `StartError` | Why an application's engine could not start: `Thread` or `Library` (a session library that could not make its session). Its text is a sentence for the user; the shell shows it in a dialog and exits |
+| `catch_panic(work)` | Runs `work`, returning the panic's message as `Err`. A tag or worker thread runs each unit of work through it, so a panic becomes a report to the engine rather than a thread that silently stops |
 | `Engine` | `command(cmd, args)` and `query(name, args)`; `query` returns `Value::Null` if the engine thread has gone or does not answer within the timeout. Cloneable, and the same type for every application |
 | `Poster<M>` | `post(msg)`, from any thread; false once the engine thread has gone. Cloneable |
 | `Event` | `State(Value)`, `Log {level, text}`, `Exit` |

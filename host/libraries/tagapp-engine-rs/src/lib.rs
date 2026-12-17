@@ -41,7 +41,7 @@
 //!         println!("{state}");
 //!     }
 //! });
-//! tagapp_engine::spawn("counter-engine", Counter(0), inbox);
+//! tagapp_engine::spawn("counter-engine", Counter(0), inbox).expect("engine thread");
 //! engine.command("add", json!({ "n": 2 }));
 //! assert_eq!(engine.query("total", json!({})), json!(2));
 //! ```
@@ -49,8 +49,18 @@
 //! An application with a tag thread hands that thread the [`Poster`], which
 //! queues the thread's reports on the engine thread's channel as
 //! [`EngineState::Msg`] values.
+//!
+//! # Failures
+//!
+//! An application's `spawn` returns a [`StartError`] when it cannot start
+//! (no thread, or a library that cannot make its session); the shell shows
+//! it to the user in a dialog and exits. A tag or worker thread runs each
+//! unit of work through [`catch_panic`], so a panic there becomes a report
+//! the engine can act on instead of a thread that silently stops answering.
 
 use std::collections::VecDeque;
+use std::fmt;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -263,14 +273,99 @@ pub fn channel<M: Send + 'static>(
 /// at [`EngineState`]. It runs until every [`Engine`] and [`Poster`] has been
 /// dropped -- in an application, until the process exits.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if the operating system cannot start a thread.
-pub fn spawn<S: EngineState>(name: &str, state: S, inbox: Inbox<S::Msg>) {
+/// [`StartError::Thread`] if the operating system cannot start the thread;
+/// `state` is dropped.
+pub fn spawn<S: EngineState>(name: &str, state: S, inbox: Inbox<S::Msg>) -> Result<(), StartError> {
+    spawn_thread(name, move || run_loop(state, inbox))
+}
+
+/// Starts a thread named `name` running `body`: the engine thread, or an
+/// application's tag thread.
+///
+/// # Errors
+///
+/// [`StartError::Thread`] if the operating system cannot start it.
+pub fn spawn_thread(name: &str, body: impl FnOnce() + Send + 'static) -> Result<(), StartError> {
     std::thread::Builder::new()
         .name(name.into())
-        .spawn(move || run_loop(state, inbox))
-        .expect("engine thread");
+        .spawn(body)
+        .map(drop)
+        .map_err(|source| StartError::Thread {
+            name: name.to_owned(),
+            source,
+        })
+}
+
+/// Why an application's engine could not start. Its text is a sentence for
+/// the user: the shell shows it in place of the window.
+#[derive(Debug)]
+pub enum StartError {
+    /// The operating system would not start one of the engine's threads.
+    Thread {
+        /// The thread's name (`tagmonitor-tag`).
+        name: String,
+        /// The operating system's error.
+        source: std::io::Error,
+    },
+    /// A library the engine needs could not make its session: in practice,
+    /// an installed library built from another version of its header than
+    /// the application, or no memory.
+    Library {
+        /// The library, as the message's subject (`The calibration
+        /// library`).
+        what: &'static str,
+        /// The library's own error.
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
+}
+
+impl fmt::Display for StartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            StartError::Thread { name, source } => {
+                write!(f, "The system could not start the {name} thread ({source})")
+            }
+            StartError::Library { what, source } => write!(
+                f,
+                "{what} could not start ({source}). Its installed copy may not match \
+                 this application: reinstall the host tools"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for StartError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            StartError::Thread { source, .. } => Some(source),
+            StartError::Library { source, .. } => Some(source.as_ref()),
+        }
+    }
+}
+
+/// Runs `work`, turning a panic into `Err` with the panic's message, so a
+/// tag or worker thread can report the failure to the engine and carry on
+/// instead of dying with the engine still waiting on it.
+///
+/// The default panic hook still prints the panic and its location to
+/// standard error before this returns. Anything `work` borrowed mutably may
+/// be part-updated: the caller must put it back into a known state (for a
+/// tag thread, a fresh `Tag`).
+///
+/// # Errors
+///
+/// The panic's message when `work` panics; `"unknown panic"` when its
+/// payload is not text.
+pub fn catch_panic<T>(work: impl FnOnce() -> T) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(work)).map_err(|panic| {
+        panic
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_owned())
+            .or_else(|| panic.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "unknown panic".to_owned())
+    })
 }
 
 /// The engine loop: apply messages, run the timers, publish the view state
@@ -567,6 +662,34 @@ mod tests {
     }
 
     #[test]
+    fn catch_panic_returns_the_message() {
+        assert_eq!(catch_panic(|| 7), Ok(7));
+        assert_eq!(catch_panic(|| panic!("plain")), Err::<(), _>("plain".into()));
+        let n = 3;
+        assert_eq!(
+            catch_panic(|| panic!("formatted {n}")),
+            Err::<(), _>("formatted 3".into())
+        );
+        assert_eq!(
+            catch_panic(|| std::panic::panic_any(5_u8)),
+            Err::<(), _>("unknown panic".into())
+        );
+    }
+
+    #[test]
+    fn start_errors_read_as_sentences() {
+        let e = StartError::Library {
+            what: "The calibration library",
+            source: "version 3, expected 4".into(),
+        };
+        assert_eq!(
+            e.to_string(),
+            "The calibration library could not start (version 3, expected 4). Its installed \
+             copy may not match this application: reinstall the host tools"
+        );
+    }
+
+    #[test]
     fn ready_starts_once_and_republishes_each_time() {
         let mut ready = Ready::default();
         assert!(!ready.started());
@@ -632,7 +755,7 @@ mod tests {
                 seen.lock().unwrap().push(e);
             }
         });
-        spawn("probe-engine", Probe::default(), inbox);
+        spawn("probe-engine", Probe::default(), inbox).unwrap();
         engine.command("ready", json!({}));
         engine.command("ready", json!({}));
         assert!(poster.post(3));

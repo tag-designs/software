@@ -47,7 +47,8 @@ fn replay_logs_what_qtcalibrate_logs() {
         if let Event::Log { text, .. } = event {
             let _ = tx.send(text);
         }
-    });
+    })
+    .expect("engine");
     engine.command("set_log_level", json!({ "level": "DEBUG" }));
     engine.command("ready", json!({}));
     engine.command("set_stream", json!({ "on": true }));

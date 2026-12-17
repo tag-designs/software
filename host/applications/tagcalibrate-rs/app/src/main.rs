@@ -41,6 +41,6 @@ fn main() {
             replay,
             replay_period: engine::REPLAY_PERIOD,
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }

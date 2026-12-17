@@ -68,7 +68,7 @@ pub struct EngineConfig {
     pub preview_dialog: Option<String>,
 }
 
-pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};
+pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};
 
 /// How long [`Engine::query`] waits: a large log can take this long to open
 /// ahead of a query.
@@ -77,16 +77,22 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Starts the engine thread and returns its handle. Nothing is opened until
 /// the page sends `ready`. Log lines at `INFO` and above reach the sink.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if the thread cannot be started, or the sensorViz library cannot
-/// make a session (built from another version of its header, or out of
-/// memory).
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+/// [`StartError::Library`] if the sensorViz library cannot make a session
+/// (built from another version of its header, or out of memory), and
+/// [`StartError::Thread`] if the thread cannot be started.
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, _poster, inbox) = tagapp_engine::channel::<()>(QUERY_TIMEOUT, sink);
-    let viewer = Viewer::new(config).expect("sensorviz session");
-    tagapp_engine::spawn("sensorviz-engine", viewer, inbox);
-    engine
+    let viewer = Viewer::new(config).map_err(|e| StartError::Library {
+        what: "The sensorViz library",
+        source: Box::new(e),
+    })?;
+    tagapp_engine::spawn("sensorviz-engine", viewer, inbox)?;
+    Ok(engine)
 }
 
 /// A message for the page to show once: a failed load, a refused file.

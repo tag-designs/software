@@ -501,16 +501,9 @@ impl Station {
     ) {
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            let done: Done = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)) {
+            let done: Done = match tagapp_engine::catch_panic(work) {
                 Ok(result) => Box::new(move |s: &mut Station| apply(s, result)),
-                Err(panic) => {
-                    let what = panic
-                        .downcast_ref::<&str>()
-                        .map(|s| (*s).to_owned())
-                        .or_else(|| panic.downcast_ref::<String>().cloned())
-                        .unwrap_or_else(|| "unknown panic".to_owned());
-                    Box::new(move |s: &mut Station| s.worker_panicked(&what))
-                }
+                Err(what) => Box::new(move |s: &mut Station| s.worker_panicked(&what)),
             };
             tx.post(done);
         });

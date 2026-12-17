@@ -317,7 +317,8 @@ fn main() -> ExitCode {
     let (tx, events) = mpsc::channel();
     let engine = engine::spawn(config, move |e| {
         let _ = tx.send(e);
-    });
+    })
+    .expect("engine");
     let mut run = Run {
         engine,
         events,

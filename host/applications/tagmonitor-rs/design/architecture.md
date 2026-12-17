@@ -48,6 +48,12 @@ The protocol between engine and page is the
   `Monitor` implements its `EngineState`, with the tag thread's `Report`s
   as its messages, which the tag thread posts through the toolkit's
   `Poster`.
+- **A panic on the tag thread is a report, not a dead thread.** Each command
+  and status read runs through the toolkit's `catch_panic`. A panic drops the
+  `Tag` (which detaches it), starts again with a fresh one and sends
+  `Report::Fault`; the engine handles it as `Detached` and shows an Internal
+  Error alert. Without this the thread ended and the window waited on it
+  until restart.
 - **The engine never waits on the tag**, so the window stays live during a
   download, and a slow or silent tag shows as "no answer" rather than a hung
   window.
@@ -96,8 +102,8 @@ qtmonitor's oracles.
 
 | File | Holds | Ports |
 | --- | --- | --- |
-| `mod.rs` | `EngineConfig` and `spawn`: the toolkit's channel, the tag thread (given the `Poster` and the cancel flag), the `Monitor`, then the toolkit's engine loop with a 10 s query timeout; `Engine`, `Event`, `LOGGER` and `UiLogger` re-exported from `tagapp-engine` | `session/livetagsession.*`, `mainwindow.cpp` (wiring) |
-| `tagthread.rs` | The tag thread: `TagCmd` in, `Report` out, the status poll, the quiet period after Sync and Self-Test, base identification | `session/livetagsession.cpp` (`TagWorker`) |
+| `mod.rs` | `EngineConfig` and `spawn`: the toolkit's channel, the tag thread (given the `Poster` and the cancel flag), the `Monitor`, then the toolkit's engine loop with a 10 s query timeout, or a `StartError` the shell shows if a thread cannot start; `Engine`, `Event`, `LOGGER`, `StartError` and `UiLogger` re-exported from `tagapp-engine` | `session/livetagsession.*`, `mainwindow.cpp` (wiring) |
+| `tagthread.rs` | The tag thread: `TagCmd` in, `Report` out, the status poll, the quiet period after Sync and Self-Test, base identification, recovery from a panic (`Report::Fault`) | `session/livetagsession.cpp` (`TagWorker`) |
 | `monitor.rs` | `Monitor`, the engine thread's state: commands, prompts (a `Prompts<PromptKind>` queue) and their answers (`After` says what continues), reports from the tag thread, the recent-files list, the `ready` guard; its `EngineState` impl | `mainwindow.cpp` (commands and session reports), `configtab.cpp` (document commands) |
 | `view.rs` | The view state JSON: status strip, Tag Info page, form, actions, prompt, progress; and the `menus` query | `mainwindow.cpp` (`render`), `tagstatusstrip.cpp` |
 | `download.rs` | Download Data...: the page loop over the C++ writer, behind the `sqlitelog` feature | `core/downloadjob.cc` |

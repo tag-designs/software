@@ -41,7 +41,8 @@ fn main() {
         Event::State(state) => *keep.lock().unwrap() = state,
         Event::Log { level, text } => eprintln!("{level} {text}"),
         Event::Exit => {}
-    });
+    })
+    .expect("engine");
     engine.command("ready", json!({}));
     std::thread::sleep(Duration::from_millis(500));
     let prompt = latest.lock().unwrap()["prompt"].clone();

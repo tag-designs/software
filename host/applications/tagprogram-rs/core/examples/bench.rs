@@ -133,7 +133,8 @@ fn main() {
             eprintln!("[{t:7.1}] {level} {text}");
         }
         Event::Exit => {}
-    });
+    })
+    .expect("engine");
     engine.command("set_log_level", json!({ "level": level }));
     engine.command("ready", json!({}));
     // A fresh scratch directory asks about automatic attach first.
