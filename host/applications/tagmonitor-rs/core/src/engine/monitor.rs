@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use log::{debug, error, info, warn};
 use serde_json::{Value, json};
+use tagapp_engine::arg::{self, ArgError};
 use tagapp_engine::{EngineState, Prompts, Ready, query_error, set_log_level};
 use tagcore::UsbDev;
 use tagcore::configshape::ConfigShape;
@@ -566,6 +567,10 @@ impl Monitor {
     // ---- Commands ----
 
     /// Applies one UI command; see the contract's command table.
+    ///
+    /// A command from the menu table runs only when it is available now. An
+    /// unknown command, or one whose required argument is missing or of the
+    /// wrong type ([`arg`]), is logged as a warning and dropped.
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
         if let Some(&command) = ALL_COMMANDS.iter().find(|c| command_name(**c) == cmd) {
             if self.available(command) == Availability::Enabled {
@@ -575,43 +580,52 @@ impl Monitor {
             }
             return;
         }
-        let text = |key: &str| {
-            args.get(key)
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string()
-        };
         let Some(ui) = UiCommand::from_name(cmd) else {
             warn!("Unknown command {cmd}");
             return;
         };
+        if let Err(e) = self.run_ui_command(ui, args) {
+            warn!("{cmd}: {e}");
+        }
+    }
+
+    /// Runs one of the page's own commands with its arguments
+    /// ([`Self::command`]).
+    ///
+    /// # Errors
+    ///
+    /// [`ArgError`] when a required argument is missing or of the wrong
+    /// type; the command has then done nothing.
+    fn run_ui_command(&mut self, ui: UiCommand, args: &Value) -> Result<(), ArgError> {
         match ui {
             UiCommand::Ready => self.ready(),
             UiCommand::SetField => {
-                let id = text("id");
-                if !self.editor.edit(&id, &args["value"]) {
+                let (id, value) = (arg::string(args, "id")?, arg::value(args, "value")?);
+                if !self.editor.edit(id, value) {
                     debug!("set_field {id}: no such editable control");
                 }
             }
             UiCommand::Answer => self.answer(args),
             UiCommand::SetEndurance => self.set_endurance(args),
             UiCommand::NewConfig => {
-                if let Some(t) = TagType::from_str_name(&text("tagType")) {
-                    self.confirm_discard(After::New(t));
+                let name = arg::string(args, "tagType")?;
+                match TagType::from_str_name(name) {
+                    Some(t) => self.confirm_discard(After::New(t)),
+                    None => warn!("new_config: no tag type {name}"),
                 }
             }
-            UiCommand::OpenRecent => self.confirm_discard(After::OpenFile(text("path"))),
-            UiCommand::SetApproved => {
-                let on = args.get("on").and_then(Value::as_bool).unwrap_or(false);
-                self.editor.set_approved(on);
+            UiCommand::OpenRecent => {
+                let path = arg::string(args, "path")?.to_owned();
+                self.confirm_discard(After::OpenFile(path));
             }
+            UiCommand::SetApproved => self.editor.set_approved(arg::boolean(args, "on")?),
             UiCommand::CancelDownload => self.cancel.store(true, Ordering::Relaxed),
             UiCommand::HideErase => self.erase_shown = false,
             UiCommand::Quit => self.confirm_discard(After::Quit),
-            UiCommand::SetLogLevel => set_log_level(&text("level")),
+            UiCommand::SetLogLevel => set_log_level(arg::string(args, "level")?),
             UiCommand::SaveText => {
-                let path = text("path");
-                if let Err(e) = std::fs::write(&path, text("text")) {
+                let (path, text) = (arg::string(args, "path")?, arg::string(args, "text")?);
+                if let Err(e) = std::fs::write(path, text) {
                     self.alert(
                         "Save Error Log",
                         &format!("Couldn't write {path}: {e}"),
@@ -622,6 +636,7 @@ impl Monitor {
                 }
             }
         }
+        Ok(())
     }
 
     /// Runs an available command (MainWindow::runCommand).

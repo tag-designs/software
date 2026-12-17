@@ -57,7 +57,12 @@
 //! it to the user in a dialog and exits. A tag or worker thread runs each
 //! unit of work through [`catch_panic`], so a panic there becomes a report
 //! the engine can act on instead of a thread that silently stops answering.
+//!
+//! A command whose required argument is missing or of the wrong type is
+//! dropped with a warning that names the argument; handlers read required
+//! arguments through [`arg`].
 
+pub mod arg;
 pub mod pagecheck;
 
 use std::collections::VecDeque;

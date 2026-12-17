@@ -118,7 +118,7 @@ as `StartError` for the shell to show
 ([chapter 11](11-engine-and-model.md#the-engine-handle-and-spawn)).
 
 The station is handed to the loop through the toolkit's trait,
-[station.rs:397](../../applications/tagprogram-rs/core/src/engine/station.rs#L397)
+[station.rs:398](../../applications/tagprogram-rs/core/src/engine/station.rs#L398)
 (doc comments dropped):
 
 ```rust
@@ -153,7 +153,7 @@ window.
 > leaves `false` (the type's default) in its place: a read-and-clear in one
 > call, so the loop sees each exit once.
 
-The worker launcher, [station.rs:582](../../applications/tagprogram-rs/core/src/engine/station.rs#L582)
+The worker launcher, [station.rs:583](../../applications/tagprogram-rs/core/src/engine/station.rs#L583)
 (doc comment dropped; it warns that `apply` "sees the station as it is when
 the message is handled, not as it was when the work began"):
 
@@ -240,7 +240,7 @@ the next pass of the loop, after the current view has been published. At
 start-up it opens the record CSV this way, because on macOS the first `open()`
 under Documents blocks until the user answers the system's folder-access
 prompt; deferring it lets the window draw first, with the Record row saying
-what is happening. [station.rs:877](../../applications/tagprogram-rs/core/src/engine/station.rs#L877):
+what is happening. [station.rs:893](../../applications/tagprogram-rs/core/src/engine/station.rs#L893):
 
 ```rust
         self.tx.post(Box::new(move |s: &mut Station| {
@@ -258,7 +258,7 @@ what is happening. [station.rs:877](../../applications/tagprogram-rs/core/src/en
 
 ### The Station
 
-`Station` ([station.rs:232](../../applications/tagprogram-rs/core/src/engine/station.rs#L232))
+`Station` ([station.rs:233](../../applications/tagprogram-rs/core/src/engine/station.rs#L233))
 is qtprogram's `Station` plus the parts of its `MainWindow` that held state.
 Its `impl` is spread over three files: `station.rs` (checks, base, attach,
 polling, firmware choice, record, prompts), `session.rs` (the programming
@@ -281,24 +281,29 @@ The parts worth knowing:
 | `ready: Ready` | the toolkit's `ready` guard |
 | `catalog: Arc<Catalog>` | the release list, shared with workers |
 
-`command` ([station.rs:756](../../applications/tagprogram-rs/core/src/engine/station.rs#L756))
+`command` ([station.rs:758](../../applications/tagprogram-rs/core/src/engine/station.rs#L758))
 parses the command name into a `UiCommand`, declared at the top of
 `station.rs` with the toolkit's `names!` macro as in Tag Monitor
 ([chapter 11](11-engine-and-model.md#commands-and-their-availability)),
-and is then one `match` on it, with two small closures to read arguments
-([station.rs:757](../../applications/tagprogram-rs/core/src/engine/station.rs#L757)):
+and hands it to `run_command`, one `match` on it
+([station.rs:774](../../applications/tagprogram-rs/core/src/engine/station.rs#L774)). Each required argument is read through the
+toolkit's `arg` module and `?`
+([station.rs:803](../../applications/tagprogram-rs/core/src/engine/station.rs#L803)):
 
 ```rust
-        let s = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-        let b = |k: &str| args.get(k).and_then(Value::as_bool).unwrap_or(false);
+            UiCommand::SetAutoAttach => self.set_auto_attach(arg::boolean(args, "on")?),
 ```
 
-A missing or mistyped argument reads as `""` or `false`, and an unknown
-command name is logged as a warning: nothing is returned to the page, which matches
-the shell's `command` returning `()` ([chapter 12](12-ui-kit-and-pages.md#kitcreateengine-tauri-or-the-mock)).
+A missing or mistyped argument is an `ArgError` that names it; `command`
+logs it as a warning against the command, which then does nothing, and an
+unknown command name is logged the same way. Nothing is returned to the
+page, which matches the shell's `command` returning `()`
+([chapter 12](12-ui-kit-and-pages.md#kitcreateengine-tauri-or-the-mock)).
+An argument the page may leave out on purpose, such as Tag View's optional
+query times, is still read with `args.get(..)` and a default.
 
 The page's first command is `ready`, as in the other two apps. Its arm in
-`command`, [station.rs:764](../../applications/tagprogram-rs/core/src/engine/station.rs#L764):
+`command`, [station.rs:776](../../applications/tagprogram-rs/core/src/engine/station.rs#L776):
 
 ```rust
             UiCommand::Ready => {
@@ -309,7 +314,7 @@ The page's first command is `ready`, as in the other two apps. Its arm in
 ```
 
 and what it starts the first time,
-[station.rs:890](../../applications/tagprogram-rs/core/src/engine/station.rs#L890):
+[station.rs:906](../../applications/tagprogram-rs/core/src/engine/station.rs#L906):
 
 ```rust
     fn begin(&mut self) {
@@ -456,7 +461,7 @@ pub(crate) enum Step {
 
 The waiting steps are driven by a 1 s tick, a deadline kept in the session
 (`tick_at`) and fired by `Station::fire_timers`, which re-arms it before
-running the step ([station.rs:622](../../applications/tagprogram-rs/core/src/engine/station.rs#L622)):
+running the step ([station.rs:623](../../applications/tagprogram-rs/core/src/engine/station.rs#L623)):
 
 ```rust
         if self
@@ -495,7 +500,7 @@ counts ticks against a limit (`STOP_TICKS = 30`, `CONNECT_TICKS = 6`,
 `TEST_TICKS = 120`, [session.rs:58](../../applications/tagprogram-rs/core/src/engine/session.rs#L58)).
 `Station::finish` ends every session and writes the record row. The engine's
 `next_deadline` is the minimum of the four timers,
-[station.rs:589](../../applications/tagprogram-rs/core/src/engine/station.rs#L589):
+[station.rs:590](../../applications/tagprogram-rs/core/src/engine/station.rs#L590):
 
 ```rust
     pub(crate) fn next_deadline(&self) -> Option<Instant> {
@@ -526,7 +531,7 @@ Prompts are Tag Monitor's style: a typed `PromptKind` in the toolkit's
 `Prompts` queue, the page shown the front one, every kind answered by one
 command, `answer {id, button, index?, path?}`. A prompt raised while another
 is up waits its turn.
-[station.rs:190](../../applications/tagprogram-rs/core/src/engine/station.rs#L190)
+[station.rs:191](../../applications/tagprogram-rs/core/src/engine/station.rs#L191)
 (doc comments dropped):
 
 ```rust
@@ -557,7 +562,7 @@ view turns the front prompt into the JSON the page draws, building each
 base's line of text there, and adds the prompt's `id`
 ([view.rs:289](../../applications/tagprogram-rs/core/src/engine/view.rs#L289),
 `prompt_json`). Raising a prompt is one call,
-[station.rs:568](../../applications/tagprogram-rs/core/src/engine/station.rs#L568):
+[station.rs:569](../../applications/tagprogram-rs/core/src/engine/station.rs#L569):
 
 ```rust
     pub(crate) fn ask(&mut self, kind: PromptKind) {
@@ -566,7 +571,7 @@ base's line of text there, and adds the prompt's `id`
 ```
 
 with `alert` and `alert_styled` beside it for the commonest kind. The
-answer, [station.rs:745](../../applications/tagprogram-rs/core/src/engine/station.rs#L745):
+answer, [station.rs:746](../../applications/tagprogram-rs/core/src/engine/station.rs#L746):
 
 ```rust
     fn answer(&mut self, args: &Value) {
@@ -616,7 +621,7 @@ the page always sends one. The buttons are per kind: `ok` and `cancel` for
 the yes-or-no and list kinds, `default`, `open` and `create` for the record
 file, `quit` for `confirmQuit`; any other button cancels. The test
 `prompts_queue_and_stale_answers_are_dropped`
-([station.rs:711](../../applications/tagprogram-rs/core/src/engine/station.rs#L711))
+([station.rs:712](../../applications/tagprogram-rs/core/src/engine/station.rs#L712))
 queues two alerts, answers the waiting one's id and checks that nothing was
 taken, answers the front one and checks that the second is now in front,
 then checks that an answer with no `id` is dropped.
@@ -644,7 +649,7 @@ shell's own sink, which ends the application on `Event::Exit`,
 
 Its `quit` asks only when quitting would do harm: while probe-rs is erasing,
 programming and verifying a tag, an exit would leave the tag with a partial
-image. [station.rs:655](../../applications/tagprogram-rs/core/src/engine/station.rs#L655):
+image. [station.rs:656](../../applications/tagprogram-rs/core/src/engine/station.rs#L656):
 
 ```rust
     fn programming(&self) -> bool {
@@ -967,7 +972,7 @@ long enough to cancel.
 
 `Calibrator` is handed to the loop through the toolkit's trait, whose
 methods are the calibrator's own,
-[calibrator.rs:814](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L814)
+[calibrator.rs:826](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L826)
 (doc comments dropped):
 
 ```rust
@@ -1003,7 +1008,7 @@ reads as the loop Tag Monitor runs, with no application in it. Three Rust device
 them appears elsewhere in the tree.
 
 **A trait with an associated type and default methods.**
-[lib.rs:92](../../libraries/tagapp-engine-rs/src/lib.rs#L92) (doc comments
+[lib.rs:97](../../libraries/tagapp-engine-rs/src/lib.rs#L97) (doc comments
 dropped, default bodies shortened):
 
 ```rust
@@ -1035,7 +1040,7 @@ pub trait EngineState: Send + 'static {
 > and the calibrator write all eight. `: Send + 'static` on the trait means only a state that can be moved
 > into the engine thread can implement it.
 
-The loop, `run_loop` ([lib.rs:278](../../libraries/tagapp-engine-rs/src/lib.rs#L278)),
+The loop, `run_loop` ([lib.rs:283](../../libraries/tagapp-engine-rs/src/lib.rs#L283)),
 is generic over `S: EngineState`, so it is compiled once per application with
 the calls made directly, not through a vtable.
 
@@ -1043,8 +1048,8 @@ the calls made directly, not through a vtable.
 carries `Msg<M>`, either a UI request or one of the application's messages,
 so its sender's type depends on the application. The shell must hold the
 handle without knowing that type, so `Engine` keeps a closure instead of
-the sender, [lib.rs:157](../../libraries/tagapp-engine-rs/src/lib.rs#L157)
-and [lib.rs:165](../../libraries/tagapp-engine-rs/src/lib.rs#L165):
+the sender, [lib.rs:162](../../libraries/tagapp-engine-rs/src/lib.rs#L162)
+and [lib.rs:170](../../libraries/tagapp-engine-rs/src/lib.rs#L170):
 
 ```rust
 type SendRequest = Arc<dyn Fn(Request) -> bool + Send + Sync>;
@@ -1056,7 +1061,7 @@ pub struct Engine {
 }
 ```
 
-and `channel` makes it, [lib.rs:246](../../libraries/tagapp-engine-rs/src/lib.rs#L246):
+and `channel` makes it, [lib.rs:251](../../libraries/tagapp-engine-rs/src/lib.rs#L251):
 
 ```rust
     let ui_tx = tx.clone();
@@ -1076,7 +1081,7 @@ and `channel` makes it, [lib.rs:246](../../libraries/tagapp-engine-rs/src/lib.rs
 
 **A hand-written `Clone`.** The tag thread's handle is the other half,
 generic because the tag thread knows its message type,
-[lib.rs:202](../../libraries/tagapp-engine-rs/src/lib.rs#L202):
+[lib.rs:207](../../libraries/tagapp-engine-rs/src/lib.rs#L207):
 
 ```rust
 pub struct Poster<M> {
@@ -1172,7 +1177,7 @@ The poll, [tagthread.rs:153](../../applications/tagcalibrate-rs/core/src/engine/
 Each read becomes one `Report::Samples(Vec<Sample>)` carrying however many
 samples the tag's log held. On the engine thread, `report` gives each read a
 batch index and passes every sample to `sample`
-([calibrator.rs:519](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L519)):
+([calibrator.rs:531](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L531)):
 
 ```rust
     fn sample(&mut self, batch_index: i32, sample_index: i32, sample: Sample) {
@@ -1212,7 +1217,7 @@ to the C++ solver, which keeps up to `calibsession::SLOTS` = 650 samples
 ([calibsession-rs/src/lib.rs:68](../../libraries/calibsession-rs/src/lib.rs#L68)).
 
 The quality figures are recomputed on their own timer, every 200 ms while
-collecting from a tag. [calibrator.rs:24](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L24):
+collecting from a tag. [calibrator.rs:25](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L25):
 
 ```rust
 /// How often the quality figures are recomputed while collecting from a tag:
@@ -1225,7 +1230,7 @@ const QUALITY_PERIOD: Duration = Duration::from_millis(200);
 const REPLAY_QUALITY_INTERVAL: usize = 2;
 ```
 
-and the timers, [calibrator.rs:617](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L617):
+and the timers, [calibrator.rs:629](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L629):
 
 ```rust
     pub fn fire_timers(&mut self, now: Instant) {
@@ -1300,7 +1305,7 @@ Prompts are Tag Monitor's style: a typed `PromptKind` (`Alert`, `ChooseBase`,
 `SaveCapture`) in a queue, the page shown the front one, answered by
 `answer {id, button, index?, path?}`. The queue is the toolkit's
 `Prompts<PromptKind>`; a prompt raised while another is up waits its turn.
-[calibrator.rs:425](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L425):
+[calibrator.rs:437](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L437):
 
 ```rust
     fn answer(&mut self, args: &Value) {
@@ -1321,7 +1326,7 @@ Prompts are Tag Monitor's style: a typed `PromptKind` (`Alert`, `ChooseBase`,
     }
 ```
 
-`Prompts::answer` ([tagapp-engine lib.rs:431](../../libraries/tagapp-engine-rs/src/lib.rs#L431))
+`Prompts::answer` ([tagapp-engine lib.rs:436](../../libraries/tagapp-engine-rs/src/lib.rs#L436))
 takes the answer only if its `id` is the front prompt's; then it removes that
 prompt and returns its kind with the button, index and path already parsed
 out of the JSON (`button` defaults to `cancel`, an empty path is `None`).
@@ -1331,7 +1336,7 @@ return. Because `answer.kind` is moved out, `ChooseBase(bases)` binds the
 list of bases by value; no clone of the prompt is needed.
 
 `ready` starts the replay or attaches, but only the first time,
-[calibrator.rs:245](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L245):
+[calibrator.rs:316](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L316):
 
 ```rust
     fn ready(&mut self) {
@@ -1361,7 +1366,7 @@ detaches first and exits once the tag thread reports `Detached`, or after
 `QUIT_WAIT`, 5 s), less the
 unsaved-changes question, since there is no document. The reason given here
 is the tag's own: "exiting at once left the tag calibrating, and a
-calibrating tag refuses everything but Stop" ([calibrator.rs:226](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L226)).
+calibrating tag refuses everything but Stop" ([calibrator.rs:227](../../applications/tagcalibrate-rs/core/src/engine/calibrator.rs#L227)).
 
 ### The page
 

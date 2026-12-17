@@ -48,7 +48,7 @@ toolkit supplies the rest:
 ```rust
 use std::time::Duration;
 use serde_json::{Value, json};
-use tagapp_engine::{EngineState, Event, Ready};
+use tagapp_engine::{EngineState, Event, Ready, arg};
 
 tagapp_engine::names! {
     /// The commands the page sends.
@@ -78,7 +78,11 @@ impl EngineState for Counter {
                     // first time only: attach, open the startup file
                 }
             }
-            UiCommand::Add => self.total += args["n"].as_i64().unwrap_or(0),
+            // A required argument: missing or not a number drops the command.
+            UiCommand::Add => match arg::number(args, "n") {
+                Ok(n) => self.total += n as i64,
+                Err(e) => log::warn!("{cmd}: {e}"),
+            },
         }
     }
     fn query(&mut self, name: &str, _args: &Value) -> Value {
@@ -107,6 +111,7 @@ tagapp_engine::spawn("counter-engine", Counter { total: 0, ready: Ready::default
 | `spawn(name, state, inbox)` | Starts the engine thread, named `name`, running the loop until every `Engine` and `Poster` is dropped. `Err(StartError::Thread)` if the thread cannot be started |
 | `spawn_thread(name, body)` | Starts any other named thread (a tag thread) the same way |
 | `StartError` | Why an application's engine could not start: `Thread` or `Library` (a session library that could not make its session). Its text is a sentence for the user; the shell shows it in a dialog and exits |
+| `arg` | Required command and query arguments: `arg::string`, `boolean`, `number`, `array`, `object` and `value` return the argument or an `ArgError` naming it and what was there. An application logs the error against the command and drops it; an argument the page may leave out stays an `args.get(..)` |
 | `catch_panic(work)` | Runs `work`, returning the panic's message as `Err`. A tag or worker thread runs each unit of work through it, so a panic becomes a report to the engine rather than a thread that silently stops |
 | `Engine` | `command(cmd, args)` and `query(name, args)`; `query` returns `Value::Null` if the engine thread has gone or does not answer within the timeout. Cloneable, and the same type for every application |
 | `Poster<M>` | `post(msg)`, from any thread; false once the engine thread has gone. Cloneable |

@@ -234,9 +234,9 @@ type Sink = Arc<dyn Fn(Event) + Send + Sync>;
 ```
 
 [session.rs:120](../../libraries/tagcore-rs/src/recovery/session.rs#L120),
-[tagapp-engine lib.rs:235](../../libraries/tagapp-engine-rs/src/lib.rs#L235);
+[tagapp-engine lib.rs:240](../../libraries/tagapp-engine-rs/src/lib.rs#L240);
 `type SendRequest = Arc<dyn Fn(Request) -> bool + Send + Sync>;` at
-[tagapp-engine lib.rs:156](../../libraries/tagapp-engine-rs/src/lib.rs#L156).
+[tagapp-engine lib.rs:161](../../libraries/tagapp-engine-rs/src/lib.rs#L161).
 Explained in: [11, The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn).
 
 ### `?Sized`
@@ -345,7 +345,7 @@ if !std::mem::take(&mut self.l4_dma_clock_set) {
 ```
 
 [l4.rs:661](../../libraries/tagcore-rs/src/monitor/l4.rs#L661),
-[tagapp-engine lib.rs:335](../../libraries/tagapp-engine-rs/src/lib.rs#L335).
+[tagapp-engine lib.rs:340](../../libraries/tagapp-engine-rs/src/lib.rs#L340).
 Explained in: [4, The L4 attach](04-monitor-and-rpc.md#the-l4-attach);
 [11, The engine loop](11-engine-and-model.md#the-engine-loop).
 
@@ -360,7 +360,7 @@ onto the shared engine toolkit's prompt queue).
 self.exit |= self.quitting.take().is_some();
 ```
 
-[tagmonitor monitor.rs:722](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L722).
+[tagmonitor monitor.rs:737](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L737).
 Explained in: [11, The engine loop](11-engine-and-model.md#the-engine-loop) (the quit deadline).
 
 ### `as_ref`, `as_deref`, `as_deref_mut`
@@ -403,7 +403,7 @@ tagcore::proto::debug_string(&*config)
 [tagthread.rs:54](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L54),
 [tagthread.rs:258](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L258);
 `self.load(*config, DocumentSource::Tag, "")` at
-[monitor.rs:336](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L336).
+[monitor.rs:337](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L337).
 Explained in: [5, TagError](05-protobuf-and-the-tag-api.md#tagerror-an-error-written-by-hand);
 [11, The messages](11-engine-and-model.md#the-messages);
 [11, The tag thread](11-engine-and-model.md#the-tag-thread);
@@ -608,7 +608,7 @@ the end. Read `opt.map(f)` as `opt ? f(*opt) : nullopt`.
 | `map_or(d, f)` | `f(value)`, or `d` | `.map_or(0, \|f\| f.value & 0xFFFF)`, [capture.rs:574](../../libraries/tagcore-rs/src/recovery/capture.rs#L574) |
 | `is_some_and(p)`, `is_ok_and(p)`, `is_none_or(p)` | Test presence and content in one call | `.is_some_and(\|id\| id & L4_DBGMCU_DEV_ID_MASK == L4_DEV_ID_L43X)`, [l4.rs:474](../../libraries/tagcore-rs/src/monitor/l4.rs#L474) |
 | `transpose()` | `Option<Result<T, E>>` to `Result<Option<T>, E>` | [tag-dwnld.rs:379](../../commandline-rs/src/bin/tag-dwnld.rs#L379) |
-| `copied()`, `cloned()` | `Option<&T>` to `Option<T>` | `panic.downcast_ref::<String>().cloned()`, [station.rs:527](../../applications/tagprogram-rs/core/src/engine/station.rs#L527) |
+| `copied()`, `cloned()` | `Option<&T>` to `Option<T>` | `panic.downcast_ref::<String>().cloned()`, [station.rs:528](../../applications/tagprogram-rs/core/src/engine/station.rs#L528) |
 | `bool::then(f)` | `Some(f())` if true, else `None` | `self.cmd_read(&cmd, &mut result).then(\|\| unpack16(&result))`, [stlink.rs:353](../../libraries/tagcore-rs/src/link/stlink.rs#L353) |
 
 A longer chain, from [rescue.rs:118](../../libraries/tagcore-rs/src/recovery/rescue.rs#L118):
@@ -708,12 +708,12 @@ pub fn catch_panic<T>(work: impl FnOnce() -> T) -> Result<T, String> {
 }
 ```
 
-[tagapp-engine lib.rs:363](../../libraries/tagapp-engine-rs/src/lib.rs#L363).
+[tagapp-engine lib.rs:368](../../libraries/tagapp-engine-rs/src/lib.rs#L368).
 A panic's payload is a `&str` for `panic!("text")` and a `String` for a
 formatted one, so both are tried. `AssertUnwindSafe` tells the compiler
 the caller accepts that state `work` touched may be left half-updated.
 Its users: Tag Programmer's `spawn_work`
-([station.rs:589](../../applications/tagprogram-rs/core/src/engine/station.rs#L589)),
+([station.rs:590](../../applications/tagprogram-rs/core/src/engine/station.rs#L590)),
 and Tag Monitor's and Tag Calibrator's tag threads, through `guarded`
 ([tagmonitor tagthread.rs:222](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L222)).
 Explained in: [11, The tag thread](11-engine-and-model.md#the-tag-thread);
@@ -819,7 +819,7 @@ After::Quit if self.model.attached() || self.attaching => {
 ```
 
 [tagthread.rs:247](../../applications/tagmonitor-rs/core/src/engine/tagthread.rs#L247),
-[monitor.rs:339](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L339).
+[monitor.rs:340](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L340).
 Explained in: [3, Entering SWD](03-usb-and-stlink.md#entering-swd-with-a-retry-the-c-did-not-have);
 [4, The DebugMonitor call](04-monitor-and-rpc.md#the-debugmonitor-call-call_l4);
 [6, rescue.rs](06-recovery.md#rescuers-erase-only-what-has-been-captured);
@@ -1319,15 +1319,15 @@ impl log::Log for UiLogger {
     fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
 ```
 
-[tagapp-engine lib.rs:485](../../libraries/tagapp-engine-rs/src/lib.rs#L485);
+[tagapp-engine lib.rs:490](../../libraries/tagapp-engine-rs/src/lib.rs#L490);
 `impl serde_json::ser::Formatter for CppFloats` overriding two methods at
 [proto.rs:79](../../libraries/tagcore-rs/src/proto.rs#L79); and the shared
 engine toolkit's trait: `impl EngineState for Monitor`, which writes all
 eight methods, at
-[tagmonitor monitor.rs:849](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L849), and
+[tagmonitor monitor.rs:864](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L864), and
 `impl EngineState for Viewer` in Tag View, which
 writes four of its eight methods and takes the defaults for the rest, at
-[sensorviz-rs engine.rs:601](../../applications/sensorviz-rs/core/src/engine.rs#L601).
+[sensorviz-rs engine.rs:602](../../applications/sensorviz-rs/core/src/engine.rs#L602).
 
 One limit, the *orphan rule*: `impl Trait for Type` may be written only in
 the crate that defines the trait or the crate that defines the type. A
@@ -1457,7 +1457,7 @@ index loops.
 .min()
 ```
 
-[station.rs:590](../../applications/tagprogram-rs/core/src/engine/station.rs#L590)
+[station.rs:591](../../applications/tagprogram-rs/core/src/engine/station.rs#L591)
 (the earliest armed timer, or `None`).
 Explained in: [6, mcu.rs](06-recovery.md#mcurs-one-table-per-part);
 [7, The connect check](07-programming-tags-and-bases.md#the-connect-check-without-probe-rs);
@@ -1478,7 +1478,7 @@ if let Some(&command) = ALL_COMMANDS.iter().find(|c| command_name(**c) == cmd) {
 ```
 
 [monitor/mod.rs:414](../../libraries/tagcore-rs/src/monitor/mod.rs#L414),
-[monitor.rs:481](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L481).
+[monitor.rs:482](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L482).
 Explained in: [3, Base identify](03-usb-and-stlink.md#base-identify-f6-99);
 [5, textformat.rs](05-protobuf-and-the-tag-api.md#textformatrs-debugstring-byte-for-byte);
 [11, Commands and their availability](11-engine-and-model.md#commands-and-their-availability);
@@ -1591,7 +1591,7 @@ apply: impl FnOnce(&mut Station, T) + Send + 'static,
 ```
 
 [tagprobe lib.rs:484](../../libraries/tagprobe-rs/src/lib.rs#L484),
-[station.rs:517](../../applications/tagprogram-rs/core/src/engine/station.rs#L517);
+[station.rs:518](../../applications/tagprogram-rs/core/src/engine/station.rs#L518);
 `F: FnOnce(Setup<'_>) -> Result<Engine, Box<dyn Error>> + Send + 'static`,
 the application's setup closure, at
 [tagapp-shell lib.rs:253](../../libraries/tagapp-shell-rs/src/lib.rs#L253).
@@ -1640,7 +1640,7 @@ loop, for one, ends when its channel reports `Disconnected`.
 std::thread::spawn(move || {
 ```
 
-[station.rs:520](../../applications/tagprogram-rs/core/src/engine/station.rs#L520).
+[station.rs:521](../../applications/tagprogram-rs/core/src/engine/station.rs#L521).
 Explained in: [11, The Engine handle and spawn](11-engine-and-model.md#the-engine-handle-and-spawn);
 [14, One engine thread](14-the-three-applications.md#one-engine-thread-that-owns-the-tag-and-workers-that-return-closures).
 
@@ -1657,7 +1657,7 @@ match inbox.rx.recv_timeout(wait) {
     Ok(Msg::Ui(Request::Command(cmd, args))) => state.command(&cmd, &args),
 ```
 
-[tagapp-engine lib.rs:285](../../libraries/tagapp-engine-rs/src/lib.rs#L285), the engine loop Tag Monitor runs.
+[tagapp-engine lib.rs:290](../../libraries/tagapp-engine-rs/src/lib.rs#L290), the engine loop Tag Monitor runs.
 Explained in: [11, The engine loop](11-engine-and-model.md#the-engine-loop);
 [13, Hop 2](13-tracing-start.md#hop-2-the-shell).
 
@@ -1710,7 +1710,7 @@ static LOG_SINK: OnceLock<Mutex<Option<Sink>>> = OnceLock::new();
 ```
 
 [proto.rs:28](../../libraries/tagcore-rs/src/proto.rs#L28),
-[tagapp-engine lib.rs:468](../../libraries/tagapp-engine-rs/src/lib.rs#L468).
+[tagapp-engine lib.rs:638](../../libraries/tagapp-engine-rs/src/lib.rs#L638).
 Explained in: [5, proto.rs](05-protobuf-and-the-tag-api.md#protors-pulling-the-generated-code-in);
 [11, The logger](11-engine-and-model.md#the-logger).
 
@@ -1847,7 +1847,7 @@ occur here:
 | `format!`, `println!`, `eprintln!` | Format to a `String` or stdout/stderr | [tag-dwnld.rs:152](../../commandline-rs/src/bin/tag-dwnld.rs#L152) |
 | `write!`, `writeln!` | Format into a `String` (with `fmt::Write`) or a stream; returns a `Result` | [capture.rs:405](../../libraries/tagcore-rs/src/recovery/capture.rs#L405) |
 | `format_args!` | A pre-parsed message (`fmt::Arguments`) that allocates nothing until formatted | [link/mod.rs:493](../../libraries/tagcore-rs/src/link/mod.rs#L493) |
-| `error!`, `warn!`, `info!`, `debug!` | Log at a fixed level through the `log` facade; they evaluate to `()` | `debug!("{cmd}: not available now")`, [monitor.rs:574](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L574) |
+| `error!`, `warn!`, `info!`, `debug!` | Log at a fixed level through the `log` facade; they evaluate to `()` | `debug!("{cmd}: not available now")`, [monitor.rs:579](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L579) |
 | `log!(level, ...)` | Log at a level chosen at run time | [l4.rs:131](../../libraries/tagcore-rs/src/monitor/l4.rs#L131) |
 | `vec![x; n]` | A `Vec` of `n` copies | [monitor/mod.rs:353](../../libraries/tagcore-rs/src/monitor/mod.rs#L353) |
 | `json!({...})` | A `serde_json::Value` written in JSON syntax, with Rust expressions as values (`None` becomes `null`) | [view.rs:100](../../applications/tagmonitor-rs/core/src/engine/view.rs#L100) |
@@ -1858,7 +1858,7 @@ occur here:
 | `panic!`, `debug_assert!` | Abort the thread; a check that only debug builds run | [configshape.rs:253](../../libraries/tagcore-rs/src/configshape.rs#L253) |
 | `thread_local!` | A per-thread static; see [`thread_local!`](#thread_local) | [link/mod.rs:600](../../libraries/tagcore-rs/src/link/mod.rs#L600) |
 | `tauri::generate_handler![...]`, `tauri::generate_context!()` | The command dispatch table; the configuration and page embedded in the binary | [tagapp-shell lib.rs:349](../../libraries/tagapp-shell-rs/src/lib.rs#L349), [tagmonitor main.rs:36](../../applications/tagmonitor-rs/app/src/main.rs#L36) |
-| `tagapp_engine::names! { enum ... }` | The project's own `macro_rules!` macro: an enum of the names a page sends, with `from_name`, `name` and `ALL`; see [11, Commands and their availability](11-engine-and-model.md#commands-and-their-availability) | [tagmonitor monitor.rs:156](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L156) |
+| `tagapp_engine::names! { enum ... }` | The project's own `macro_rules!` macro: an enum of the names a page sends, with `from_name`, `name` and `ALL`; see [11, Commands and their availability](11-engine-and-model.md#commands-and-their-availability) | [tagmonitor monitor.rs:157](../../applications/tagmonitor-rs/core/src/engine/monitor.rs#L157) |
 
 The `cfg!` constant, as the code writes it,
 [link/mod.rs:80](../../libraries/tagcore-rs/src/link/mod.rs#L80):

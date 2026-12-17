@@ -55,6 +55,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use log::{error, info, warn};
 use serde_json::{Value, json};
+use tagapp_engine::arg::{self, ArgError};
 use tagapp_engine::{EngineState, Poster, Prompts, Ready, query_error, set_log_level};
 use tagcore::proto::{Status, TagInfo, TagState, TestResult};
 use tagcore::{Tag, UsbDev};
@@ -749,17 +750,28 @@ impl Station {
 
     /// Applies one UI command (the contract's command table).
     ///
-    /// Runs on the engine thread. Missing or mistyped arguments read as empty
-    /// strings, `false` or index 0; an unknown command is logged as a warning.
-    /// `answer` answers the front prompt ([`Self::answer`]). `save_text`
-    /// writes the file synchronously and raises an alert if it cannot.
+    /// Runs on the engine thread. An unknown command, or one whose required
+    /// argument is missing or of the wrong type ([`arg`]), is logged as a
+    /// warning and dropped. `answer` answers the front prompt
+    /// ([`Self::answer`]). `save_text` writes the file synchronously and
+    /// raises an alert if it cannot.
     pub(crate) fn command(&mut self, cmd: &str, args: &Value) {
-        let s = |k: &str| args.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-        let b = |k: &str| args.get(k).and_then(Value::as_bool).unwrap_or(false);
         let Some(ui) = UiCommand::from_name(cmd) else {
             warn!("Unknown command {cmd}");
             return;
         };
+        if let Err(e) = self.run_command(ui, args) {
+            warn!("{cmd}: {e}");
+        }
+    }
+
+    /// Runs one named command with its arguments ([`Self::command`]).
+    ///
+    /// # Errors
+    ///
+    /// [`ArgError`] when a required argument is missing or of the wrong
+    /// type; the command has then done nothing.
+    fn run_command(&mut self, ui: UiCommand, args: &Value) -> Result<(), ArgError> {
         match ui {
             UiCommand::Ready => {
                 if self.ready.ready() {
@@ -769,35 +781,37 @@ impl Station {
             UiCommand::Answer => self.answer(args),
             UiCommand::Quit => self.quit(),
             UiCommand::ChooseFirmware => {
-                let id = s("id");
+                let id = arg::string(args, "id")?;
                 if let Some(tag) = id.strip_prefix("release:") {
                     self.choose_release(tag);
                 } else if let Some(path) = id.strip_prefix("file:") {
                     self.choose_file(path);
                 }
             }
-            UiCommand::ChooseFile => self.choose_file(&s("path")),
-            UiCommand::ChooseTarget => self.choose_target(&s("name")),
+            UiCommand::ChooseFile => self.choose_file(arg::string(args, "path")?),
+            UiCommand::ChooseTarget => self.choose_target(arg::string(args, "name")?),
             UiCommand::RefreshReleases => self.refresh_catalog(),
             UiCommand::Attach => self.attach(),
             UiCommand::NextTag => self.next_tag(),
             UiCommand::StopTag => self.stop_tag(),
             UiCommand::EraseTag => self.erase_tag(),
             UiCommand::SyncClock => self.sync_clock(),
-            UiCommand::Program => self.program(&s("label")),
-            UiCommand::Retest => self.retest(&s("label")),
+            UiCommand::Program => self.program(arg::string(args, "label")?),
+            UiCommand::Retest => self.retest(arg::string(args, "label")?),
             UiCommand::RetryConnect => self.session_retry_connect(),
             UiCommand::CancelSession => self.session_cancel(),
-            UiCommand::SetAutoAttach => self.set_auto_attach(b("on")),
+            UiCommand::SetAutoAttach => self.set_auto_attach(arg::boolean(args, "on")?),
             UiCommand::ListBases => self.list_bases(),
             UiCommand::ChooseRecord => self.raise_record_prompt(),
-            UiCommand::SetLogLevel => set_log_level(&s("level")),
+            UiCommand::SetLogLevel => set_log_level(arg::string(args, "level")?),
             UiCommand::SaveText => {
-                if let Err(e) = std::fs::write(s("path"), s("text")) {
+                let (path, text) = (arg::string(args, "path")?, arg::string(args, "text")?);
+                if let Err(e) = std::fs::write(path, text) {
                     self.alert("Error", &format!("Cannot open file: {e}"));
                 }
             }
         }
+        Ok(())
     }
 
     /// The page's answer to the front prompt: `{id, button, index?, path?}`.
@@ -852,24 +866,26 @@ impl Station {
 
     /// Answers one UI query (the contract's query table).
     ///
-    /// Runs on the engine thread and changes no state. An unknown name answers
-    /// `{ "error": "unknown query" }`.
+    /// Runs on the engine thread and changes no state. An unknown name, or a
+    /// required argument missing or of the wrong type ([`arg`]), answers
+    /// `{ "error": ... }`.
     pub(crate) fn query(&mut self, name: &str, args: &Value) -> Value {
         let Some(q) = UiQuery::from_name(name) else {
             return query_error(&format!("unknown query {name}"));
         };
         match q {
             UiQuery::ProgramPreview => self.program_preview(),
-            UiQuery::LabelNotes => {
-                json!(self.label_notes(args.get("label").and_then(Value::as_str).unwrap_or("")))
-            }
-            UiQuery::LabelConflict => {
-                let uuid = self.info.as_ref().map(|i| i.uuid.as_str()).unwrap_or("");
-                json!(self.label_conflict(
-                    args.get("label").and_then(Value::as_str).unwrap_or(""),
-                    uuid
-                ))
-            }
+            UiQuery::LabelNotes => match arg::string(args, "label") {
+                Ok(label) => json!(self.label_notes(label)),
+                Err(e) => query_error(&format!("{name}: {e}")),
+            },
+            UiQuery::LabelConflict => match arg::string(args, "label") {
+                Ok(label) => {
+                    let uuid = self.info.as_ref().map(|i| i.uuid.as_str()).unwrap_or("");
+                    json!(self.label_conflict(label, uuid))
+                }
+                Err(e) => query_error(&format!("{name}: {e}")),
+            },
             UiQuery::RetestDefaultLabel => json!(self.retest_default_label()),
             UiQuery::About => json!({
                 "title": "About Tag Programmer",
@@ -1017,6 +1033,21 @@ mod tests {
         let (id, _) = front(&st).expect("a prompt");
         st.command("answer", &json!({ "id": id, "button": "quit" }));
         assert!(st.exit);
+    }
+
+    /// A command whose required argument is missing or of the wrong type
+    /// does nothing, where it once read the argument as `false`.
+    #[test]
+    fn a_bad_argument_drops_the_command() {
+        let mut st = station("bad-argument");
+        st.command("set_auto_attach", &json!({ "on": true }));
+        assert!(st.auto_attach());
+        st.command("set_auto_attach", &json!({}));
+        assert!(st.auto_attach(), "a missing argument read as false");
+        st.command("set_auto_attach", &json!({ "on": "no" }));
+        assert!(st.auto_attach(), "a string argument read as false");
+        st.command("set_auto_attach", &json!({ "on": false }));
+        assert!(!st.auto_attach());
     }
 
     /// Prompts queue: a second waits behind the first instead of replacing
