@@ -27,7 +27,11 @@
 //!   attached tag's 400 ms status poll is not stretched past the tag's
 //!   4.5 s limit while the window is in the background;
 //! - the user manual's page for the application, found locally or online
-//!   ([`user_guide_url`]).
+//!   ([`user_guide_url`]);
+//! - an engine that cannot start (its `start` returns an error: a missing
+//!   home folder, or an engine's `StartError`) shown to the user in a native
+//!   error dialog on an emptied window, after which the application exits
+//!   with status 1, rather than a panic that closes it without a word.
 //!
 //! The dialog and opener plugins are registered here; the page calls them.
 //! Each application must still depend on both plugin crates directly, so that
@@ -44,6 +48,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::{Value, json};
 use tagapp_engine::{Engine, Event};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 /// What an application tells the shell about itself.
 #[derive(Debug, Clone, Copy)]
@@ -236,6 +241,38 @@ pub fn user_guide_url(page: &str) -> String {
         .unwrap_or_else(|| format!("https://tag-designs.github.io/software/user/apps/{page}.html"))
 }
 
+/// Tells the user the application cannot start, and why, then exits.
+///
+/// Writes the error to standard error, empties the window (its page would
+/// have no engine to talk to) and shows `error` in a native error dialog
+/// titled "`name` Cannot Start", attached to that window. Dismissing it
+/// exits with status 1. The dialog does not block: setup returns, and the
+/// event loop runs it.
+///
+/// The dialog needs a parent window. Without one the dialog plugin falls
+/// back, on macOS, to a user notification that can return at once without
+/// showing anything, and the application would exit without a word.
+fn refuse_start(tauri_app: &tauri::App<Wry>, name: &'static str, error: &dyn Error) {
+    eprintln!("{name} could not start: {error}");
+    let mut text = error.to_string();
+    if !text.ends_with('.') {
+        text.push('.');
+    }
+    let handle = tauri_app.handle().clone();
+    let mut dialog = tauri_app
+        .dialog()
+        .message(text)
+        .title(format!("{name} Cannot Start"))
+        .kind(MessageDialogKind::Error);
+    if let Some(window) = tauri_app.webview_windows().into_values().next() {
+        if let Ok(blank) = "about:blank".parse() {
+            let _ = window.navigate(blank);
+        }
+        dialog = dialog.parent(&window);
+    }
+    dialog.show(move |_| handle.exit(1));
+}
+
 /// Runs the application: the toolkit's logger, Tauri with the dialog and
 /// opener plugins, the two commands, the close and Quit handling [`App`]
 /// asks for, and the engine `start` spawns.
@@ -244,10 +281,14 @@ pub fn user_guide_url(page: &str) -> String {
 /// engine's configuration (from `setup.app.path()` and the like), spawns the
 /// engine with [`Setup::sink`], and returns the engine's handle.
 ///
+/// If `start` returns an error (no config or home directory, or the
+/// engine's own `StartError`), the window is emptied and the error shown in
+/// a native dialog on it; dismissing it exits with status 1.
+///
 /// # Panics
 ///
-/// Panics with "error while running `name`" (the [`App`]'s name) if Tauri fails to start or
-/// `start` returns an error (e.g. no config or home directory).
+/// Panics with "error while running `name`" (the [`App`]'s name) if Tauri
+/// itself fails to start.
 pub fn run<F>(app: App, context: tauri::Context<Wry>, start: F)
 where
     F: FnOnce(Setup<'_>) -> Result<Engine, Box<dyn Error>> + Send + 'static,
@@ -265,7 +306,11 @@ where
     let builder = if app.close_through_engine {
         builder.menu(app_menu).on_menu_event(|handle, event| {
             if event.id() == QUIT_MENU_ID {
-                handle.state::<Engine>().command("quit", json!({}));
+                match handle.try_state::<Engine>() {
+                    Some(engine) => engine.command("quit", json!({})),
+                    // No engine: the start failed and its dialog is up.
+                    None => handle.exit(1),
+                }
             }
         })
     } else {
@@ -279,21 +324,26 @@ where
                 handle: tauri_app.handle().clone(),
                 exiting,
             };
-            let engine = start(Setup {
+            match start(Setup {
                 app: tauri_app,
                 guide_url: user_guide_url(app.guide_page),
                 events,
-            })?;
-            tauri_app.manage(engine);
+            }) {
+                Ok(engine) => {
+                    tauri_app.manage(engine);
+                }
+                Err(error) => refuse_start(tauri_app, app.name, error.as_ref()),
+            }
             Ok(())
         })
         .on_window_event(move |window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
                 && app.close_through_engine
                 && !exiting_close.load(Ordering::Relaxed)
+                && let Some(engine) = window.try_state::<Engine>()
             {
                 api.prevent_close();
-                window.state::<Engine>().command("quit", json!({}));
+                engine.command("quit", json!({}));
             }
         })
         .invoke_handler(tauri::generate_handler![command, query])

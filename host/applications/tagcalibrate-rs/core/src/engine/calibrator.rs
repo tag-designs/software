@@ -11,7 +11,7 @@ use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
 use calibsession::{Orientation, Session, SessionError};
-use log::{debug, info, warn};
+use log::{debug, error, info, warn};
 use serde_json::{Value, json};
 use tagcore::UsbDev;
 use tagcore::proto::{CalibrationConstants, TagInfo, calibration_constants};
@@ -148,8 +148,14 @@ impl Calibrator {
     }
 
     /// Sends a command to the tag thread.
+    ///
+    /// The thread catches its own panics ([`Report::Fault`]), so a failed
+    /// send means it ended some other way; that is logged, and the command
+    /// dropped.
     fn send(&self, cmd: TagCmd) {
-        let _ = self.tag_tx.send(cmd);
+        if self.tag_tx.send(cmd).is_err() {
+            error!("The tag thread has stopped: restart Tag Calibrator");
+        }
     }
 
     /// Queues a prompt; it shows once those before it are answered.
@@ -713,6 +719,18 @@ impl Calibrator {
                 info!("Read calibration failed: {why}");
                 self.alert("Tag Read", &why, "warning");
             }
+            Report::Fault(what) => {
+                self.attaching = false;
+                self.report(Report::Detached);
+                self.alert(
+                    "Internal Error",
+                    &format!(
+                        "The connection to the tag failed with an internal error ({what}), and \
+                         the tag was detached. Attach it again."
+                    ),
+                    "error",
+                );
+            }
         }
     }
 
@@ -779,5 +797,40 @@ impl EngineState for Calibrator {
     /// [`Calibrator::take_exit`].
     fn take_exit(&mut self) -> bool {
         Calibrator::take_exit(self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    /// A tag-thread fault leaves the window detached, not attaching, with an
+    /// error saying so; a quit waiting on the detach goes ahead.
+    #[test]
+    fn a_fault_detaches_and_says_so() {
+        let (tx, _rx) = mpsc::channel();
+        let config = EngineConfig {
+            home_dir: std::env::temp_dir(),
+            user_guide_url: None,
+            auto_attach: false,
+            replay: None,
+            replay_period: super::super::REPLAY_PERIOD,
+        };
+        let mut c = Calibrator::new(config, tx).expect("a calibration session");
+        c.attached = true;
+        c.attaching = true;
+        c.quit_due = Some(Instant::now() + Duration::from_secs(5));
+        c.report(Report::Fault("boom".into()));
+        assert!(!c.attached && !c.attaching);
+        assert!(c.take_exit(), "the pending quit goes ahead");
+        match &c.prompts.front().expect("an alert").kind {
+            PromptKind::Alert { title, text, style } => {
+                assert_eq!(title, "Internal Error");
+                assert!(text.contains("(boom)"), "{text}");
+                assert_eq!(*style, "error");
+            }
+            other => panic!("not an alert: {other:?}"),
+        }
     }
 }

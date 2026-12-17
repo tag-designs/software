@@ -59,6 +59,6 @@ fn main() {
             initial_preferences,
             preview_dialog: std::env::var("SENSORVIZ_PREVIEW_DIALOG").ok(),
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }

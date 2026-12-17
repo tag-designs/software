@@ -49,6 +49,6 @@ fn main() {
                 .or_else(|_| paths.home_dir().map(|home| home.join("Documents")))?,
             user_guide_url: Some(setup.user_guide_url()),
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }

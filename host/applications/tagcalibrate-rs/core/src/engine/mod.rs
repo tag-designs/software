@@ -68,26 +68,30 @@ pub const REPLAY_PERIOD: Duration = Duration::from_millis(100);
 /// waits on the tag.
 const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 
-pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};
+pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};
 
 /// Starts the engine and tag threads and returns the engine's handle.
 ///
 /// Nothing happens until the page sends `ready`; then the engine sets up a
 /// replay, or with [`EngineConfig::auto_attach`] attaches.
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if a thread cannot be started, or the calibration library cannot
-/// make a session (built from another version of its header, or out of
-/// memory).
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+/// [`StartError::Library`] if the calibration library cannot make a session
+/// (built from another version of its header, or out of memory), and
+/// [`StartError::Thread`] if a thread cannot be started.
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
     let (tag_tx, tag_rx) = mpsc::channel();
-    std::thread::Builder::new()
-        .name("tagcalibrate-tag".into())
-        .spawn(move || tagthread::run(tag_rx, poster))
-        .expect("tag thread");
-    let calibrator = Calibrator::new(config, tag_tx).expect("calibration session");
-    tagapp_engine::spawn("tagcalibrate-engine", calibrator, inbox);
-    engine
+    // The session first: if it cannot be made, no tag thread is left behind.
+    let calibrator = Calibrator::new(config, tag_tx).map_err(|e| StartError::Library {
+        what: "The calibration library",
+        source: Box::new(e),
+    })?;
+    tagapp_engine::spawn_thread("tagcalibrate-tag", move || tagthread::run(tag_rx, poster))?;
+    tagapp_engine::spawn("tagcalibrate-engine", calibrator, inbox)?;
+    Ok(engine)
 }

@@ -6,6 +6,12 @@
 //! attached, runs each [`TagCmd`] in order, and runs downloads, which block
 //! only it. Everything it learns goes back to the engine thread as a
 //! [`Report`]; it decides nothing.
+//!
+//! Each command and each status read runs through
+//! [`tagapp_engine::catch_panic`]. A panic -- in tagcore, the probe library
+//! or the SQLite writer -- drops the tag (which detaches it), starts again
+//! with a fresh [`Tag`] and sends [`Report::Fault`], so the engine shows the
+//! tag detached and says why, rather than waiting on a thread that has gone.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -13,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use log::{debug, warn};
+use log::{debug, error, warn};
 use tagapp_engine::Poster;
 use tagcore::endurance::TagStorage;
 use tagcore::proto::{Config, Status, TagInfo, TestReq};
@@ -94,6 +100,9 @@ pub(crate) enum Report {
     DownloadProgress(i32, i32),
     /// The download ended.
     DownloadFinished(super::download::DownloadResult),
+    /// A command or status read panicked: the message. The tag has been
+    /// dropped, and so detached; the thread carries on with a fresh one.
+    Fault(String),
 }
 
 /// The host clock, seconds since the epoch.
@@ -205,6 +214,29 @@ impl TagThread {
             }
             self.stop_sent = Some((first, Instant::now()));
         }
+    }
+
+    /// Runs `work`; if it panics, recovers ([`Self::recover`]) and sends
+    /// [`Report::Fault`] with the panic's message.
+    fn guarded(&mut self, work: impl FnOnce(&mut TagThread)) {
+        if let Err(what) = tagapp_engine::catch_panic(|| work(self)) {
+            error!("Internal error on the tag thread: {what}");
+            self.recover();
+            self.report(Report::Fault(what));
+        }
+    }
+
+    /// Puts the thread back in a known state after a panic: a fresh [`Tag`]
+    /// in place of the old one, which is dropped (detaching it, as far as
+    /// it still can), and no poll or stop pending. A panic in the drop is
+    /// only logged.
+    fn recover(&mut self) {
+        let old = std::mem::replace(&mut self.tag, Tag::new());
+        if let Err(what) = tagapp_engine::catch_panic(move || drop(old)) {
+            warn!("Releasing the failed tag connection also failed: {what}");
+        }
+        self.next_poll = None;
+        self.stop_sent = None;
     }
 
     /// Runs one command.
@@ -349,7 +381,7 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>, cancel: Arc<AtomicB
             .map(|due| due.saturating_duration_since(Instant::now()))
             .unwrap_or(Duration::from_secs(3600));
         match rx.recv_timeout(wait) {
-            Ok(cmd) => t.run(cmd),
+            Ok(cmd) => t.guarded(|t| t.run(cmd)),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
                 if t.tag.is_attached() {
@@ -359,7 +391,7 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>, cancel: Arc<AtomicB
             }
         }
         if t.next_poll.is_some_and(|due| Instant::now() >= due) {
-            t.poll();
+            t.guarded(TagThread::poll);
         }
     }
 }

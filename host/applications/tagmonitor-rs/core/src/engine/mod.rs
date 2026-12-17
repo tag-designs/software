@@ -48,7 +48,7 @@ use std::time::Duration;
 
 use monitor::Monitor;
 
-pub use tagapp_engine::{Engine, Event, LOGGER, UiLogger};
+pub use tagapp_engine::{Engine, Event, LOGGER, StartError, UiLogger};
 
 /// Where the engine keeps its files, and what it tells Help.
 #[derive(Debug, Clone)]
@@ -76,9 +76,10 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 /// when its window opens. A confirmed Quit detaches the tag first, and only
 /// then sends [`Event::Exit`].
 ///
-/// # Panics
+/// # Errors
 ///
-/// Panics if the operating system cannot start a thread.
+/// [`StartError::Thread`] if the operating system cannot start the engine or
+/// tag thread.
 ///
 /// # Examples
 ///
@@ -97,25 +98,28 @@ const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 ///     if let Event::Log { level, text } = event {
 ///         eprintln!("{level} {text}");
 ///     }
-/// });
+/// })
+/// .expect("engine");
 /// engine.command("ready", json!({}));
 /// println!("{}", engine.query("about", json!({}))["title"]);
 /// ```
-pub fn spawn(config: EngineConfig, sink: impl Fn(Event) + Send + Sync + 'static) -> Engine {
+pub fn spawn(
+    config: EngineConfig,
+    sink: impl Fn(Event) + Send + Sync + 'static,
+) -> Result<Engine, StartError> {
     let (engine, poster, inbox) = tagapp_engine::channel(QUERY_TIMEOUT, sink);
     let (tag_tx, tag_rx) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let cancel = cancel.clone();
-        std::thread::Builder::new()
-            .name("tagmonitor-tag".into())
-            .spawn(move || tagthread::run(tag_rx, poster, cancel))
-            .expect("tag thread");
+        tagapp_engine::spawn_thread("tagmonitor-tag", move || {
+            tagthread::run(tag_rx, poster, cancel)
+        })?;
     }
     tagapp_engine::spawn(
         "tagmonitor-engine",
         Monitor::new(config, tag_tx, cancel),
         inbox,
-    );
-    engine
+    )?;
+    Ok(engine)
 }

@@ -51,6 +51,12 @@ into C++ rather than ported is [decision 0039](../../../../docs/decisions/0039-h
   `Calibrator` implements its `EngineState`, with the tag thread's `Report`s
   as its messages, which the tag thread posts through the toolkit's
   `Poster`.
+- **A panic on the tag thread is a report, not a dead thread.** Each command
+  and read runs through the toolkit's `catch_panic`. A panic drops the
+  `Tag` (which detaches it), starts again with a fresh one and sends
+  `Report::Fault`; the engine handles it as `Detached` and shows an Internal
+  Error alert. Without this the thread ended and the window waited on it
+  until restart.
 - **The arithmetic is not here.** `Session::add_sample`, `update_quality`,
   `orientation` and the rest run the C++ code qtcalibrate runs; the engine
   only decides when to call them and formats their results as qtcalibrate's
@@ -67,9 +73,9 @@ Paths are relative to `host/applications/tagcalibrate-rs`; qtcalibrate's to
 | File | Holds | Follows |
 | --- | --- | --- |
 | `core/src/lib.rs` | The crate's documentation and the `engine` module | |
-| `core/src/engine/mod.rs` | `EngineConfig` and `spawn`: the toolkit's channel, the tag thread (given the `Poster`), the `Calibrator`, then the toolkit's engine loop with a 10 s query timeout; `Engine`, `Event`, `LOGGER` and `UiLogger` re-exported from `tagapp-engine` | `mainwindow.cpp` (wiring) |
+| `core/src/engine/mod.rs` | `EngineConfig` and `spawn`: the toolkit's channel, the `Calibrator` (whose session may fail), the tag thread (given the `Poster`), then the toolkit's engine loop with a 10 s query timeout; a failure is a `StartError` the shell shows; `Engine`, `Event`, `LOGGER`, `StartError` and `UiLogger` re-exported from `tagapp-engine` | `mainwindow.cpp` (wiring) |
 | `core/src/engine/calibrator.rs` | `Calibrator`: the engine thread's state; every command, report and timer; the prompts (a `Prompts<PromptKind>` queue) and what follows them; the `ready` guard; its `EngineState` impl | `MainWindow`'s slots and `CompassData`'s use of the session |
-| `core/src/engine/tagthread.rs` | `TagCmd` in, `Report` out; attach, the stream (calibrate state, 100 ms calibration-log reads), the 1 s status poll that keeps the tag awake, Tag Write and Read, the wait for IDLE after Stop | `MainWindow`'s sample timer and tag calls |
+| `core/src/engine/tagthread.rs` | `TagCmd` in, `Report` out; attach, the stream (calibrate state, 100 ms calibration-log reads), the 1 s status poll that keeps the tag awake, Tag Write and Read, the wait for IDLE after Stop, recovery from a panic (`Report::Fault`) | `MainWindow`'s sample timer and tag calls |
 | `core/src/engine/view.rs` | The view state JSON: link bar, actions, calibration constants, quality figures, sphere points, orientation readouts, settings, prompt; the `menus` query | `calibration_update`, `updateMagQualityDisplay`, `MyCompass.qml`'s formatting |
 | `core/src/engine/capture.rs` | qtcalibrate's capture file: reading one for replay, writing one as `saveSampleCapture` does | `saveSampleCapture`, `--replay-capture` |
 | `core/tests/replay_log.rs` | Replays the CompassTag fixture and compares the engine's four quality log lines with qtcalibrate's, line for line | |

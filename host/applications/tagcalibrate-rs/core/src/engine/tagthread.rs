@@ -6,13 +6,17 @@
 //! of samples. While attached but not streaming it reads the status every
 //! [`KEEP_AWAKE`], which keeps the tag from sleeping. Everything it learns
 //! goes back to the engine thread as a [`Report`]; it decides nothing.
+//!
+//! Each command and each read runs through [`tagapp_engine::catch_panic`],
+//! as in Tag Monitor: a panic drops the tag (which detaches it), starts
+//! again with a fresh [`Tag`] and sends [`Report::Fault`].
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 
 use std::time::{Duration, Instant};
 use tagapp_engine::Poster;
 
-use log::{info, warn};
+use log::{error, info, warn};
 use tagcore::proto::{CalibrationConstants, TagInfo, TagState, ack};
 use tagcore::{LinkAdapt, Tag, UsbDev};
 
@@ -69,6 +73,9 @@ pub(crate) enum Report {
     Wrote(String),
     /// Tag Read finished: the constants, or why there were none.
     Read(Result<Box<CalibrationConstants>, String>),
+    /// A command or read panicked: the message. The tag has been dropped,
+    /// and so detached; the thread carries on with a fresh one.
+    Fault(String),
 }
 
 /// The base's identity string, from the tag bases' identify command, or
@@ -168,6 +175,30 @@ impl TagThread {
             let _ = self.tag.status();
             self.next_poll = Some(Instant::now() + KEEP_AWAKE);
         }
+    }
+
+    /// Runs `work`; if it panics, recovers ([`Self::recover`]) and sends
+    /// [`Report::Fault`] with the panic's message.
+    fn guarded(&mut self, work: impl FnOnce(&mut TagThread)) {
+        if let Err(what) = tagapp_engine::catch_panic(|| work(self)) {
+            error!("Internal error on the tag thread: {what}");
+            self.recover();
+            self.report(Report::Fault(what));
+        }
+    }
+
+    /// Puts the thread back in a known state after a panic: a fresh [`Tag`]
+    /// in place of the old one, which is dropped (detaching it, as far as it
+    /// still can), not streaming, and no read pending. A panic in the drop
+    /// is only logged. A tag left in CALIBRATE is stopped by the next
+    /// attach.
+    fn recover(&mut self) {
+        let old = std::mem::replace(&mut self.tag, Tag::new());
+        if let Err(what) = tagapp_engine::catch_panic(move || drop(old)) {
+            warn!("Releasing the failed tag connection also failed: {what}");
+        }
+        self.streaming = false;
+        self.next_poll = None;
     }
 
     /// Runs one command.
@@ -273,7 +304,7 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>) {
             .map(|due| due.saturating_duration_since(Instant::now()))
             .unwrap_or(Duration::from_secs(3600));
         match rx.recv_timeout(wait) {
-            Ok(cmd) => t.run(cmd),
+            Ok(cmd) => t.guarded(|t| t.run(cmd)),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
                 if t.tag.is_attached() {
@@ -286,7 +317,7 @@ pub(crate) fn run(rx: Receiver<TagCmd>, out: Poster<Report>) {
             }
         }
         if t.next_poll.is_some_and(|due| Instant::now() >= due) {
-            t.poll();
+            t.guarded(TagThread::poll);
         }
     }
 }

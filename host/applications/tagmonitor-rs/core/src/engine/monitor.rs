@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use log::{debug, info, warn};
+use log::{debug, error, info, warn};
 use serde_json::{Value, json};
 use tagapp_engine::{EngineState, Prompts, Ready, query_error, set_log_level};
 use tagcore::UsbDev;
@@ -200,9 +200,13 @@ impl Monitor {
         }
     }
 
-    /// Sends a command to the tag thread.
+    /// Sends a command to the tag thread. The thread catches its own panics
+    /// ([`Report::Fault`]), so a failed send means it ended some other way;
+    /// that is logged, and the command dropped.
     fn send(&self, cmd: TagCmd) {
-        let _ = self.tag_tx.send(cmd);
+        if self.tag_tx.send(cmd).is_err() {
+            error!("The tag thread has stopped: restart Tag Monitor");
+        }
     }
 
     /// Queues a prompt.
@@ -793,6 +797,18 @@ impl Monitor {
                 }
             }
             Report::DownloadFinished(result) => self.download_finished(result),
+            Report::Fault(what) => {
+                self.attaching = false;
+                self.report(Report::Detached);
+                self.alert(
+                    "Internal Error",
+                    "The connection to the tag failed with an internal error, and the tag was \
+                     detached. Attach it again.",
+                    "",
+                    &what,
+                    "error",
+                );
+            }
         }
     }
 
@@ -1032,6 +1048,27 @@ mod tests {
         assert!(m.quitting.is_none());
         m.report(Report::Detached);
         assert!(!m.take_exit(), "a late Detached does not exit twice");
+    }
+
+    /// A tag-thread fault leaves the window detached, not attaching, with an
+    /// error saying so; a quit waiting on the detach goes ahead.
+    #[test]
+    fn a_fault_detaches_and_says_so() {
+        let (mut m, _rx) = monitor();
+        m.attaching = true;
+        m.quitting = Some(Instant::now() + QUIT_DETACH_WAIT);
+        m.report(Report::Fault("boom".into()));
+        assert!(!m.attaching);
+        assert!(!m.model.attached());
+        assert!(m.take_exit(), "the pending quit goes ahead");
+        match &m.prompts.front().expect("an alert").kind {
+            PromptKind::Alert { title, detail, style, .. } => {
+                assert_eq!(title, "Internal Error");
+                assert_eq!(detail, "boom");
+                assert_eq!(*style, "error");
+            }
+            other => panic!("not an alert: {other:?}"),
+        }
     }
 
     /// A detach that returns in time exits at once, and the deadline is

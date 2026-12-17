@@ -61,7 +61,7 @@ fn main() {
             user_guide_url: Some(setup.user_guide_url()),
             auto_attach: std::env::var_os("TAGMONITOR_NO_ATTACH").is_none(),
         };
-        Ok(engine::spawn(config, setup.sink()))
+        Ok(engine::spawn(config, setup.sink())?)
     });
 }
 ```
@@ -69,7 +69,7 @@ fn main() {
 | Item | What it is |
 | --- | --- |
 | `App` | The application's name, its manual page, and the two switches `keep_awake` and `close_through_engine` |
-| `run(app, context, start)` | Installs the toolkit's logger, builds and runs Tauri; `start` is called once in Tauri's setup and returns the `tagapp_engine::Engine`, which the shell keeps as managed state. Panics with "error while running <name>" if Tauri or `start` fails |
+| `run(app, context, start)` | Installs the toolkit's logger, builds and runs Tauri; `start` is called once in Tauri's setup and returns the `tagapp_engine::Engine`, which the shell keeps as managed state. If `start` fails (no home folder, or the engine's `StartError`), the window is emptied, the error shown in a native dialog on it titled "<name> Cannot Start", and the application exits with status 1 when it is dismissed. Panics with "error while running <name>" only if Tauri itself fails |
 | `Setup` | What `start` gets: the running `tauri::App` (field `app`), and two methods |
 | `Setup::user_guide_url()` | The manual page's URL, for the engine's Help |
 | `Setup::sink()` | The event sink to spawn the engine with (`impl Fn(Event) + Send + Sync + 'static`): emits `State` and `Log` to the page, ends the application on `Exit` |

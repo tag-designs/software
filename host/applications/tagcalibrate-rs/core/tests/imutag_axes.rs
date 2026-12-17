@@ -38,7 +38,8 @@ fn imutag_capture_gives_the_sites_dip() {
         if let Event::Log { text, .. } = event {
             let _ = tx.send(text);
         }
-    });
+    })
+    .expect("engine");
     engine.command("set_log_level", json!({ "level": "DEBUG" }));
     engine.command("ready", json!({}));
     engine.command("set_stream", json!({ "on": true }));
