@@ -85,10 +85,10 @@ EXCLUDE_PREFIXES = (
     "LICENSES/host/",
     "LICENSES/embedded/",
 )
-EXCLUDE_NAMES = {"AGENTS.md", "CLAUDE.md"}
+EXCLUDE_NAMES = {"AGENTS.md", "CLAUDE.md", "SKILL.md"}
 
 # Files that are not developer docs but whose links are still checked.
-LINK_ONLY_NAMES = {"AGENTS.md"}
+LINK_ONLY_NAMES = {"AGENTS.md", "SKILL.md"}
 
 # Directory names whose contents are retired and never catalogued.
 ARCHIVE_DIRS = {"archive"}
