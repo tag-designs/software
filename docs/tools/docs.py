@@ -24,12 +24,21 @@ Subcommands:
   links    in the staged copy, point links to unpublished repository files
            (sources, scripts, JSON) at GitHub (used by CMake)
 
+Other repositories. With ``--root DIR`` the script works on another
+repository, configured by ``DIR/docs-config.json`` (see ``load_config``): the
+project site and the hardware repository use it to check their own documents
+and generate their own indexes. Without a config file the settings below,
+written for this repository, apply. ``catalogue`` lists the documents of
+several repositories together, for an agent or a person looking across them.
+
 Standard library only: it runs from CMake before MkDocs, and on a bare checkout.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
@@ -81,6 +90,26 @@ EXCLUDE_NAMES = {"AGENTS.md", "CLAUDE.md"}
 # Files that are not developer docs but whose links are still checked.
 LINK_ONLY_NAMES = {"AGENTS.md"}
 
+# Directory names whose contents are retired and never catalogued.
+ARCHIVE_DIRS = {"archive"}
+
+# Whether file names must be lowercase and hyphenated.
+NAME_RULE = True
+
+# (prefix, {key: value}): front-matter values a document under the prefix
+# gets when it does not set them itself. A repository's published site pages
+# use this, so they need only the "description" MkDocs already reads.
+DEFAULTS: list[tuple[str, dict]] = []
+
+# "software" keeps this repository's grouping rules; "generic" groups by
+# directory under each GROUPS prefix.
+LAYOUT = "software"
+
+# Head of a generic index, set from the config file.
+INDEX_TITLE = ""
+INDEX_SUMMARY = ""
+INDEX_INTRO: list[str] = []
+
 FRONT_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 H1_RE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.M)
@@ -114,7 +143,7 @@ class Doc:
 
     @property
     def summary(self) -> str:
-        return self.meta.get("summary", "")
+        return self.meta.get("summary") or self.meta.get("description", "")
 
 
 def tracked_markdown() -> list[str]:
@@ -126,7 +155,7 @@ def tracked_markdown() -> list[str]:
 
 
 def is_archived(path: str) -> bool:
-    return "archive" in Path(path).parts
+    return any(part in ARCHIVE_DIRS for part in Path(path).parts)
 
 
 def in_scope(path: str) -> bool:
@@ -140,17 +169,32 @@ def parse_front_matter(text: str) -> dict | None:
     if not m:
         return None
     meta = {}
+    block_key = None  # key of a folded or literal block scalar being read
     for line in m.group(1).splitlines():
+        if block_key and (line.startswith((" ", "\t")) or not line.strip()):
+            if line.strip():
+                meta[block_key] = (meta[block_key] + " " + line.strip()).strip()
+            continue
+        block_key = None
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         key, sep, value = line.partition(":")
         if not sep:
             continue
         value = value.strip()
+        if value in BLOCK_SCALARS:
+            block_key = key.strip()
+            meta[block_key] = ""
+            continue
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
             value = value[1:-1]
         meta[key.strip()] = value
     return meta
+
+
+#: Indicators that start a YAML block scalar, whose text is on the indented
+#: lines that follow (MkDocs pages write their description this way).
+BLOCK_SCALARS = {">", ">-", ">+", "|", "|-", "|+"}
 
 
 #: Characters that start a YAML indicator when they begin a plain scalar.
@@ -171,11 +215,11 @@ def front_matter_problems(text: str) -> list[str]:
         return []
     bad = []
     for line in m.group(1).splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
+        if not line.strip() or line.lstrip().startswith("#") or line.startswith((" ", "\t")):
             continue
         key, sep, value = line.partition(":")
         value = value.strip()
-        if not sep or not value:
+        if not sep or not value or value in BLOCK_SCALARS:
             continue
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
             continue
@@ -188,6 +232,11 @@ def front_matter_problems(text: str) -> list[str]:
 def load(path: str) -> Doc:
     text = (ROOT / path).read_text(encoding="utf-8")
     meta = parse_front_matter(text) or {}
+    if meta:
+        for prefix, values in DEFAULTS:
+            if path.startswith(prefix):
+                for key, value in values.items():
+                    meta.setdefault(key, value)
     body = FRONT_RE.sub("", text, count=1)
     m = H1_RE.search(FENCE_RE.sub("", body))
     title = meta.get("title") or (m.group(1).strip() if m else Path(path).stem)
@@ -244,9 +293,9 @@ def cmd_check(_args) -> int:
         if d.status == "superseded" and not d.meta.get("superseded-by"):
             problems.append(f"{d.path}: superseded but no superseded-by")
         name = Path(d.path).name
-        if name not in ("README.md", "BUILD_SOURCES.md", "TODO.md") and name != name.lower():
+        if NAME_RULE and name not in ("README.md", "BUILD_SOURCES.md", "TODO.md") and name != name.lower():
             problems.append(f"{d.path}: file name is not lowercase-hyphenated")
-        if "_" in Path(d.path).stem and name not in ("BUILD_SOURCES.md",):
+        if NAME_RULE and "_" in Path(d.path).stem and name not in ("BUILD_SOURCES.md",):
             problems.append(f"{d.path}: file name uses an underscore; use hyphens")
         problems.extend(check_links(d.path))
     for p in tracked_markdown():
@@ -254,7 +303,7 @@ def cmd_check(_args) -> int:
             problems.extend(check_links(p))
     current = (ROOT / INDEX).read_text(encoding="utf-8") if (ROOT / INDEX).exists() else ""
     if current != render_index(docs):
-        problems.append(f"{INDEX}: out of date; run docs/tools/docs.py index")
+        problems.append(f"{INDEX}: out of date; run {how_to_run()} index")
     for line in problems:
         print(line)
     print(f"{len(docs)} documents, {len(problems)} problems", file=sys.stderr)
@@ -266,6 +315,12 @@ def cmd_check(_args) -> int:
 
 def group_of(path: str) -> tuple[str, tuple[str, ...]]:
     """The nav group title and the sub-group path components for a document."""
+    if LAYOUT != "software":
+        for title, prefix in GROUPS:
+            if path == prefix or (prefix.endswith("/") and path.startswith(prefix)):
+                parts = Path(path).parts
+                return title, tuple(parts[len(Path(prefix).parts) if prefix.endswith("/") else 0:-1])
+        return "Other", Path(path).parts[:-1]
     for title, prefix in GROUPS:
         if path == prefix or (prefix.endswith("/") and path.startswith(prefix)):
             parts = Path(path).parts
@@ -348,7 +403,36 @@ def badge(d: Doc) -> str:
     return f" *({', '.join(bits)})*" if bits else ""
 
 
+def how_to_run() -> str:
+    """The command that runs this script on ROOT, for a message."""
+    default = Path(__file__).resolve().parents[2]
+    if ROOT == default:
+        return "docs/tools/docs.py"
+    script = os.path.relpath(Path(__file__).resolve(), Path.cwd())
+    return f"{script} --root {os.path.relpath(ROOT, Path.cwd())}"
+
+
+def index_head() -> list[str]:
+    """The front matter, title and introduction of a generic index."""
+    return [
+        "---",
+        "type: index",
+        "status: current",
+        f"summary: {INDEX_SUMMARY}",
+        "---",
+        "",
+        f"# {INDEX_TITLE}",
+        "",
+        "<!-- Generated by software/docs/tools/docs.py index from each document's front matter. Do not edit. -->",
+        "",
+        *INDEX_INTRO,
+        "",
+    ]
+
+
 def render_index(docs: list[Doc]) -> str:
+    if LAYOUT != "software":
+        return render_entries(docs, index_head())
     lines = [
         "---",
         "type: index",
@@ -369,6 +453,12 @@ def render_index(docs: list[Doc]) -> str:
         "design document.",
         "",
     ]
+    return render_entries(docs, lines)
+
+
+def render_entries(docs: list[Doc], lines: list[str]) -> str:
+    """Append the grouped entries to an index's head and return the text."""
+    index_dir = Path(INDEX).parent
     for group, subs in tree(docs).items():
         if not subs:
             continue
@@ -379,8 +469,8 @@ def render_index(docs: list[Doc]) -> str:
                 lines.append(f"### {' / '.join(section_path(sub))}")
                 lines.append("")
             for d in subs[sub]:
-                rel = Path("..") / d.path if not d.path.startswith("docs/") else Path(d.path).relative_to("docs")
-                lines.append(f"- [{d.title}]({rel.as_posix()}){badge(d)} — {d.summary}")
+                rel = os.path.relpath(d.path, index_dir).replace(os.sep, "/")
+                lines.append(f"- [{d.title}]({rel}){badge(d)} — {d.summary}")
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -426,6 +516,14 @@ def linked_markdown(paths: list[str]) -> list[str]:
 
 
 def cmd_list(args) -> int:
+    if args.summaries:
+        rows = ["\t".join((d.path, d.type, d.status, d.title, d.summary)) for d in documents()]
+        text = "\n".join(rows) + "\n"
+        if args.output:
+            Path(args.output).write_text(text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+        return 0
     paths = [d.path for d in documents()]
     paths += linked_markdown(paths)
     text = "\n".join(paths) + "\n"
@@ -529,12 +627,75 @@ def cmd_links(args) -> int:
     return 0
 
 
+def cmd_catalogue(args) -> int:
+    """List the documents of several repositories together, one a line.
+
+    Each line is the document's path from the repositories' common parent,
+    its type and status, its title and its summary, separated by tabs, so it
+    can be searched with grep or read as a table.
+    """
+    roots = [Path(r).resolve() for r in args.roots]
+    parent = Path(os.path.commonpath(roots)) if len(roots) > 1 else roots[0].parent
+    status = 0
+    for root in roots:
+        out = subprocess.run(
+            [sys.executable, __file__, "--root", str(root), "list", "--summaries"],
+            capture_output=True, text=True)
+        if out.returncode:
+            sys.stderr.write(out.stderr)
+            status = 1
+            continue
+        prefix = root.relative_to(parent).as_posix()
+        for line in out.stdout.splitlines():
+            sys.stdout.write(f"{prefix}/{line}\n")
+    return status
+
+
+def load_config(root: Path) -> None:
+    """Point the script at ROOT and apply ROOT/docs-config.json, if any.
+
+    The keys, all optional, replace the settings of the same name above:
+    index (path of the generated index), exclude_prefixes, exclude_names,
+    link_only_names, archive_dirs, name_rule, groups (a list of [title,
+    prefix]), section_titles, extra_types ({type: meaning}), defaults (a list
+    of [prefix, {key: value}]), index_title, index_summary and index_intro (a
+    list of lines). A config file selects the generic layout.
+    """
+    global ROOT, INDEX, EXCLUDE_PREFIXES, EXCLUDE_NAMES, LINK_ONLY_NAMES, ARCHIVE_DIRS
+    global NAME_RULE, GROUPS, SECTION_TITLES, DEFAULTS, LAYOUT, INDEX_TITLE, INDEX_SUMMARY, INDEX_INTRO
+    ROOT = root.resolve()
+    path = ROOT / "docs-config.json"
+    if not path.is_file():
+        return
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    LAYOUT = "generic"
+    INDEX = cfg.get("index", "docs-index.md")
+    EXCLUDE_PREFIXES = tuple(cfg.get("exclude_prefixes", ()))
+    EXCLUDE_NAMES = set(cfg.get("exclude_names", EXCLUDE_NAMES))
+    LINK_ONLY_NAMES = set(cfg.get("link_only_names", LINK_ONLY_NAMES))
+    ARCHIVE_DIRS = set(cfg.get("archive_dirs", ARCHIVE_DIRS))
+    NAME_RULE = bool(cfg.get("name_rule", NAME_RULE))
+    GROUPS = tuple(tuple(g) for g in cfg.get("groups", ()))
+    SECTION_TITLES = dict(cfg.get("section_titles", {}))
+    TYPES.update(cfg.get("extra_types", {}))
+    DEFAULTS = [(prefix, values) for prefix, values in cfg.get("defaults", [])]
+    INDEX_TITLE = cfg.get("index_title", "Document Index")
+    INDEX_SUMMARY = cfg.get("index_summary", "Every document in the repository. Generated; do not edit.")
+    INDEX_INTRO = list(cfg.get("index_intro", []))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", help="the repository to work on (default: the one holding this script)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("list")
     p.add_argument("--output")
+    p.add_argument("--summaries", action="store_true",
+                   help="one document a line: path, type, status, title and summary, tab-separated")
     p.set_defaults(fn=cmd_list)
+    p = sub.add_parser("catalogue", help="list the documents of several repositories together")
+    p.add_argument("roots", nargs="+", help="repository directories")
+    p.set_defaults(fn=cmd_catalogue)
     sub.add_parser("check").set_defaults(fn=cmd_check)
     sub.add_parser("index").set_defaults(fn=cmd_index)
     p = sub.add_parser("links")
@@ -545,6 +706,8 @@ def main() -> int:
     p.add_argument("mkdocs", help="staged mkdocs.yml to rewrite in place")
     p.set_defaults(fn=cmd_nav)
     args = ap.parse_args()
+    if args.root:
+        load_config(Path(args.root))
     return args.fn(args)
 
 

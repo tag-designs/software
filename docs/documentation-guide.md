@@ -129,3 +129,31 @@ scripts, JSON) are pointed at the file on GitHub's `main` branch.
 Run `check` before committing a documentation change. Adding a document needs
 nothing more than its front matter and `docs.py index`: the portal stages every
 document `docs.py list` reports and builds its sidebar from the same data.
+
+## The other repositories
+
+The `hardware` repository and the project site (`tag-designs.github.io`) use
+the same front matter, checked and indexed by this same script. Each has a
+`docs-config.json` at its root that sets what this repository hard-codes:
+which paths are documents, extra types (`page` for a published site page,
+`review` for a board design review), defaults (a published page gets `type:
+page` and `status: current`, so it needs only the `description` MkDocs already
+reads, which serves as its summary), the index's location and groups, and
+whether file names must be lowercase. The settings are described in
+`load_config()` in [`docs.py`](tools/docs.py). From a sibling checkout:
+
+```sh
+../software/docs/tools/docs.py --root . check    # in hardware or tag-designs.github.io
+../software/docs/tools/docs.py --root . index    # regenerates its docs-index.md
+```
+
+Their CI fetches this script from `main` and runs `check`, so a change to the
+script must keep working for them; run `check` in all three before
+publishing one.
+
+To search every repository at once, `catalogue` lists their documents
+together, one a line: path, type, status, title and summary, tab-separated.
+
+```sh
+software/docs/tools/docs.py catalogue software hardware tag-designs.github.io
+```
