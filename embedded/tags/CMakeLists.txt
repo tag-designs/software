@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.15)
 #add_subdirectory(AccelTagNG)
 #add_subdirectory(BitTagv5)
 add_subdirectory(BitTag)
-add_subdirectory(BitTag-legacy)
+#add_subdirectory(BitTag-legacy)       # retired: does not build against the current core
 add_subdirectory(PresTag)
 add_subdirectory(PresTagRaw)
 #add_subdirectory(BitPresTag)          # obsolete: replaced by UIUCTag

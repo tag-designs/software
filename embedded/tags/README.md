@@ -163,7 +163,10 @@ really must be replaced. Most tags should share `common/core/src/test.c` and
 provide only the `devices.c` test table plus device-specific hooks.
 
 `BitTag-legacy` preserves the older BitTag firmware tree, including its local
-runtime, monitor, persistence, ADXL362, RV3028, and test implementations. The
+runtime, monitor, persistence, ADXL362, RV3028, and test implementations. It is
+retired: it no longer builds against the shared core headers it still includes,
+so it is commented out of `CMakeLists.txt`. Its directory stays because its
+`endurance.toml` is Tag Monitor's default for the BITTAG tag type. The
 active `BitTag` target now follows the common-module pattern: its `bt_*.c`
 files keep BitTag-specific activity logging behavior, while `tag_core`,
 `rtc_rv3028`, and `sensor_accel_adxl362` provide shared runtime and driver
@@ -409,7 +412,7 @@ Device modules, tag families, or tag-local drivers provide named self-test
 hooks such as `tag_test_adxl362()` or `tag_test_lis2du12()`; do not add a new
 local `src/test.c` unless the target truly needs to replace the shared
 diagnostic entry point. `BitTag-legacy` keeps a local `test.c` because it is a
-frozen legacy target.
+frozen, retired legacy target.
 
 ## Design Notes
 

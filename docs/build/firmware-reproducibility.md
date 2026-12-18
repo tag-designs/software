@@ -63,9 +63,9 @@ tiers:
 | distributed | `add_embedded_target(... DISTRIBUTE)` | reproducible: committed generated sources, pinned tool versions, version agreement enforced, firmware in the release |
 
 The distributed set is `BitTag`, `CompassTagAT25`, `IMUTagNandBmp581`, `PresTag`
-and `UIUCTag` -- five of the fourteen configured. `BitTag-legacy` is not
-marked: it does not currently build, which is exactly the kind of thing the tier
-is meant to keep out of a release. Three bases are marked too --
+and `UIUCTag` -- five of the twelve configured. `BitTag-legacy` was marked and
+then unmarked, because it stopped building against the shared core; it is now
+retired, as are `BitPresTag` and `BitPresTagMX25R`. Three bases are marked too --
 `bittag-base-v7`, `tag-breakout-base-l432-u375-1v8` and
 `tag-breakout-base-l432-v1` -- so their images are released for `base-flash`;
 their boards are committed like the tags', but a base carries no tag identity

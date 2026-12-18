@@ -46,7 +46,7 @@ in `<board>/generated/`.
 | Board directory | Board target | Generated board include | Generator | Firmware consumers |
 | --- | --- | --- | --- | --- |
 | `BitTagNG` | `board_bittagng` | `BitTagNG/board.mk` | `generate_configured_board_files()` | Tags: `BitTagNG` |
-| `BitTagv6` | `board-bittag-v6` | `BitTagv6/board.mk` | `generate_configured_board_files()`, committed | Tags: `BitTag`, `BitTag-legacy` |
+| `BitTagv6` | `board-bittag-v6` | `BitTagv6/board.mk` | `generate_configured_board_files()`, committed | Tags: `BitTag` |
 | `CompassTagv1` | `board-compasstag` | `CompassTagv1/board.mk` | `generate_configured_board_files()`, committed | Tags: `CompassTag`, `CompassTagAT25`, `CompassTagAT25Breakout` |
 | `IMUTagNandv1` | `board-imutag-nand-v1` | `IMUTagNandv1/board.mk` | `generate_configured_board_files()` | Tags: `IMUTagNand` |
 | `IMUTagNandv2` | `board-imutag-nand-v2` | `IMUTagNandv2/board.mk` | `generate_configured_board_files()`, committed | Tags: `IMUTagNandBmp581` |
