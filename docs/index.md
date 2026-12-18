@@ -184,6 +184,10 @@ design document.
 
 - [PresTagv3: hardware](../embedded/boards/PresTagv3/hardware.md) — Generated from the hardware contract for PresTag-v6 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
 
+### Boards / tag-breakout-base-l432-u375-1v8
+
+- [tag-breakout-base-l432-u375-1v8: hardware](../embedded/boards/tag-breakout-base-l432-u375-1v8/hardware.md) — Generated from the hardware contract for Tag breakout U375 SMPS v1 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
 ### Boards / tag-breakout-base-l432-v1
 
 - [tag-breakout-base-l432-v1: hardware](../embedded/boards/tag-breakout-base-l432-v1/hardware.md) — Generated from the hardware contract for Tag breakout L432 v1 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.

@@ -22,7 +22,7 @@
   "pins": {
     "GPIOA": {
       "pin0": {
-        "ID": "WKUP1",
+        "ID": "",
         "Type": "PushPull",
         "Level": "High",
         "Speed": "Low",
@@ -89,7 +89,7 @@
         "PinLock": "Disabled"
       },
       "pin8": {
-        "ID": "clockout",
+        "ID": "",
         "Type": "PushPull",
         "Level": "Low",
         "Speed": "Low",

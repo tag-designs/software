@@ -1,5 +1,7 @@
 {
   "hardware": "imutag-smps",
   "contract": "https://tag-designs.github.io/hardware/data/contracts/imutag-smps.json",
-  "accepted": {}
+  "accepted": {
+    "PA8": "The same board file runs the IMUTag NAND breakout, where PA8 enables the NAND's TPS22916 load switch; imutag-smps has no switch, so driving PA8 high there does nothing. See standby-pins.md."
+  }
 }

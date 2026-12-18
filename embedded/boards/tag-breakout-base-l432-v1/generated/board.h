@@ -77,12 +77,12 @@
 #define GPIOA_SWCLK                 14U
 #define GPIOA_PIN15                 15U
 
-#define GPIOB_TAG_MIRROR            0U
-#define GPIOB_PIN1                  1U
+#define GPIOB_PIN0                  0U
+#define GPIOB_PWR_IN_MIRROR         1U
 #define GPIOB_PIN2                  2U
 #define GPIOB_LED_GREEN             3U
 #define GPIOB_PIN4                  4U
-#define GPIOB_TGT_SWDIO_LOOPBACK    5U
+#define GPIOB_PIN5                  5U
 #define GPIOB_UART_TX               6U
 #define GPIOB_PIN7                  7U
 #define GPIOB_PIN8                  8U
@@ -173,9 +173,8 @@
 #define LINE_USB_DP                 PAL_LINE(GPIOA, 12U)
 #define LINE_SWDIO                  PAL_LINE(GPIOA, 13U)
 #define LINE_SWCLK                  PAL_LINE(GPIOA, 14U)
-#define LINE_TAG_MIRROR             PAL_LINE(GPIOB, 0U)
+#define LINE_PWR_IN_MIRROR          PAL_LINE(GPIOB, 1U)
 #define LINE_LED_GREEN              PAL_LINE(GPIOB, 3U)
-#define LINE_TGT_SWDIO_LOOPBACK     PAL_LINE(GPIOB, 5U)
 #define LINE_UART_TX                PAL_LINE(GPIOB, 6U)
 #define LINE_OSC32_IN               PAL_LINE(GPIOC, 14U)
 #define LINE_OSC32_OUT              PAL_LINE(GPIOC, 15U)
@@ -340,12 +339,12 @@
 /*
  * GPIOB setup:
  *
- * PB0  - TAG_MIRROR                (analog).
- * PB1  - PIN1                      (input pullup).
+ * PB0  - PIN0                      (analog).
+ * PB1  - PWR_IN_MIRROR             (input pullup).
  * PB2  - PIN2                      (input pullup).
  * PB3  - LED_GREEN                 (output pushpull maximum).
  * PB4  - PIN4                      (input pullup).
- * PB5  - TGT_SWDIO_LOOPBACK        (analog).
+ * PB5  - PIN5                      (analog).
  * PB6  - UART_TX                   (alternate 0).
  * PB7  - PIN7                      (input pullup).
  * PB8  - PIN8                      (input pullup).
@@ -357,12 +356,12 @@
  * PB14 - PIN14                     (input pullup).
  * PB15 - PIN15                     (input pullup).
  */
-#define VAL_GPIOB_MODER             (PIN_MODE_ANALOG(GPIOB_TAG_MIRROR) |    \
-                                     PIN_MODE_INPUT(GPIOB_PIN1) |           \
+#define VAL_GPIOB_MODER             (PIN_MODE_ANALOG(GPIOB_PIN0) |          \
+                                     PIN_MODE_INPUT(GPIOB_PWR_IN_MIRROR) |  \
                                      PIN_MODE_INPUT(GPIOB_PIN2) |           \
                                      PIN_MODE_OUTPUT(GPIOB_LED_GREEN) |     \
                                      PIN_MODE_INPUT(GPIOB_PIN4) |           \
-                                     PIN_MODE_ANALOG(GPIOB_TGT_SWDIO_LOOPBACK) |\
+                                     PIN_MODE_ANALOG(GPIOB_PIN5) |          \
                                      PIN_MODE_ALTERNATE(GPIOB_UART_TX) |    \
                                      PIN_MODE_INPUT(GPIOB_PIN7) |           \
                                      PIN_MODE_INPUT(GPIOB_PIN8) |           \
@@ -373,12 +372,12 @@
                                      PIN_MODE_INPUT(GPIOB_PIN13) |          \
                                      PIN_MODE_INPUT(GPIOB_PIN14) |          \
                                      PIN_MODE_INPUT(GPIOB_PIN15))
-#define VAL_GPIOB_OTYPER            (PIN_OTYPE_PUSHPULL(GPIOB_TAG_MIRROR) | \
-                                     PIN_OTYPE_PUSHPULL(GPIOB_PIN1) |       \
+#define VAL_GPIOB_OTYPER            (PIN_OTYPE_PUSHPULL(GPIOB_PIN0) |       \
+                                     PIN_OTYPE_PUSHPULL(GPIOB_PWR_IN_MIRROR) |\
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN2) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOB_LED_GREEN) |  \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN4) |       \
-                                     PIN_OTYPE_PUSHPULL(GPIOB_TGT_SWDIO_LOOPBACK) |\
+                                     PIN_OTYPE_PUSHPULL(GPIOB_PIN5) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOB_UART_TX) |    \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN7) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN8) |       \
@@ -389,12 +388,12 @@
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN13) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN14) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN15))
-#define VAL_GPIOB_OSPEEDR           (PIN_OSPEED_HIGH(GPIOB_TAG_MIRROR) |    \
-                                     PIN_OSPEED_VERYLOW(GPIOB_PIN1) |       \
+#define VAL_GPIOB_OSPEEDR           (PIN_OSPEED_HIGH(GPIOB_PIN0) |          \
+                                     PIN_OSPEED_VERYLOW(GPIOB_PWR_IN_MIRROR) |\
                                      PIN_OSPEED_HIGH(GPIOB_PIN2) |          \
                                      PIN_OSPEED_HIGH(GPIOB_LED_GREEN) |     \
                                      PIN_OSPEED_HIGH(GPIOB_PIN4) |          \
-                                     PIN_OSPEED_VERYLOW(GPIOB_TGT_SWDIO_LOOPBACK) |\
+                                     PIN_OSPEED_VERYLOW(GPIOB_PIN5) |       \
                                      PIN_OSPEED_HIGH(GPIOB_UART_TX) |       \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN7) |       \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN8) |       \
@@ -405,12 +404,12 @@
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN13) |      \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN14) |      \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN15))
-#define VAL_GPIOB_PUPDR             (PIN_PUPDR_FLOATING(GPIOB_TAG_MIRROR) | \
-                                     PIN_PUPDR_PULLUP(GPIOB_PIN1) |         \
+#define VAL_GPIOB_PUPDR             (PIN_PUPDR_FLOATING(GPIOB_PIN0) |       \
+                                     PIN_PUPDR_PULLUP(GPIOB_PWR_IN_MIRROR) |\
                                      PIN_PUPDR_PULLUP(GPIOB_PIN2) |         \
                                      PIN_PUPDR_FLOATING(GPIOB_LED_GREEN) |  \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN4) |         \
-                                     PIN_PUPDR_FLOATING(GPIOB_TGT_SWDIO_LOOPBACK) |\
+                                     PIN_PUPDR_FLOATING(GPIOB_PIN5) |       \
                                      PIN_PUPDR_FLOATING(GPIOB_UART_TX) |    \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN7) |         \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN8) |         \
@@ -421,12 +420,12 @@
                                      PIN_PUPDR_PULLUP(GPIOB_PIN13) |        \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN14) |        \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN15))
-#define VAL_GPIOB_ODR               (PIN_ODR_LOW(GPIOB_TAG_MIRROR) |        \
-                                     PIN_ODR_HIGH(GPIOB_PIN1) |             \
+#define VAL_GPIOB_ODR               (PIN_ODR_LOW(GPIOB_PIN0) |              \
+                                     PIN_ODR_HIGH(GPIOB_PWR_IN_MIRROR) |    \
                                      PIN_ODR_HIGH(GPIOB_PIN2) |             \
                                      PIN_ODR_LOW(GPIOB_LED_GREEN) |         \
                                      PIN_ODR_HIGH(GPIOB_PIN4) |             \
-                                     PIN_ODR_HIGH(GPIOB_TGT_SWDIO_LOOPBACK) |\
+                                     PIN_ODR_HIGH(GPIOB_PIN5) |             \
                                      PIN_ODR_HIGH(GPIOB_UART_TX) |          \
                                      PIN_ODR_HIGH(GPIOB_PIN7) |             \
                                      PIN_ODR_HIGH(GPIOB_PIN8) |             \
@@ -437,12 +436,12 @@
                                      PIN_ODR_HIGH(GPIOB_PIN13) |            \
                                      PIN_ODR_HIGH(GPIOB_PIN14) |            \
                                      PIN_ODR_HIGH(GPIOB_PIN15))
-#define VAL_GPIOB_AFRL              (PIN_AFIO_AF(GPIOB_TAG_MIRROR, 0U) |    \
-                                     PIN_AFIO_AF(GPIOB_PIN1, 0U) |          \
+#define VAL_GPIOB_AFRL              (PIN_AFIO_AF(GPIOB_PIN0, 0U) |          \
+                                     PIN_AFIO_AF(GPIOB_PWR_IN_MIRROR, 0U) | \
                                      PIN_AFIO_AF(GPIOB_PIN2, 0U) |          \
                                      PIN_AFIO_AF(GPIOB_LED_GREEN, 0U) |     \
                                      PIN_AFIO_AF(GPIOB_PIN4, 0U) |          \
-                                     PIN_AFIO_AF(GPIOB_TGT_SWDIO_LOOPBACK, 0U) |\
+                                     PIN_AFIO_AF(GPIOB_PIN5, 0U) |          \
                                      PIN_AFIO_AF(GPIOB_UART_TX, 0U) |       \
                                      PIN_AFIO_AF(GPIOB_PIN7, 0U))
 #define VAL_GPIOB_AFRH              (PIN_AFIO_AF(GPIOB_PIN8, 0U) |          \

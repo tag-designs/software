@@ -155,7 +155,7 @@
         "Standby": "PULLDOWN"
       },
          "pin15": {
-        "ID": "pa15",
+        "ID": "",
         "Type": "PushPull",
         "Level": "High",
         "Speed": "Maximum",

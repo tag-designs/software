@@ -617,9 +617,13 @@ it, warnings do not.
 | `bittag-base-v7` | `tagbase-v7` |
 | `tagbase-lipo-v1` | `tagbase-lipo-v1` |
 | `tag-breakout-base-l432-v1` | `tag-breakout-l432v1` (its STM32F042 programmer) |
+| `tag-breakout-base-l432-u375-1v8` | `tag-breakout-u375-smps-v1` (its STM32L432 programmer) |
 
-The others have none yet. `tag-breakout-base-l432-u375-1v8` could be any of
-several breakout bases whose programmer pins are the same; `IMUTagNandv1`,
+`tag-breakout-base-l432-u375-1v8` is named for the 1.8 V LDO breakout, which is
+no longer used; its programmer side is the same as the SMPS breakout's, so it
+is checked against that board.
+
+The others have none yet. `IMUTagNandv1`,
 `IMUTagU375` and `Stop1Test` run on a daughter card over a breakout base, so no
 single schematic holds their processor; `tag-base-c071-v1` runs on a Nucleo
 board. `BitPresTagv1` has none: BitPresTag is obsolete, replaced by UIUCTag, and no

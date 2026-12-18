@@ -93,12 +93,21 @@
     },
     "GPIOB": {
       "pin0": {
-        "ID": "TAG_MIRROR",
+        "ID": "",
         "Type": "PushPull",
         "Level": "Low",
         "Speed": "Maximum",
         "Resistor": "Floating",
         "Mode": "Analog",
+        "Alternate": "0"
+      },
+      "pin1": {
+        "ID": "PWR_IN_MIRROR",
+        "Type": "PushPull",
+        "Level": "High",
+        "Speed": "Low",
+        "Resistor": "PullUp",
+        "Mode": "Input",
         "Alternate": "0"
       },
       "pin3": {
@@ -111,7 +120,7 @@
         "Alternate": "0"
       },
       "pin5": {
-        "ID": "TGT_SWDIO_LOOPBACK",
+        "ID": "",
         "Type": "PushPull",
         "Level": "High",
         "Speed": "Low",

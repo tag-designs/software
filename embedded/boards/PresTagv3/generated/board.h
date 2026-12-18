@@ -67,9 +67,9 @@
 /*
  * IO pins assignments.
  */
-#define GPIOA_INT2                  0U
+#define GPIOA_PIN0                  0U
 #define GPIOA_PIN1                  1U
-#define GPIOA_INT1                  2U
+#define GPIOA_PIN2                  2U
 #define GPIOA_PIN3                  3U
 #define GPIOA_FLASH_nCS             4U
 #define GPIOA_FLASH_SCK             5U
@@ -206,8 +206,6 @@
 /*
  * IO lines assignments.
  */
-#define LINE_INT2                   PAL_LINE(GPIOA, 0U)
-#define LINE_INT1                   PAL_LINE(GPIOA, 2U)
 #define LINE_FLASH_nCS              PAL_LINE(GPIOA, 4U)
 #define LINE_FLASH_SCK              PAL_LINE(GPIOA, 5U)
 #define LINE_FLASH_MISO             PAL_LINE(GPIOA, 6U)
@@ -271,9 +269,9 @@
 /*
  * GPIOA setup:
  *
- * PA0  - INT2                      (analog).
+ * PA0  - PIN0                      (analog).
  * PA1  - PIN1                      (analog).
- * PA2  - INT1                      (analog).
+ * PA2  - PIN2                      (analog).
  * PA3  - PIN3                      (analog).
  * PA4  - FLASH_nCS                 (output pushpull high).
  * PA5  - FLASH_SCK                 (analog).
@@ -288,9 +286,9 @@
  * PA14 - SWCLK                     (alternate 0).
  * PA15 - PIN15                     (analog).
  */
-#define VAL_GPIOA_MODER             (PIN_MODE_ANALOG(GPIOA_INT2) |          \
+#define VAL_GPIOA_MODER             (PIN_MODE_ANALOG(GPIOA_PIN0) |          \
                                      PIN_MODE_ANALOG(GPIOA_PIN1) |          \
-                                     PIN_MODE_ANALOG(GPIOA_INT1) |          \
+                                     PIN_MODE_ANALOG(GPIOA_PIN2) |          \
                                      PIN_MODE_ANALOG(GPIOA_PIN3) |          \
                                      PIN_MODE_OUTPUT(GPIOA_FLASH_nCS) |     \
                                      PIN_MODE_ANALOG(GPIOA_FLASH_SCK) |     \
@@ -304,9 +302,9 @@
                                      PIN_MODE_ALTERNATE(GPIOA_SWDIO) |      \
                                      PIN_MODE_ALTERNATE(GPIOA_SWCLK) |      \
                                      PIN_MODE_ANALOG(GPIOA_PIN15))
-#define VAL_GPIOA_OTYPER            (PIN_OTYPE_PUSHPULL(GPIOA_INT2) |       \
+#define VAL_GPIOA_OTYPER            (PIN_OTYPE_PUSHPULL(GPIOA_PIN0) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOA_PIN1) |       \
-                                     PIN_OTYPE_PUSHPULL(GPIOA_INT1) |       \
+                                     PIN_OTYPE_PUSHPULL(GPIOA_PIN2) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOA_PIN3) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOA_FLASH_nCS) |  \
                                      PIN_OTYPE_PUSHPULL(GPIOA_FLASH_SCK) |  \
@@ -320,9 +318,9 @@
                                      PIN_OTYPE_PUSHPULL(GPIOA_SWDIO) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOA_SWCLK) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOA_PIN15))
-#define VAL_GPIOA_OSPEEDR           (PIN_OSPEED_LOW(GPIOA_INT2) |           \
+#define VAL_GPIOA_OSPEEDR           (PIN_OSPEED_LOW(GPIOA_PIN0) |           \
                                      PIN_OSPEED_HIGH(GPIOA_PIN1) |          \
-                                     PIN_OSPEED_LOW(GPIOA_INT1) |           \
+                                     PIN_OSPEED_LOW(GPIOA_PIN2) |           \
                                      PIN_OSPEED_MEDIUM(GPIOA_PIN3) |        \
                                      PIN_OSPEED_MEDIUM(GPIOA_FLASH_nCS) |   \
                                      PIN_OSPEED_HIGH(GPIOA_FLASH_SCK) |     \
@@ -336,9 +334,9 @@
                                      PIN_OSPEED_HIGH(GPIOA_SWDIO) |         \
                                      PIN_OSPEED_HIGH(GPIOA_SWCLK) |         \
                                      PIN_OSPEED_LOW(GPIOA_PIN15))
-#define VAL_GPIOA_PUPDR             (PIN_PUPDR_FLOATING(GPIOA_INT2) |       \
+#define VAL_GPIOA_PUPDR             (PIN_PUPDR_FLOATING(GPIOA_PIN0) |       \
                                      PIN_PUPDR_FLOATING(GPIOA_PIN1) |       \
-                                     PIN_PUPDR_FLOATING(GPIOA_INT1) |       \
+                                     PIN_PUPDR_FLOATING(GPIOA_PIN2) |       \
                                      PIN_PUPDR_FLOATING(GPIOA_PIN3) |       \
                                      PIN_PUPDR_FLOATING(GPIOA_FLASH_nCS) |  \
                                      PIN_PUPDR_FLOATING(GPIOA_FLASH_SCK) |  \
@@ -352,9 +350,9 @@
                                      PIN_PUPDR_PULLUP(GPIOA_SWDIO) |        \
                                      PIN_PUPDR_PULLDOWN(GPIOA_SWCLK) |      \
                                      PIN_PUPDR_FLOATING(GPIOA_PIN15))
-#define VAL_GPIOA_ODR               (PIN_ODR_HIGH(GPIOA_INT2) |             \
+#define VAL_GPIOA_ODR               (PIN_ODR_HIGH(GPIOA_PIN0) |             \
                                      PIN_ODR_LOW(GPIOA_PIN1) |              \
-                                     PIN_ODR_HIGH(GPIOA_INT1) |             \
+                                     PIN_ODR_HIGH(GPIOA_PIN2) |             \
                                      PIN_ODR_HIGH(GPIOA_PIN3) |             \
                                      PIN_ODR_HIGH(GPIOA_FLASH_nCS) |        \
                                      PIN_ODR_HIGH(GPIOA_FLASH_SCK) |        \
@@ -368,9 +366,9 @@
                                      PIN_ODR_HIGH(GPIOA_SWDIO) |            \
                                      PIN_ODR_HIGH(GPIOA_SWCLK) |            \
                                      PIN_ODR_HIGH(GPIOA_PIN15))
-#define VAL_GPIOA_AFRL              (PIN_AFIO_AF(GPIOA_INT2, 0U) |          \
+#define VAL_GPIOA_AFRL              (PIN_AFIO_AF(GPIOA_PIN0, 0U) |          \
                                      PIN_AFIO_AF(GPIOA_PIN1, 0U) |          \
-                                     PIN_AFIO_AF(GPIOA_INT1, 0U) |          \
+                                     PIN_AFIO_AF(GPIOA_PIN2, 0U) |          \
                                      PIN_AFIO_AF(GPIOA_PIN3, 0U) |          \
                                      PIN_AFIO_AF(GPIOA_FLASH_nCS, 0U) |     \
                                      PIN_AFIO_AF(GPIOA_FLASH_SCK, 5U) |     \
@@ -384,9 +382,9 @@
                                      PIN_AFIO_AF(GPIOA_SWDIO, 0U) |         \
                                      PIN_AFIO_AF(GPIOA_SWCLK, 0U) |         \
                                      PIN_AFIO_AF(GPIOA_PIN15, 0U))
-#define VAL_GPIOA_ASCR              (PIN_ASCR_DISABLED(GPIOA_INT2) |        \
+#define VAL_GPIOA_ASCR              (PIN_ASCR_DISABLED(GPIOA_PIN0) |        \
                                      PIN_ASCR_DISABLED(GPIOA_PIN1) |        \
-                                     PIN_ASCR_DISABLED(GPIOA_INT1) |        \
+                                     PIN_ASCR_DISABLED(GPIOA_PIN2) |        \
                                      PIN_ASCR_DISABLED(GPIOA_PIN3) |        \
                                      PIN_ASCR_DISABLED(GPIOA_FLASH_nCS) |   \
                                      PIN_ASCR_DISABLED(GPIOA_FLASH_SCK) |   \
@@ -400,9 +398,9 @@
                                      PIN_ASCR_DISABLED(GPIOA_SWDIO) |       \
                                      PIN_ASCR_DISABLED(GPIOA_SWCLK) |       \
                                      PIN_ASCR_DISABLED(GPIOA_PIN15))
-#define VAL_GPIOA_LOCKR             (PIN_LOCKR_DISABLED(GPIOA_INT2) |       \
+#define VAL_GPIOA_LOCKR             (PIN_LOCKR_DISABLED(GPIOA_PIN0) |       \
                                      PIN_LOCKR_DISABLED(GPIOA_PIN1) |       \
-                                     PIN_LOCKR_DISABLED(GPIOA_INT1) |       \
+                                     PIN_LOCKR_DISABLED(GPIOA_PIN2) |       \
                                      PIN_LOCKR_DISABLED(GPIOA_PIN3) |       \
                                      PIN_LOCKR_DISABLED(GPIOA_FLASH_nCS) |  \
                                      PIN_LOCKR_DISABLED(GPIOA_FLASH_SCK) |  \

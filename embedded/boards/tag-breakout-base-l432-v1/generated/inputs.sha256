@@ -13,6 +13,6 @@ c24529cffbc68ba1b1c40cf9872d20bf1df5ae7da3d68dd9f159faa3db39d26e  <chibios>/tool
 c65658a5313ce6f586afec829811e391fd3d1f9075ce58c03ac04dede0d464fc  <chibios>/tools/ftl/processors/boards/stm32f0xx/templates/board.h.ftl
 679abf0a62ddae3399ca39f3429af7bfd7f3a7db7d7ac7b0662fe7cc0abd71f6  <chibios>/tools/ftl/processors/boards/stm32f0xx/templates/board.mk.ftl
 caeae61668f3bce835745d2dcc6498285a7068465f199d55180a160f15aba1da  <chibios>/tools/ftl/xml/stm32f0board.xml
-a687af9139b67cb15ee2644707ea100d29fced7cf0cfd03dd130e49b06fc37c8  embedded/boards/tag-breakout-base-l432-v1/cfg/board-customizations.json
+ba3d1a42cde4e144d45b27e36d82e41e5aa89f8e8da7195cb6428c1407cf5b5d  embedded/boards/tag-breakout-base-l432-v1/cfg/board-customizations.json
 f217ff19b2a98746d4638781f6da9030f0ed8aaa0d0b9cb2dbb3f8c9f7de6e4d  embedded/boards/tools/board.fmpp.in
 3f5ff6d034284e73065cec829d17168a192ca19469cd861102484007e08a1071  embedded/boards/tools/generate_board_chcfg.py

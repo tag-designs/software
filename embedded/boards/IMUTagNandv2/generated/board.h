@@ -76,7 +76,7 @@
 #define GPIOA_LPS_MOSI              12U
 #define GPIOA_SWDIO                 13U
 #define GPIOA_SWCLK                 14U
-#define GPIOA_pa15                  15U
+#define GPIOA_PIN15                 15U
 
 #define GPIOB_PIN0                  0U
 #define GPIOB_LSM_CS                1U
@@ -195,7 +195,6 @@
 #define LINE_LPS_MOSI               PAL_LINE(GPIOA, 12U)
 #define LINE_SWDIO                  PAL_LINE(GPIOA, 13U)
 #define LINE_SWCLK                  PAL_LINE(GPIOA, 14U)
-#define LINE_pa15                   PAL_LINE(GPIOA, 15U)
 #define LINE_LSM_CS                 PAL_LINE(GPIOB, 1U)
 #define LINE_LPS_SCK                PAL_LINE(GPIOB, 3U)
 #define LINE_LSM_TRG                PAL_LINE(GPIOB, 4U)
@@ -264,7 +263,7 @@
  * PA12 - LPS_MOSI                  (output pushpull maximum).
  * PA13 - SWDIO                     (alternate 0).
  * PA14 - SWCLK                     (alternate 0).
- * PA15 - pa15                      (analog).
+ * PA15 - PIN15                     (analog).
  */
 #define VAL_GPIOA_MODER             (PIN_MODE_INPUT(GPIOA_WKUP1) |          \
                                      PIN_MODE_ANALOG(GPIOA_PIN1) |          \
@@ -281,7 +280,7 @@
                                      PIN_MODE_OUTPUT(GPIOA_LPS_MOSI) |      \
                                      PIN_MODE_ALTERNATE(GPIOA_SWDIO) |      \
                                      PIN_MODE_ALTERNATE(GPIOA_SWCLK) |      \
-                                     PIN_MODE_ANALOG(GPIOA_pa15))
+                                     PIN_MODE_ANALOG(GPIOA_PIN15))
 #define VAL_GPIOA_OTYPER            (PIN_OTYPE_PUSHPULL(GPIOA_WKUP1) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOA_PIN1) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOA_PIN2) |       \
@@ -297,7 +296,7 @@
                                      PIN_OTYPE_PUSHPULL(GPIOA_LPS_MOSI) |   \
                                      PIN_OTYPE_PUSHPULL(GPIOA_SWDIO) |      \
                                      PIN_OTYPE_PUSHPULL(GPIOA_SWCLK) |      \
-                                     PIN_OTYPE_PUSHPULL(GPIOA_pa15))
+                                     PIN_OTYPE_PUSHPULL(GPIOA_PIN15))
 #define VAL_GPIOA_OSPEEDR           (PIN_OSPEED_LOW(GPIOA_WKUP1) |          \
                                      PIN_OSPEED_LOW(GPIOA_PIN1) |           \
                                      PIN_OSPEED_LOW(GPIOA_PIN2) |           \
@@ -313,7 +312,7 @@
                                      PIN_OSPEED_HIGH(GPIOA_LPS_MOSI) |      \
                                      PIN_OSPEED_HIGH(GPIOA_SWDIO) |         \
                                      PIN_OSPEED_HIGH(GPIOA_SWCLK) |         \
-                                     PIN_OSPEED_HIGH(GPIOA_pa15))
+                                     PIN_OSPEED_HIGH(GPIOA_PIN15))
 #define VAL_GPIOA_PUPDR             (PIN_PUPDR_FLOATING(GPIOA_WKUP1) |      \
                                      PIN_PUPDR_FLOATING(GPIOA_PIN1) |       \
                                      PIN_PUPDR_FLOATING(GPIOA_PIN2) |       \
@@ -329,7 +328,7 @@
                                      PIN_PUPDR_FLOATING(GPIOA_LPS_MOSI) |   \
                                      PIN_PUPDR_PULLUP(GPIOA_SWDIO) |        \
                                      PIN_PUPDR_PULLDOWN(GPIOA_SWCLK) |      \
-                                     PIN_PUPDR_PULLDOWN(GPIOA_pa15))
+                                     PIN_PUPDR_PULLDOWN(GPIOA_PIN15))
 #define VAL_GPIOA_ODR               (PIN_ODR_HIGH(GPIOA_WKUP1) |            \
                                      PIN_ODR_HIGH(GPIOA_PIN1) |             \
                                      PIN_ODR_HIGH(GPIOA_PIN2) |             \
@@ -345,7 +344,7 @@
                                      PIN_ODR_LOW(GPIOA_LPS_MOSI) |          \
                                      PIN_ODR_HIGH(GPIOA_SWDIO) |            \
                                      PIN_ODR_HIGH(GPIOA_SWCLK) |            \
-                                     PIN_ODR_HIGH(GPIOA_pa15))
+                                     PIN_ODR_HIGH(GPIOA_PIN15))
 #define VAL_GPIOA_AFRL              (PIN_AFIO_AF(GPIOA_WKUP1, 0U) |         \
                                      PIN_AFIO_AF(GPIOA_PIN1, 0U) |          \
                                      PIN_AFIO_AF(GPIOA_PIN2, 0U) |          \
@@ -361,7 +360,7 @@
                                      PIN_AFIO_AF(GPIOA_LPS_MOSI, 5U) |      \
                                      PIN_AFIO_AF(GPIOA_SWDIO, 0U) |         \
                                      PIN_AFIO_AF(GPIOA_SWCLK, 0U) |         \
-                                     PIN_AFIO_AF(GPIOA_pa15, 0U))
+                                     PIN_AFIO_AF(GPIOA_PIN15, 0U))
 
 /*
  * GPIOB setup:
