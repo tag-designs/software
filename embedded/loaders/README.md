@@ -58,14 +58,15 @@ loaders/
   AT25XE_UIUCTag/           the same part on the UIUCTag board
   GD5F2GM7RE_IMUTagNandv2/  GD5F2GM7RE SPI NAND on IMUTagNandv2 (STM32U375); read-only image only
   RV3028_PresTagv3/         not a flash loader: a read-only RTC register probe
-  RV3028_UIUCTag/           the same probe, RTC lines swapped (PROBE_SWAP_I2C)
+  RV3028_UIUCTag/           the same probe on the UIUCTag board
   RV3028_IMUTagNandv2/      the same probe on IMUTagNandv2 (STM32U375)
 ```
 
 The probes share `common/src/rv3028_probe.c`; a probe target is a `Makefile`,
-a `CMakeLists.txt` and a `project.mk` naming its board and any line mapping:
-`-DPROBE_SWAP_I2C=1` for `RV3028_UIUCTag`, and
-`-DLINE_RTC_SDA=LINE_SDA -DLINE_RTC_SCL=LINE_SCL` for `RV3028_IMUTagNandv2`.
+a `CMakeLists.txt` and a `project.mk` naming its board and any line mapping,
+such as `-DLINE_RTC_SDA=LINE_SDA -DLINE_RTC_SCL=LINE_SCL` for
+`RV3028_IMUTagNandv2`. `-DPROBE_SWAP_I2C=1` is for a board whose RTC_SDA and
+RTC_SCL names are the wrong way round; no probe target needs it now.
 
 The `Serve()` command block is defined in `include/loader_service.h` at the
 top of the repository, because the host library uses the same definition.

@@ -90,8 +90,8 @@
 #define GPIOB_FLASH_SCK             3U
 #define GPIOB_FLASH_MISO            4U
 #define GPIOB_FLASH_MOSI            5U
-#define GPIOB_RTC_SDA               6U
-#define GPIOB_RTC_SCL               7U
+#define GPIOB_RTC_SCL               6U
+#define GPIOB_RTC_SDA               7U
 #define GPIOB_PIN8                  8U
 #define GPIOB_PIN9                  9U
 #define GPIOB_PIN10                 10U
@@ -224,8 +224,8 @@
 #define LINE_FLASH_SCK              PAL_LINE(GPIOB, 3U)
 #define LINE_FLASH_MISO             PAL_LINE(GPIOB, 4U)
 #define LINE_FLASH_MOSI             PAL_LINE(GPIOB, 5U)
-#define LINE_RTC_SDA                PAL_LINE(GPIOB, 6U)
-#define LINE_RTC_SCL                PAL_LINE(GPIOB, 7U)
+#define LINE_RTC_SCL                PAL_LINE(GPIOB, 6U)
+#define LINE_RTC_SDA                PAL_LINE(GPIOB, 7U)
 #define LINE_CLKIN                  PAL_LINE(GPIOC, 14U)
 #define LINE_OSC32_OUT              PAL_LINE(GPIOC, 15U)
 #define LINE_OSC_IN                 PAL_LINE(GPIOH, 0U)
@@ -431,8 +431,8 @@
  * PB3  - FLASH_SCK                 (analog).
  * PB4  - FLASH_MISO                (analog).
  * PB5  - FLASH_MOSI                (analog).
- * PB6  - RTC_SDA                   (alternate 4).
- * PB7  - RTC_SCL                   (alternate 4).
+ * PB6  - RTC_SCL                   (alternate 4).
+ * PB7  - RTC_SDA                   (alternate 4).
  * PB8  - PIN8                      (analog).
  * PB9  - PIN9                      (analog).
  * PB10 - PIN10                     (analog).
@@ -448,8 +448,8 @@
                                      PIN_MODE_ANALOG(GPIOB_FLASH_SCK) |     \
                                      PIN_MODE_ANALOG(GPIOB_FLASH_MISO) |    \
                                      PIN_MODE_ANALOG(GPIOB_FLASH_MOSI) |    \
-                                     PIN_MODE_ALTERNATE(GPIOB_RTC_SDA) |    \
                                      PIN_MODE_ALTERNATE(GPIOB_RTC_SCL) |    \
+                                     PIN_MODE_ALTERNATE(GPIOB_RTC_SDA) |    \
                                      PIN_MODE_ANALOG(GPIOB_PIN8) |          \
                                      PIN_MODE_ANALOG(GPIOB_PIN9) |          \
                                      PIN_MODE_ANALOG(GPIOB_PIN10) |         \
@@ -464,8 +464,8 @@
                                      PIN_OTYPE_PUSHPULL(GPIOB_FLASH_SCK) |  \
                                      PIN_OTYPE_PUSHPULL(GPIOB_FLASH_MISO) | \
                                      PIN_OTYPE_PUSHPULL(GPIOB_FLASH_MOSI) | \
-                                     PIN_OTYPE_OPENDRAIN(GPIOB_RTC_SDA) |   \
                                      PIN_OTYPE_OPENDRAIN(GPIOB_RTC_SCL) |   \
+                                     PIN_OTYPE_OPENDRAIN(GPIOB_RTC_SDA) |   \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN8) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN9) |       \
                                      PIN_OTYPE_PUSHPULL(GPIOB_PIN10) |      \
@@ -480,8 +480,8 @@
                                      PIN_OSPEED_HIGH(GPIOB_FLASH_SCK) |     \
                                      PIN_OSPEED_HIGH(GPIOB_FLASH_MISO) |    \
                                      PIN_OSPEED_MEDIUM(GPIOB_FLASH_MOSI) |  \
-                                     PIN_OSPEED_HIGH(GPIOB_RTC_SDA) |       \
                                      PIN_OSPEED_HIGH(GPIOB_RTC_SCL) |       \
+                                     PIN_OSPEED_HIGH(GPIOB_RTC_SDA) |       \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN8) |       \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN9) |       \
                                      PIN_OSPEED_VERYLOW(GPIOB_PIN10) |      \
@@ -496,8 +496,8 @@
                                      PIN_PUPDR_FLOATING(GPIOB_FLASH_SCK) |  \
                                      PIN_PUPDR_FLOATING(GPIOB_FLASH_MISO) | \
                                      PIN_PUPDR_FLOATING(GPIOB_FLASH_MOSI) | \
-                                     PIN_PUPDR_PULLUP(GPIOB_RTC_SDA) |      \
                                      PIN_PUPDR_PULLUP(GPIOB_RTC_SCL) |      \
+                                     PIN_PUPDR_PULLUP(GPIOB_RTC_SDA) |      \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN8) |         \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN9) |         \
                                      PIN_PUPDR_PULLUP(GPIOB_PIN10) |        \
@@ -512,8 +512,8 @@
                                      PIN_ODR_HIGH(GPIOB_FLASH_SCK) |        \
                                      PIN_ODR_HIGH(GPIOB_FLASH_MISO) |       \
                                      PIN_ODR_HIGH(GPIOB_FLASH_MOSI) |       \
-                                     PIN_ODR_HIGH(GPIOB_RTC_SDA) |          \
                                      PIN_ODR_HIGH(GPIOB_RTC_SCL) |          \
+                                     PIN_ODR_HIGH(GPIOB_RTC_SDA) |          \
                                      PIN_ODR_HIGH(GPIOB_PIN8) |             \
                                      PIN_ODR_HIGH(GPIOB_PIN9) |             \
                                      PIN_ODR_HIGH(GPIOB_PIN10) |            \
@@ -528,8 +528,8 @@
                                      PIN_AFIO_AF(GPIOB_FLASH_SCK, 5U) |     \
                                      PIN_AFIO_AF(GPIOB_FLASH_MISO, 5U) |    \
                                      PIN_AFIO_AF(GPIOB_FLASH_MOSI, 5U) |    \
-                                     PIN_AFIO_AF(GPIOB_RTC_SDA, 4U) |       \
-                                     PIN_AFIO_AF(GPIOB_RTC_SCL, 4U))
+                                     PIN_AFIO_AF(GPIOB_RTC_SCL, 4U) |       \
+                                     PIN_AFIO_AF(GPIOB_RTC_SDA, 4U))
 #define VAL_GPIOB_AFRH              (PIN_AFIO_AF(GPIOB_PIN8, 0U) |          \
                                      PIN_AFIO_AF(GPIOB_PIN9, 0U) |          \
                                      PIN_AFIO_AF(GPIOB_PIN10, 0U) |         \
@@ -544,8 +544,8 @@
                                      PIN_ASCR_DISABLED(GPIOB_FLASH_SCK) |   \
                                      PIN_ASCR_DISABLED(GPIOB_FLASH_MISO) |  \
                                      PIN_ASCR_DISABLED(GPIOB_FLASH_MOSI) |  \
-                                     PIN_ASCR_DISABLED(GPIOB_RTC_SDA) |     \
                                      PIN_ASCR_DISABLED(GPIOB_RTC_SCL) |     \
+                                     PIN_ASCR_DISABLED(GPIOB_RTC_SDA) |     \
                                      PIN_ASCR_DISABLED(GPIOB_PIN8) |        \
                                      PIN_ASCR_DISABLED(GPIOB_PIN9) |        \
                                      PIN_ASCR_DISABLED(GPIOB_PIN10) |       \
@@ -560,8 +560,8 @@
                                      PIN_LOCKR_DISABLED(GPIOB_FLASH_SCK) |  \
                                      PIN_LOCKR_DISABLED(GPIOB_FLASH_MISO) | \
                                      PIN_LOCKR_DISABLED(GPIOB_FLASH_MOSI) | \
-                                     PIN_LOCKR_DISABLED(GPIOB_RTC_SDA) |    \
                                      PIN_LOCKR_DISABLED(GPIOB_RTC_SCL) |    \
+                                     PIN_LOCKR_DISABLED(GPIOB_RTC_SDA) |    \
                                      PIN_LOCKR_DISABLED(GPIOB_PIN8) |       \
                                      PIN_LOCKR_DISABLED(GPIOB_PIN9) |       \
                                      PIN_LOCKR_DISABLED(GPIOB_PIN10) |      \

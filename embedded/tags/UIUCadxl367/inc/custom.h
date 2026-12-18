@@ -17,7 +17,7 @@
 #undef  BOARD_NAME
 #define BOARD_NAME "UIUCTag"
 #define TAG_TYPE UIUCTAG
-#define SWAP_I2C 1
+#define SWAP_I2C 0
 #define QTMONITOR_VERSION 2.0
 
 /* Monitor protobuf buffer size in bytes */

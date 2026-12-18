@@ -29,7 +29,8 @@
 /**
  * @def     PROBE_SWAP_I2C
  * @brief   1 when the board's RTC_SDA and RTC_SCL labels are the wrong way
- *          round, as on UIUCTag (whose firmware defines SWAP_I2C).
+ *          round, as on the breakout bases that route them to the opposite
+ *          pins (the firmware's SWAP_I2C). No probe target sets it now.
  */
 #ifndef PROBE_SWAP_I2C
 #define PROBE_SWAP_I2C 0
