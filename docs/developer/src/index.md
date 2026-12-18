@@ -1,4 +1,4 @@
-# Ultralight Tags Developer Docs
+# Tag Designs Developer Docs
 
 !!! info ""
     You are in the **software developer** part of [Tag Designs](https://tag-designs.github.io/),

@@ -1,4 +1,4 @@
-site_name: "Ultralight Tags: User Guide"
+site_name: "Tag Designs: User Guide"
 site_description: User guides for the Ultralight Tags host applications.
 site_author: Indiana University
 # The docs workflow assembles this site into public/user/ before publishing.
@@ -12,12 +12,13 @@ use_directory_urls: false
 
 theme:
   name: material
-  icon:
-    logo: material/bird
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   features:
     # navigation.sections is deliberately absent: it renders each top-level
     # group as a flat header, so sub-pages get no indentation and the side
     # index reads as one long list. Without it, sections nest and indent.
+    - navigation.tabs
     - navigation.top
     - search.highlight
     - search.suggest
@@ -57,16 +58,10 @@ extra_css:
   - stylesheets/extra.css
 
 nav:
+  # The first tab leads back to the project site. Keep it first, and the same,
+  # in all three sites built from the hardware and software repositories.
+  - Project Home: https://tag-designs.github.io/
   - User Guide Home: index.md
-  # Shared across the project's three sites: the project site's sections,
-  # then the other two sites. Keep the same in all three mkdocs.yml files.
-  - Tag Designs:
-      - Project Home: https://tag-designs.github.io/
-      - Learn: https://tag-designs.github.io/learn/
-      - Use: https://tag-designs.github.io/use/
-      - Design: https://tag-designs.github.io/design/
-      - Hardware: https://tag-designs.github.io/hardware/
-      - Software Developer Docs: https://tag-designs.github.io/software/developer/
   - IMUTag Overview: imutag-overview.md
   - Applications:
       - Tag Programmer: apps/tagprogram.md

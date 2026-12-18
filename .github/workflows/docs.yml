@@ -79,7 +79,7 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Ultralight Tags: Software Documentation</title>
+            <title>Tag Designs: Software Documentation</title>
             <style>
               :root {
                 color-scheme: light dark;
@@ -135,7 +135,7 @@ jobs:
           </head>
           <body>
             <main>
-              <h1>Ultralight Tags: Software Documentation</h1>
+              <h1>Tag Designs: Software Documentation</h1>
               <p>Manuals and developer references for the software tree. The project overview, the tag families and the cross-cutting field guides live on the project home.</p>
               <nav aria-label="Documentation sections">
                 <a href="user/">

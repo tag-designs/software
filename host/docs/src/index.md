@@ -1,10 +1,11 @@
-# Ultralight Tags User Guide
+# Tag Designs User Guide
 
 !!! info ""
-    You are in the **software user guide** part of [Tag Designs](https://tag-designs.github.io/):
-    reference for the desktop tools. The steps for preparing tags and getting
-    their data back are under [Use](https://tag-designs.github.io/use/) on the
-    project site.
+    This guide is the help for the desktop tools, installed with them and
+    published as the **user guide** part of
+    [Tag Designs](https://tag-designs.github.io/). The steps for preparing tags
+    and getting their data back are under
+    [Use](https://tag-designs.github.io/use/) on the project site.
 
 
 This guide covers the desktop tools used to program, configure, monitor,

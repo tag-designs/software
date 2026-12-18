@@ -1,4 +1,4 @@
-site_name: "Ultralight Tags: Developer Docs"
+site_name: "Tag Designs: Developer Docs"
 site_description: Developer architecture, design, and API documentation for the tag-designs software tree.
 site_author: Indiana University
 # The docs workflow assembles this site into public/developer/ before
@@ -12,10 +12,13 @@ use_directory_urls: false
 
 theme:
   name: material
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   features:
     # navigation.sections is deliberately absent: it renders each top-level
     # group as a flat header, so sub-pages get no indentation and the side
     # index reads as one long list. Without it, sections nest and indent.
+    - navigation.tabs
     - navigation.top
     - search.highlight
     - search.suggest
@@ -23,14 +26,14 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: blue grey
+      primary: indigo
       accent: teal
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: blue grey
+      primary: indigo
       accent: teal
       toggle:
         icon: material/weather-sunny
@@ -58,16 +61,10 @@ extra_css:
 # by docs/tools/docs.py at build time; the marker line is replaced in the staged
 # copy. Do not list documents here. See docs/documentation-guide.md.
 nav:
+  # The first tab leads back to the project site. Keep it first, and the same,
+  # in all three sites built from the hardware and software repositories.
+  - Project Home: https://tag-designs.github.io/
   - Developer Docs Home: index.md
-  # Shared across the project's three sites: the project site's sections,
-  # then the other two sites. Keep the same in all three mkdocs.yml files.
-  - Tag Designs:
-      - Project Home: https://tag-designs.github.io/
-      - Learn: https://tag-designs.github.io/learn/
-      - Use: https://tag-designs.github.io/use/
-      - Design: https://tag-designs.github.io/design/
-      - Hardware: https://tag-designs.github.io/hardware/
-      - Software User Guide: https://tag-designs.github.io/software/user/
   - Source Tree:
       # @GENERATED_NAV@
   - API Reference:
@@ -80,3 +77,7 @@ nav:
       - Command-line tools: api/commandline/index.md
   - Rust Reference: rust.md
   - Documentation Guide: reference/docs/documentation-guide.md
+
+extra:
+  # The header logo leads to the project site, as on the project site itself.
+  homepage: https://tag-designs.github.io/
