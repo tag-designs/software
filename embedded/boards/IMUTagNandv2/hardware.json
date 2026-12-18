@@ -1,0 +1,5 @@
+{
+  "hardware": "imutag-smps",
+  "contract": "https://tag-designs.github.io/hardware/data/contracts/imutag-smps.json",
+  "accepted": {}
+}

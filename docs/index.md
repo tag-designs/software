@@ -151,6 +151,26 @@ design document.
 
 - [Embedded Boards](../embedded/boards/README.md) — How board directories generate ChibiOS board files, which firmware targets consume each board, and how to rename or check boards.
 
+### Boards / BitPresTagv1
+
+- [BitPresTagv1: hardware](../embedded/boards/BitPresTagv1/hardware.md) — Generated from the hardware contract for BitPresTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / bittag-base-v7
+
+- [bittag-base-v7: hardware](../embedded/boards/bittag-base-v7/hardware.md) — Generated from the hardware contract for Tag base v7 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / BitTagNG
+
+- [BitTagNG: hardware](../embedded/boards/BitTagNG/hardware.md) — Generated from the hardware contract for BitTagNG -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / BitTagv6
+
+- [BitTagv6: hardware](../embedded/boards/BitTagv6/hardware.md) — Generated from the hardware contract for BitTagv7 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / CompassTagv1
+
+- [CompassTagv1: hardware](../embedded/boards/CompassTagv1/hardware.md) — Generated from the hardware contract for CompassTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
 ### Boards / IMUTagNandv1
 
 - [IMUTagNandv1 Standby Pin Bias](../embedded/boards/IMUTagNandv1/standby-pins.md) — Standby pull-up and pull-down bias for each signal on the STM32U375 IMUTagNandv1 board, with reasons.
@@ -158,6 +178,23 @@ design document.
 ### Boards / IMUTagNandv2
 
 - [IMUTagNandv2 Standby Pin Bias](../embedded/boards/IMUTagNandv2/standby-pins.md) — Standby pin bias for the IMUTagNandv2 board, and why the FLASH_PWR load-switch enable is lost across a reset.
+- [IMUTagNandv2: hardware](../embedded/boards/IMUTagNandv2/hardware.md) — Generated from the hardware contract for imutag-smps -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / IMUTagv1
+
+- [IMUTagv1: hardware](../embedded/boards/IMUTagv1/hardware.md) — Generated from the hardware contract for IMUTag (STM32L432) -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / PresTagv3
+
+- [PresTagv3: hardware](../embedded/boards/PresTagv3/hardware.md) — Generated from the hardware contract for PresTag-v6 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / tag-breakout-base-l432-v1
+
+- [tag-breakout-base-l432-v1: hardware](../embedded/boards/tag-breakout-base-l432-v1/hardware.md) — Generated from the hardware contract for Tag breakout L432 v1 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
+### Boards / tagbase-lipo-v1
+
+- [tagbase-lipo-v1: hardware](../embedded/boards/tagbase-lipo-v1/hardware.md) — Generated from the hardware contract for Tag base LiPo v1 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
 
 ### Boards / Tools
 
@@ -169,7 +206,7 @@ design document.
 
 ### Boards / UIUCTag
 
-- [UIUCTag: hardware](../embedded/boards/UIUCTag/hardware.md) — Generated from the hardware contract for UIUCTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+- [UIUCTag: hardware](../embedded/boards/UIUCTag/hardware.md) — Generated from the hardware contract for UIUC Tag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
 
 ### Loaders
 

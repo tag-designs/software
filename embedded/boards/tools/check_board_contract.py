@@ -46,7 +46,7 @@ import urllib.request
 from pathlib import Path
 
 SCHEMA = 1
-PORTS = {"GPIOA": "PA", "GPIOB": "PB", "GPIOC": "PC", "GPIOD": "PD", "GPIOE": "PE", "GPIOH": "PH"}
+PORTS = {"GPIOA": "PA", "GPIOB": "PB", "GPIOC": "PC", "GPIOD": "PD", "GPIOE": "PE", "GPIOF": "PF", "GPIOG": "PG", "GPIOH": "PH"}
 
 # Signal roles, as seen from the pin's own side.
 ROLES = [
@@ -72,11 +72,24 @@ def role(name: str) -> str | None:
 
 
 def part_role(fn: str) -> str | None:
-    """The role of a part's pin, from its KiCad pin function ("SCLK_4")."""
+    """The role of a part's pin, from its KiCad pin function ("SCLK_4").
+
+    A pin named for several functions ("SDA/SDI/SDO") has no single role.
+    A part's data pins name its own direction, so its SDI is an input.
+    An SDA pin on a part that also speaks SPI is its SPI data line, so
+    "i2c-data" fits a processor's SPI data in either direction.
+    """
     name = re.sub(r"_[A-Z]?\d+$", "", fn)
+    if "/" in name:
+        return None
     kind = role(name)
-    # A part's data pins name its own direction: its SDI is an input.
-    return {"out": "in", "in": "out"}.get(kind, kind) if kind in ("out", "in") else kind
+    return {"out": "in", "in": "out"}.get(kind, kind)
+
+
+def fits(mine: str, theirs: str) -> bool:
+    if theirs == "i2c-data":
+        return mine in ("i2c-data", "out", "in")
+    return FITS[mine] == theirs
 
 
 def load_contract(link: dict, board_dir: Path) -> dict:
@@ -110,19 +123,33 @@ def normal(name: str) -> str:
 def compare(cfg: dict, contract: dict, accepted: dict) -> list[tuple[str, str, str]]:
     findings = []
     configured = board_pins(cfg)
+    lse_bypass = str(cfg.get("attributes", {}).get("clocks", {}).get("LSEBypass", "")).lower() == "true"
+    # Ports sharing a package pin (the F042's PA9/PA11 remap): configuring one covers the pin.
+    package_pin_used = {contract["pins"][p]["pin"] for p, v in configured.items() if p in contract["pins"] and v.get("ID")}
     for port, hw in contract["pins"].items():
         fw = configured.get(port)
         parts = [c for c in hw["connected"] if not re.match(r"[RCL]\d", c["ref"])]
-        connected = bool(hw["net"]) and bool(hw["connected"])
+        connected = bool(hw["connected"])
+        net = hw["net"] or "(unnamed)"
         if hw["net"] in ("GND", "VDD", "VCC", "+3V3", "VBAT"):
             continue
-        if fw is None:
-            if parts:
-                findings.append(("warning", port, f"net {hw['net']} reaches "
-                                 + ", ".join(f"{c['ref']} {c['function'] or c['pin']}" for c in parts)
-                                 + ", but the board file leaves the pin out"))
+        reaches = ", ".join(f"{c['ref']} {c['function'] or c['pin']}" for c in parts)
+        fid = (fw or {}).get("ID", "")
+        if fw is None or not fid:
+            if not parts:
+                continue
+            if fw is None and port == "PC14" and lse_bypass:
+                continue  # OSC32_IN: the clock settings take the external 32 kHz clock here
+            if fw is None and hw["pin"] in package_pin_used:
+                continue  # the package pin is configured as the other port it carries
+            if fw is None and port in ("PA13", "PA14") and all("SW" in normal(c["function"]) or c["ref"].startswith("J") for c in parts):
+                continue  # left at the board template's SWD default
+            if "BOOT0" in normal(net):
+                findings.append(("note", port, f"net {net} (BOOT0) reaches {reaches}; the board file leaves the pin alone"))
+                continue
+            what = "leaves the pin out" if fw is None else "gives the pin no name"
+            findings.append(("warning", port, f"net {net} reaches {reaches}, but the board file {what}"))
             continue
-        fid = fw.get("ID", "")
         if not connected:
             findings.append(("warning", port, f"{fid} is configured, but the pin is not connected in the schematic"))
             continue
@@ -132,10 +159,9 @@ def compare(cfg: dict, contract: dict, accepted: dict) -> list[tuple[str, str, s
             function = hw["alternate"].get(af)
             if function is None:
                 findings.append(("error", port, f"{fid}: AF{af} is not an alternate function of {port}"))
-            elif mode in ("Alternate", "Analog", "Output") or af != "0":
+            else:
                 mine = role(function)
-                theirs = [(c, part_role(c["function"])) for c in parts]
-                wrong = [c for c, r in theirs if mine and r and FITS[mine] != r]
+                wrong = [c for c in parts if mine and (r := part_role(c["function"])) and not fits(mine, r)]
                 if mode == "Input" and af != "0" and role(fid) != mine:
                     findings.append(("note", port, f"{fid} is an input with AF{af} ({function}) set; the AF is unused unless the firmware switches the pin"))
                 elif wrong:
@@ -146,9 +172,9 @@ def compare(cfg: dict, contract: dict, accepted: dict) -> list[tuple[str, str, s
                     findings.append(("warning", port, f"{fid} names a {named} signal, but AF{af} is {function}"))
         if hw["net"] and normal(fid) != normal(hw["net"]):
             findings.append(("note", port, f"firmware calls it {fid}; the schematic net is {hw['net']}"))
-    for port in configured:
-        if port not in contract["pins"]:
-            findings.append(("error", port, f"{configured[port].get('ID')}: {port} is not a pin of {contract['mcu']['part']}"))
+    for port, pin in configured.items():
+        if port not in contract["pins"] and pin.get("ID"):
+            findings.append(("error", port, f"{pin.get('ID')}: {port} is not a pin of {contract['mcu']['part']}"))
     order = {"error": 0, "warning": 1, "note": 2}
     return [(("accepted " + k) if p in accepted else k, p, m) for k, p, m in sorted(findings, key=lambda f: (order[f[0]], f[1]))]
 

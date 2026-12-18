@@ -180,3 +180,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  board-contracts:
+    # Each board directory with a hardware.json is checked against the contract
+    # the hardware repository publishes from the board's schematic. Not a
+    # dependency of deploy: a schematic change makes this fail until the board
+    # is reviewed and its hardware.md regenerated, without holding up the docs.
+    name: Check board files against the hardware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Check board files
+        run: |
+          boards=$(ls -d embedded/boards/*/hardware.json | xargs -n1 dirname)
+          python3 embedded/boards/tools/check_board_contract.py --check $boards

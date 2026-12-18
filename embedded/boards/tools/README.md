@@ -601,4 +601,26 @@ unconnected nets, and names whose signal contradicts the alternate function;
 notes are names that differ from the schematic's nets. A deliberate
 difference goes under `"accepted"` in `hardware.json`, with the reason. Set
 `BOARD_CONTRACTS` to a hardware checkout's `docs/src/data/contracts` to check
-against contracts not yet published. Only UIUCTag has a `hardware.json` so far.
+against contracts not yet published. The documentation workflow runs the check
+on every board with a `hardware.json`; errors and stale `hardware.md` files fail
+it, warnings do not.
+
+| Board directory | Hardware design (contract) |
+| --- | --- |
+| `BitTagv6` | `BitTagv7` |
+| `BitTagNG` | `BitTagNG` |
+| `BitPresTagv1` | `BitPresTag` |
+| `PresTagv3` | `PresTag-v6` |
+| `CompassTagv1` | `CompassTag` |
+| `UIUCTag` | `UIUCTag` |
+| `IMUTagv1` | `imutag` |
+| `IMUTagNandv2` | `imutag-smps` |
+| `bittag-base-v7` | `tagbase-v7` |
+| `tagbase-lipo-v1` | `tagbase-lipo-v1` |
+| `tag-breakout-base-l432-v1` | `tag-breakout-l432v1` (its STM32F042 programmer) |
+
+The others have none yet. `tag-breakout-base-l432-u375-1v8` could be any of
+several breakout bases whose programmer pins are the same; `IMUTagNandv1`,
+`IMUTagU375` and `Stop1Test` run on a daughter card over a breakout base, so no
+single schematic holds their processor; `tag-base-c071-v1` runs on a Nucleo
+board.

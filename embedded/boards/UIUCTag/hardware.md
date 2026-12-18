@@ -1,7 +1,7 @@
 ---
 type: readme
 status: current
-summary: Generated from the hardware contract for UIUCTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+summary: Generated from the hardware contract for UIUC Tag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
 ---
 
 # UIUCTag: hardware

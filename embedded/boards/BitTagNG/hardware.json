@@ -1,0 +1,9 @@
+{
+  "hardware": "BitTagNG",
+  "contract": "https://tag-designs.github.io/hardware/data/contracts/BitTagNG.json",
+  "accepted": {
+    "PB6": "The RTC's SDA is wired to PB6 and SCL to PB7, the opposite of I2C1 (SCL on PB6, SDA on PB7), so the peripheral cannot drive it; the firmware bit-bangs the RTC with software I2C (common/rtc/src/rtc_device.c) and AF4 is unused. The names follow the wiring.",
+    "PB7": "The RTC's SDA is wired to PB6 and SCL to PB7, the opposite of I2C1 (SCL on PB6, SDA on PB7), so the peripheral cannot drive it; the firmware bit-bangs the RTC with software I2C (common/rtc/src/rtc_device.c) and AF4 is unused. The names follow the wiring.",
+    "PA0": "PA0 and PA2 are both on the accelerometer's INT1 net (WKUP4); the firmware reads it on PA2 (ACCEL_INT) and parks PA0."
+  }
+}
