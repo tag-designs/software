@@ -23,6 +23,7 @@ each one destroys by being used.
 | GDB over SWD | hundreds of uA | full core and peripheral state, live | an established session, with `DBG_STOP`/`DBG_STANDBY` |
 | Joulescope | none (external) | current only, but truthfully | n/a |
 | GPIO markers | ~0, or 700 uA if left driven | coarse timing of a few events | no |
+| [Logic analyzer](logic-analyzer.md) | none (external), on prototype boards only | every transaction on the bus, and power-gating edges | n/a |
 | Monitor / Tag Monitor | tag never sleeps | protocol-level state | no |
 
 The ordering matters. The scratchpad is nearly free and can be left in a
@@ -530,4 +531,5 @@ Every item here was learned by doing it.
 - `embedded/tags/common/core/design/restart-recovery.md` -- boot and recovery paths
 - `embedded/tags/common/core/design/i2c-bus-recovery.md` -- why attach resets matter
 - [Power Testing](power-testing.md) -- measurement procedure
+- [Logic Analyzer](logic-analyzer.md) -- bus captures on a prototype board
 - [Capturing a Tag](capturing-a-tag.md) -- saving a tag's state before anything resets it

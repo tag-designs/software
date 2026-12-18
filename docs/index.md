@@ -28,11 +28,12 @@ design document.
 
 ### Bench and Hardware Verification
 
-- [Bench Procedures](bench/README.md) — Hardware procedures for verifying firmware changes, measuring power, debugging, and capturing a tag's state.
+- [Bench Procedures](bench/README.md) — Hardware procedures for verifying firmware changes, measuring power, debugging, capturing bus traffic with the logic analyzer, and capturing a tag's state.
 - [Activity Test Stand](bench/activity-stand.md) *(procedure)* — How to run a trial on the servo activity test stand -- the rig, the firmware for detector and power trials, the run directory in the data repository, run_trial.py and stand_profile.py, scoring, and what to record afterwards.
 - [BitTag activity detection on the servo test stand — test report](bench/activity-stand-results.md) *(results)* — BitTag's ADXL362 wake-mode activity detection measured on the servo test stand, 2026-10-25 to 10-29 -- thresholds within 5%, ~6 Hz sampling, exact activity bins, and the cost of activity (about 1.3 uC per bout at 8 inactivity samples, 3.2 at 1)
 - [Capturing a Tag](bench/capturing-a-tag.md) *(procedure)* — Capturing a tag's state over SWD before anything resets it, rebuilding a download from the capture, and keeping that rebuild in step with the firmware.
 - [Debugging a Tag](bench/debugging-a-tag.md) *(procedure)* — Ways to see inside a tag (the retained SRAM2 scratchpad and single-store probes, GDB over SWD, current, GPIO markers, the monitor) and what each costs or disturbs.
+- [Logic Analyzer](bench/logic-analyzer.md) *(procedure)* — Watching a prototype board's buses with the Saleae logic analyzer -- what it can reach, wiring and threshold, the channel map, timed and triggered captures with saleae_capture.py, using it beside the Joulescope, and where captures and findings go.
 - [Power Testing](bench/power-testing.md) *(procedure)* — The shared procedure for measuring a tag's current with the Joulescope -- rig setup, the server, flashing and attaching, taking a trustworthy number, supply voltage, the qualification tools, and what to record.
 - [Verifying a Firmware Change](bench/verifying-firmware.md) *(procedure)* — How to verify a firmware change -- confirm what compiled, rebuild cleanly, compare disassembly rather than checksums, measure idle after power-path changes, and distrust host tools and checks until they are shown right.
 

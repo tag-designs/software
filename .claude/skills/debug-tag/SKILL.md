@@ -64,8 +64,8 @@ mentions may not be installed. Check before relying on them, and use
 
 A logic analyzer reaches only the prototype boards, whose headers expose the
 buses. The hardware site's `hardware/docs/src/prototypes/instruments.md` lists
-what each prototype shows. A finished tag can be watched only through current
-and the methods above.
+what each prototype shows, and the `logic-analyzer` skill takes the capture. A
+finished tag can be watched only through current and the methods above.
 
 ## Rules
 
