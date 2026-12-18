@@ -4,6 +4,11 @@ This file gives coding agents a quick orientation to the software repository.
 It is intentionally shorter than the READMEs: use it for working rules and
 where-to-look guidance, then read the local README for details.
 
+The project as a whole (the `hardware` repository, the project site, how facts
+such as pin assignments, datasheets and run-time tables move between them, and
+the tools) is mapped in `../tag-designs.github.io/hub/AGENTS.md`. Decisions
+that span repositories are recorded in `../tag-designs.github.io/decisions/`.
+
 ## Repository Shape
 
 - `host/`: desktop host tools, command-line utilities, Qt applications, shared
