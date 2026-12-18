@@ -578,3 +578,27 @@ should include the generated fragment:
 ```make
 include $(BOARDDIR)/BitPresTagv1/board.mk
 ```
+
+## Checking a board against its hardware
+
+A board directory with a `hardware.json` names the hardware board it
+describes and that board's contract, which the hardware repository generates
+from the schematic and publishes at
+`https://tag-designs.github.io/hardware/data/contracts/<board>.json`.
+`check_board_contract.py` compares the board's
+`cfg/board-customizations.json` with it, and writes the board's `hardware.md`,
+which lists its parts and datasheets and each processor pin's net beside the
+firmware's configuration:
+
+```sh
+python3 embedded/boards/tools/check_board_contract.py embedded/boards/UIUCTag
+python3 embedded/boards/tools/check_board_contract.py --write embedded/boards/UIUCTag
+```
+
+Errors are alternate functions a pin does not have or that do not fit the
+part pin they drive; warnings are connected pins left out, configured pins on
+unconnected nets, and names whose signal contradicts the alternate function;
+notes are names that differ from the schematic's nets. A deliberate
+difference goes under `"accepted"` in `hardware.json`, with the reason. Set
+`BOARD_CONTRACTS` to a hardware checkout's `docs/src/data/contracts` to check
+against contracts not yet published. Only UIUCTag has a `hardware.json` so far.

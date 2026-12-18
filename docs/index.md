@@ -167,6 +167,10 @@ design document.
 
 - [STM32L432 standalone board-generation example](../embedded/boards/tools/example/README.md) — How to build the standalone STM32L432 board-generation example project.
 
+### Boards / UIUCTag
+
+- [UIUCTag: hardware](../embedded/boards/UIUCTag/hardware.md) — Generated from the hardware contract for UIUCTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
+
 ### Loaders
 
 - [External Flash Loaders](../embedded/loaders/README.md) — SRAM-resident external flash loaders for STM32L432 NOR and STM32U375 NAND tags; layout, per-board naming, building, use with STM32CubeProgrammer, adding a loader and bench testing.
