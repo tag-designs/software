@@ -17,9 +17,8 @@ omitted. Local source overrides under `embedded/tags` are included.
 
 There is no generator: the lists were extracted by hand from the
 `<build-dir>/embedded/tags/<Tag>/dep/*.o.d` files of a full build, and filtered
-to `embedded/tags`. **The inventory is incomplete:** `UIUCTag`, `UIUCadxl367` and
-`BitPresTagMX25R`, all active in `embedded/tags/CMakeLists.txt`, have no
-section yet. Extract a missing or changed target the same way.
+to `embedded/tags`. **The inventory is incomplete:** `UIUCTag` and `UIUCadxl367`, both active in
+`embedded/tags/CMakeLists.txt`, have no section yet. Extract a missing or changed target the same way.
 
 ## BitTag
 
@@ -380,84 +379,6 @@ embedded/tags/common/storage/inc/storage_flash.h
 embedded/tags/common/rtc/inc/rtc_api.h
 embedded/tags/common/rtc/inc/rv3028.h
 embedded/tags/families/PresTag/inc/tag_identity_family.h
-```
-
-## BitPresTag
-
-### C Files
-
-```text
-embedded/tags/BitPresTag/src/config.c
-embedded/tags/BitPresTag/src/datalog.c
-embedded/tags/BitPresTag/src/pwr.c
-embedded/tags/BitPresTag/src/state_run.c
-embedded/tags/common/sensors/accel/src/ADXL362.c
-embedded/tags/common/sensors/accel/src/adxl362_test.c
-embedded/tags/common/storage/src/at25xe.c
-embedded/tags/common/storage/src/external_flash_test.c
-embedded/tags/common/rtc/src/hal_rtc_lld.c
-embedded/tags/common/core/src/bus_power.c
-embedded/tags/common/core/src/handlers.c
-embedded/tags/common/core/src/i2c_bus.c
-embedded/tags/common/sensors/src/sensor_io.c
-embedded/tags/common/sensors/pressure/src/pressure_device.c
-embedded/tags/common/sensors/pressure/src/lps27.c
-embedded/tags/common/sensors/pressure/src/lps27_test.c
-embedded/tags/common/core/src/main.c
-embedded/tags/common/core/src/monitor.c
-embedded/tags/common/core/src/persistent.c
-embedded/tags/common/core/src/session_facts.c
-embedded/tags/common/rtc/src/rtc_device.c
-embedded/tags/common/rtc/src/rtc_rv3028.c
-embedded/tags/common/rtc/src/rtc_test.c
-embedded/tags/common/core/src/state_machine.c
-embedded/tags/common/core/src/stm32adc.c
-embedded/tags/common/core/src/stm32flash.c
-embedded/tags/common/core/src/tag_identity.c
-embedded/tags/common/core/src/usart_bus.c
-embedded/tags/common/core/src/test.c
-embedded/tags/common/core/src/time.c
-```
-
-### Header Files
-
-```text
-embedded/tags/BitPresTag/Inc/config.h
-embedded/tags/BitPresTag/Inc/custom.h
-embedded/tags/BitPresTag/Inc/datalog.h
-embedded/tags/BitPresTag/Inc/persistent.h
-embedded/tags/BitPresTag/cfg/chconf.h
-embedded/tags/BitPresTag/cfg/halconf.h
-embedded/tags/BitPresTag/cfg/mcuconf.h
-embedded/tags/common/sensors/accel/inc/ADXL362.h
-embedded/tags/common/sensors/accel/inc/ais2dw12.h
-embedded/tags/common/core/inc/app.h
-embedded/tags/common/core/inc/adc.h
-embedded/tags/common/core/inc/core_events.h
-embedded/tags/common/core/inc/core_runtime.h
-embedded/tags/common/core/inc/core_state.h
-embedded/tags/common/core/inc/core_sync.h
-embedded/tags/common/core/inc/core_types.h
-embedded/tags/common/core/inc/debug_log.h
-embedded/tags/common/core/inc/flash_internal.h
-embedded/tags/common/core/inc/gpio_utils.h
-embedded/tags/common/core/inc/i2c_bus.h
-embedded/tags/common/core/inc/power.h
-embedded/tags/common/core/inc/sensor_calibration.h
-embedded/tags/common/core/inc/session_facts.h
-embedded/tags/common/core/inc/tag_identity.h
-embedded/tags/common/core/inc/tag_identity_family.h
-embedded/tags/common/core/inc/test_support.h
-embedded/tags/common/core/inc/timekeeping.h
-embedded/tags/common/core/inc/usart_bus.h
-embedded/tags/common/rtc/inc/rtc_api.h
-embedded/tags/common/sensors/accel/inc/lis2dtw12.h
-embedded/tags/common/sensors/inc/sensor_io.h
-embedded/tags/common/sensors/pressure/inc/lps.h
-embedded/tags/common/sensors/pressure/inc/lps27hhw.h
-embedded/tags/common/sensors/mag/inc/mmc5633.h
-embedded/tags/common/sensors/light/inc/opt3002.h
-embedded/tags/common/rtc/inc/rv3028.h
 ```
 
 ## CompassTag

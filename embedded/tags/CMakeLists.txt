@@ -7,8 +7,8 @@ add_subdirectory(BitTag)
 add_subdirectory(BitTag-legacy)
 add_subdirectory(PresTag)
 add_subdirectory(PresTagRaw)
-add_subdirectory(BitPresTag)
-add_subdirectory(BitPresTagMX25R)
+#add_subdirectory(BitPresTag)          # obsolete: replaced by UIUCTag
+#add_subdirectory(BitPresTagMX25R)     # obsolete: replaced by UIUCTag
 #add_subdirectory(PresTagBreakout)
 #add_subdirectory(PresTagBMPBreakout)
 #add_subdirectory(BreakoutDownloadTest)

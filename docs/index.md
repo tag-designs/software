@@ -151,10 +151,6 @@ design document.
 
 - [Embedded Boards](../embedded/boards/README.md) — How board directories generate ChibiOS board files, which firmware targets consume each board, and how to rename or check boards.
 
-### Boards / BitPresTagv1
-
-- [BitPresTagv1: hardware](../embedded/boards/BitPresTagv1/hardware.md) — Generated from the hardware contract for BitPresTag -- its parts, datasheets and processor pins, beside this board directory's pin configuration.
-
 ### Boards / bittag-base-v7
 
 - [bittag-base-v7: hardware](../embedded/boards/bittag-base-v7/hardware.md) — Generated from the hardware contract for Tag base v7 -- its parts, datasheets and processor pins, beside this board directory's pin configuration.

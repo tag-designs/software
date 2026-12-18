@@ -45,7 +45,6 @@ in `<board>/generated/`.
 
 | Board directory | Board target | Generated board include | Generator | Firmware consumers |
 | --- | --- | --- | --- | --- |
-| `BitPresTagv1` | `board-bitprestag` | `BitPresTagv1/board.mk` | `generate_configured_board_files()` | Tags: `BitPresTag`, `BitPresTagMX25R` |
 | `BitTagNG` | `board_bittagng` | `BitTagNG/board.mk` | `generate_configured_board_files()` | Tags: `BitTagNG` |
 | `BitTagv6` | `board-bittag-v6` | `BitTagv6/board.mk` | `generate_configured_board_files()`, committed | Tags: `BitTag`, `BitTag-legacy` |
 | `CompassTagv1` | `board-compasstag` | `CompassTagv1/board.mk` | `generate_configured_board_files()`, committed | Tags: `CompassTag`, `CompassTagAT25`, `CompassTagAT25Breakout` |
@@ -53,7 +52,7 @@ in `<board>/generated/`.
 | `IMUTagNandv2` | `board-imutag-nand-v2` | `IMUTagNandv2/board.mk` | `generate_configured_board_files()`, committed | Tags: `IMUTagNandBmp581` |
 | `PresTagv3` | `board-prestag` | `PresTagv3/board.mk` | `generate_configured_board_files()`, committed | Tags: `PresTag`, `PresTagRaw` |
 | `Stop1Test` | `board-stop1test` | none: `project.mk` adds `$(BOARDDIR)/Stop1Test` to `ALLINC` and compiles its `board.c` | `generate_configured_board_files()` | Tags: `stop1test` |
-| `UIUCTag` | `board-uiuctag` | `UIUCTag/board.mk` | `generate_configured_board_files()`, committed | Tags: `UIUCTag` |
+| `UIUCTag` | `board-uiuctag` | `UIUCTag/board.mk` | `generate_configured_board_files()`, committed | Tags: `UIUCTag`, `UIUCadxl367` |
 | `bittag-base-jlcpcb-v3` | `board-bittag-base-jlcpcb-v3` | `bittag-base-jlcpcb-v3/board.mk` | `generate_board_files()` | Bases: `bittag-base-jlcpcb-v3` |
 | `bittag-base-v7` | `board-bittag-base-v7` | `BITTAG_BASE_V7/board.mk` | `generate_configured_board_files()`, committed | Bases: `bittag-base-v7` |
 | `tag-base-c071-v1` | `board-tag-base-c071v1` | `ST_NUCLEO64_C071RB/board.mk` | `generate_configured_board_files()` | Bases: `tag-base-c071` |
@@ -66,12 +65,12 @@ The firmware side declares the dependency in its `CMakeLists.txt` and includes
 the generated board fragment in `project.mk`:
 
 ```cmake
-add_embedded_target(BitPresTag bitprestag_proto)
-add_dependencies(BitPresTag board-bitprestag)
+add_embedded_target(UIUCTag uiuctag_proto DISTRIBUTE)
+add_dependencies(UIUCTag board-uiuctag)
 ```
 
 ```make
-include $(BOARDDIR)/BitPresTagv1/board.mk
+include $(BOARDDIR)/UIUCTag/board.mk
 ```
 
 ## Board Inventory Without Active Consumers
@@ -82,6 +81,7 @@ or `embedded/bases/CMakeLists.txt`.
 
 | Board directory | Board target | Generator | Notes |
 | --- | --- | --- | --- |
+| `BitPresTagv1` | `board-bitprestag` | `generate_configured_board_files()` | BitPresTag, now obsolete (replaced by UIUCTag); its `add_subdirectory` is commented out, as are those of its `BitPresTag` and `BitPresTagMX25R` targets. The directories stay in place: Tag Monitor still reads `embedded/tags/BitPresTag/endurance.toml` for BitPresTag tags in the field. |
 | `IMUTagU375` | `board-imutag-u375` | `generate_configured_board_files()` | STM32U375 IMUTag board description; built, but no active tag includes it. |
 | `IMUTagv1` | `board-imutag-breakout` | `generate_configured_board_files()` | Used only by archived IMUTag variants. |
 | `TagSteval` | `board-steval` | `generate_board_files()` | Used by archived or prototype STEVAL-based tag firmware. |
@@ -126,7 +126,7 @@ For static boards, update the source-tree `cfg/board.chcfg` and templates.
 Use the firmware target that consumes the board for focused verification:
 
 ```sh
-cmake --build <build-dir> --target BitPresTag
+cmake --build <build-dir> --target UIUCTag
 cmake --build <build-dir> --target bittag-base-v7
 ```
 

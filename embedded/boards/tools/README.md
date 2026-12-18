@@ -552,31 +552,31 @@ tag or base firmware target invokes `make`.
 Build a generated board directly when checking the board files only:
 
 ```sh
-cmake --build build-embedded --target board-bitprestag
+cmake --build build-embedded --target board-uiuctag
 ```
 
 That produces:
 
 ```text
-build-embedded/embedded/boards/BitPresTagv1/board.c
-build-embedded/embedded/boards/BitPresTagv1/board.h
-build-embedded/embedded/boards/BitPresTagv1/board.mk
-build-embedded/embedded/boards/BitPresTagv1/board_standby.h
+build-embedded/embedded/boards/UIUCTag/board.c
+build-embedded/embedded/boards/UIUCTag/board.h
+build-embedded/embedded/boards/UIUCTag/board.mk
+build-embedded/embedded/boards/UIUCTag/board_standby.h
 ```
 
 To build firmware that consumes the generated board, build the tag or base
 target instead:
 
 ```sh
-cmake --build build-embedded --target BitPresTag
+cmake --build build-embedded --target UIUCTag
 ```
 
 The firmware target's `CMakeLists.txt` should depend on the board target, for
-example `add_dependencies(BitPresTag board-bitprestag)`, and its `project.mk`
+example `add_dependencies(UIUCTag board-uiuctag)`, and its `project.mk`
 should include the generated fragment:
 
 ```make
-include $(BOARDDIR)/BitPresTagv1/board.mk
+include $(BOARDDIR)/UIUCTag/board.mk
 ```
 
 ## Checking a board against its hardware
@@ -609,8 +609,7 @@ it, warnings do not.
 | --- | --- |
 | `BitTagv6` | `BitTagv7` |
 | `BitTagNG` | `BitTagNG` |
-| `BitPresTagv1` | `BitPresTag` |
-| `PresTagv3` | `PresTag-v6` |
+| `PresTagv3` | `PresTag-v6` (fitted with an STM32L431KC; the board file's STM32L432 is equivalent for this tag, which does not use the L432's USB) |
 | `CompassTagv1` | `CompassTag` |
 | `UIUCTag` | `UIUCTag` |
 | `IMUTagv1` | `imutag` |
@@ -623,4 +622,5 @@ The others have none yet. `tag-breakout-base-l432-u375-1v8` could be any of
 several breakout bases whose programmer pins are the same; `IMUTagNandv1`,
 `IMUTagU375` and `Stop1Test` run on a daughter card over a breakout base, so no
 single schematic holds their processor; `tag-base-c071-v1` runs on a Nucleo
-board.
+board. `BitPresTagv1` has none: BitPresTag is obsolete, replaced by UIUCTag, and no
+longer built.
