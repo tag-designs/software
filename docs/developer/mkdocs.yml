@@ -61,9 +61,12 @@ extra_css:
 # by docs/tools/docs.py at build time; the marker line is replaced in the staged
 # copy. Do not list documents here. See docs/documentation-guide.md.
 nav:
-  # The first tab leads back to the project site. Keep it first, and the same,
-  # in all three sites built from the hardware and software repositories.
+  # The first two tabs lead back to the project site: its home, and its
+  # Downloads page (the latest tools, firmware and boards). Keep them first,
+  # and the same, in all three sites built from the hardware and software
+  # repositories.
   - Project Home: https://tag-designs.github.io/
+  - Downloads: https://tag-designs.github.io/downloads/
   - Developer Docs Home: index.md
   - Source Tree:
       # @GENERATED_NAV@
